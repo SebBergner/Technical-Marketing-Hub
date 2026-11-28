@@ -704,6 +704,17 @@ video.hub-inline-player__media { object-fit: contain; }
   .hub-file-preview__navbtn svg { width:13px; height:13px; }
   #hubFilePreviewPosition { font-size:12px; color:var(--orion-text-3);
     font-variant-numeric:tabular-nums; }
+  /* A phone (2026-11-28): beside the 260px panel the preview was about 70px
+     wide. Below 768px the preview takes the top of the box and the panel
+     goes under it, with its own scroll; the box uses nearly the whole screen. */
+  @media (max-width:768px) {
+    .hub-preview { padding:8px; }
+    .hub-preview__box { width:100%; height:100%; }
+    .hub-file-preview__main { flex-direction:column; }
+    .hub-preview__frame, .hub-file-preview__stand-in { flex:1 1 55%; height:auto; min-height:0; }
+    .hub-file-preview__body { flex:0 1 auto; max-height:42%; border-left:none;
+      border-top:1px solid var(--orion-border); }
+  }
 
   /* The name opens the details page and must read as the primary action. */
   .hub-detail-link { color: inherit; text-decoration: none; }

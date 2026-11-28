@@ -947,6 +947,10 @@ video.hub-inline-player__media { object-fit: contain; }
 .hub-home-type b{font-size:15px;font-weight:700;color:var(--orion-text);font-variant-numeric:tabular-nums}
 .hub-home-type:hover{border-color:var(--orion-indigo);color:var(--orion-text)}
 .hub-home-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+/* Wider tiles (2026-11-28): at 210px the six products made a row of five and
+   an orphan, and "521 demos · 238 videos · 262 kits" broke mid-phrase. At
+   300px a desktop shows three by two, each count line on one line. */
+.hub-home-products{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .hub-home-product{display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left;font:inherit;background:var(--orion-surface);border:1px solid var(--orion-border-md);border-radius:var(--orion-radius);cursor:pointer}
 .hub-home-product:hover{border-color:var(--orion-indigo)}
 .hub-home-product .nav-mark{width:26px;height:26px;flex:none}

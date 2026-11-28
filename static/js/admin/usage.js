@@ -5,7 +5,7 @@
  * 2026-10-15; static/js/admin/main.js loads it. */
 
 import { $, delta, openSheet, tile } from "./util.js";
-import { el } from "../shared/dom.js";
+import { cssVar, el } from "../shared/dom.js";
 
 /* ── time ranges ──────────────────────────────────────────────────────
  *
@@ -78,10 +78,12 @@ function renderRanges() {
  * counts is not worth a dependency, and this page has no build step to
  * hide one behind.
  */
+//: Colours are base.css tokens, read when the chart is drawn (cssVar), so
+//: dark mode gets its own; they were fixed light-theme hex values.
 var SERIES = [
-  { key: "view", label: "Detail page opened", color: "#2f8f3f" },
-  { key: "preview", label: "Previewed", color: "#4b8ec4" },
-  { key: "download", label: "Downloaded", color: "#b5841f" }
+  { key: "view", label: "Detail page opened", token: "--orion-indigo" },
+  { key: "preview", label: "Previewed", token: "--orion-info-ink" },
+  { key: "download", label: "Downloaded", token: "--orion-warn-ink" }
 ];
 
 function drawChart(host, daily) {
@@ -94,6 +96,9 @@ function drawChart(host, daily) {
   }
 
   var W = 900, H = 150, padL = 34, padB = 20, padT = 8;
+  var grid = cssVar("--orion-border-md"), ink = cssVar("--orion-text-3");
+  var color = {};
+  SERIES.forEach(function (s) { color[s.key] = cssVar(s.token); });
   var max = 1;
   daily.forEach(function (d) {
     SERIES.forEach(function (s) { max = Math.max(max, d[s.key] || 0); });
@@ -118,8 +123,8 @@ function drawChart(host, daily) {
   [0, max].forEach(function (value) {
     var y = padT + (H - padT - padB) * (1 - value / max);
     add("line", { x1: padL, x2: W, y1: y, y2: y,
-                  stroke: "#cbd3c2", "stroke-width": 1 });
-    add("text", { x: 4, y: y + 4, fill: "#8a9682", "font-size": 10 },
+                  stroke: grid, "stroke-width": 1 });
+    add("text", { x: 4, y: y + 4, fill: ink, "font-size": 10 },
         String(value));
   });
 
@@ -132,7 +137,7 @@ function drawChart(host, daily) {
       var h = (H - padT - padB) * (v / max);
       var rect = add("rect", {
         x: padL + i * band + si * (barW + 0.5),
-        y: H - padB - h, width: barW, height: h, fill: s.color, rx: 1
+        y: H - padB - h, width: barW, height: h, fill: color[s.key], rx: 1
       });
       var title = document.createElementNS(NS, "title");
       title.textContent = d.day + " · " + s.label + ": " + v;
@@ -142,10 +147,10 @@ function drawChart(host, daily) {
 
   // First and last day only: one label per day is unreadable across a year
   // and says nothing the two ends do not.
-  add("text", { x: padL, y: H - 5, fill: "#8a9682", "font-size": 10 },
+  add("text", { x: padL, y: H - 5, fill: ink, "font-size": 10 },
       daily[0].day);
   if (daily.length > 1) {
-    add("text", { x: W, y: H - 5, fill: "#8a9682", "font-size": 10,
+    add("text", { x: W, y: H - 5, fill: ink, "font-size": 10,
                   "text-anchor": "end" }, daily[daily.length - 1].day);
   }
 
@@ -155,7 +160,7 @@ function drawChart(host, daily) {
   SERIES.forEach(function (s) {
     var item = el("span");
     var sw = el("span", "swatch");
-    sw.style.background = s.color;
+    sw.style.background = color[s.key];
     item.appendChild(sw);
     item.appendChild(document.createTextNode(s.label));
     legend.appendChild(item);

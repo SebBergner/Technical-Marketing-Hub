@@ -23,4 +23,11 @@ function escapeHtml(text) {
   });
 }
 
-export { el, escapeHtml };
+/* A colour token of base.css (`--orion-*`) as the page has it now, for
+ * where a value is needed rather than a class -- an SVG chart's fill
+ * (2026-11-29). Read at draw time, so it follows the theme, dark included. */
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+export { cssVar, el, escapeHtml };

@@ -1601,14 +1601,14 @@ textarea.hub-edit__input{resize:vertical}
     border-radius:var(--orion-radius-sm);background:var(--orion-surface);color:var(--orion-text)}
   html.hub-nav-shown .hub-nav-scrim{display:block;position:fixed;inset:0;z-index:190;background:rgba(0,0,0,.4)}
   .orion-topbar{padding:12px 16px}
-  .orion-topbar .orion-title{padding-right:44px}
+  .orion-topbar .orion-title{padding-right:92px}
   .orion-thread{padding:14px 16px 32px}
   #mainTopbar .hero-search__field{min-width:0;flex:1 1 100%}
   #mainTopbar .hero-search__field input{min-width:0;flex:1 1 auto;width:0}
   .vp-head{flex-direction:column;gap:12px}
   .vp-actions{flex-wrap:wrap}
   .video-preview-page{padding-left:16px;padding-right:16px}
-  .vp-back{margin-right:48px}
+  .vp-back{margin-right:96px}
 }
 
 /* The Customer Data Disclaimer (Elio, 2026-11-05; static/js/hub/disclaimer.js):
@@ -1741,9 +1741,14 @@ button.hub-guide__video--tour:hover .hub-guide__play { transform: scale(1.08); }
   color: var(--orion-indigo); background: var(--orion-surface); border: 1px solid var(--orion-border-md);
   box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .hub-guide-btn__ico { width: 17px; height: 17px; flex: none; }
-@media (max-width: 760px) {
-  .hub-guide-btn { width: 34px; padding: 0; justify-content: center; }
+@media (max-width: 768px) {
+  /* On a phone the menu button (.hub-nav-open) owns the top-right corner;
+     the guide button sits just left of it, centred on the same line,
+     rather than on top of it (it covered the menu button, 2026-11-28). */
+  .hub-guide-btn { top: 11px; right: 56px; width: 34px; padding: 0; justify-content: center; }
   .hub-guide-btn__label { display: none; }
+  /* ...and under the open menu's scrim, like the rest of the page. */
+  html.hub-nav-shown .hub-guide-btn { z-index: 180; }
 }
 .hub-guide-btn:hover, .hub-guide-btn.is-on { background: var(--orion-indigo); color: #fff; border-color: var(--orion-indigo); }
 

@@ -1352,6 +1352,10 @@ a.hub-up__title:hover{text-decoration:underline}
 .hub-view__seg button.is-on { background: var(--orion-surface-3); color: var(--orion-text); font-weight: 600; }
 .hub-view__export { border: 1px solid var(--orion-border-md); border-radius: var(--orion-radius-sm); background: var(--orion-surface); color: var(--orion-text-2); font: inherit; font-size: 13px; padding: 9px 13px; cursor: pointer; }
 .hub-view__export:disabled { cursor: progress; opacity: .7; }
+/* One height for the results toolbar (2026-11-28): Sort is a filter pill
+   (46px, the header's size) beside 40px buttons; here it takes theirs. */
+.hub-view .filter-pill { padding-top: 7px; padding-bottom: 7px; }
+.section-head:has(.hub-view) { align-items: center; }
 .asset-grid.is-table { display: block; overflow-x: auto; }
 .hub-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--orion-surface); border: 1px solid var(--orion-border); border-radius: var(--orion-radius-sm); }
 .hub-table th { text-align: left; padding: 0; border-bottom: 1px solid var(--orion-border-md); background: var(--orion-surface-2); position: sticky; top: 0; }
@@ -1360,7 +1364,7 @@ a.hub-up__title:hover{text-decoration:underline}
 .hub-table th button.is-sorted::after { content: ""; display: inline-block; margin-left: 6px; border: 4px solid transparent; vertical-align: middle; }
 .hub-table th button.is-asc::after { border-bottom: 5px solid currentColor; border-top-width: 0; }
 .hub-table th button.is-desc::after { border-top: 5px solid currentColor; border-bottom-width: 0; }
-.hub-table td { padding: 9px 12px; border-bottom: 1px solid var(--orion-border); color: var(--orion-text-2); vertical-align: top; }
+.hub-table td { padding: 9px 12px; border-bottom: 1px solid var(--orion-border); color: var(--orion-text-2); vertical-align: middle; }
 .hub-table tr:last-child td { border-bottom: none; }
 .hub-table tbody tr:hover td { background: var(--orion-surface-2); }
 .hub-table__td--title { min-width: 260px; }

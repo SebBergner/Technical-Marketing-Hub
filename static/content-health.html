@@ -33,13 +33,16 @@
     align-items: center; padding: 7px 0 7px 20px; border-top: 1px solid var(--border); }
   .pf-row--pick { grid-template-columns: 20px minmax(0, 2fr) minmax(0, 2fr) auto; padding-left: 0; }
   .pf-meta { font-size: 11.5px; margin-top: 1px; }
-  .pf-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .pf-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; max-width: 100%; }
   .pf-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 9px; border-radius: var(--orion-radius-pill);
     background: var(--surface-2); font-size: 12.5px; }
   .pf-chip--on { background: var(--green-soft); color: var(--green); padding-right: 9px; }
   .pf-chip__x { border: 0; background: none; padding: 0 4px; font-size: 14px; line-height: 1; color: var(--faint); }
   .pf-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .pf-edit select, .pf-selbar select { font-size: 12.5px; padding: 3px 6px; max-width: 220px; }
+  /* Never wider than the column (2026-11-29): at 375px the column is ~110px,
+     and a 220px "Choose a product" pushed the whole page 49px sideways.
+     With .pf-chips held to the column too (min-width: 0, above). */
+  .pf-edit select, .pf-selbar select { font-size: 12.5px; padding: 3px 6px; max-width: min(220px, 100%); }
   .pf-act { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
   .pf-err { color: var(--red); font-size: 12.5px; margin-top: 3px; }
   .pf-selbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px 20px;

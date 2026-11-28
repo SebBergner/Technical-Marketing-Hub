@@ -1993,3 +1993,15 @@ select.hub-rvw__select:not([multiple]), select.hub-edit__input:not([multiple]),
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9099' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; background-size: 15px 15px;
 }
+
+/* The Files box (2026-11-28): its head holds only the summary ("5 videos ·
+   1 document · 1 other", and Re-index for an editor) once the section tab
+   names the box, so it was a row of its own above the Videos / Documents
+   tabs. On a desktop it sits at the right end of the tabs' row instead. */
+@media (min-width:769px){
+  .hub-sections .vp-files:has(> .hub-files-tabs){display:grid;grid-template-columns:minmax(0,1fr)}
+  .hub-sections .vp-files:has(> .hub-files-tabs) > .vp-card__head,
+  .hub-sections .vp-files:has(> .hub-files-tabs) > .hub-files-tabs{grid-row:1;grid-column:1}
+  .hub-sections .vp-files:has(> .hub-files-tabs) > .vp-card__head{justify-self:end;align-self:center;
+    margin:0 0 2px;position:relative;z-index:1}
+}

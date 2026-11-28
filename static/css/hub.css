@@ -1631,6 +1631,21 @@ textarea.hub-edit__input{resize:vertical}
   .orion-thread{padding:14px 16px 32px}
   #mainTopbar .hero-search__field{min-width:0;flex:1 1 100%}
   #mainTopbar .hero-search__field input{min-width:0;flex:1 1 auto;width:0}
+  /* The header on a phone (2026-11-28): a 20px title that fits beside the
+     two corner buttons, and the filters as an even two-column grid of 40px
+     controls rather than ragged rows of 46px ones -- they took 430px, more
+     than half the first screen. */
+  .orion-title{font-size:20px;line-height:1.3}
+  #mainTopbar .hero-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  #mainTopbar .hero-search>.hero-search__field{grid-column:1/-1;padding:8px 12px}
+  #mainTopbar .hero-search>.filter-pill,#mainTopbar .hub-more-btn{min-width:0;padding-top:7px;padding-bottom:7px}
+  #mainTopbar .hub-more-panel{margin-top:8px}
+  #mainTopbar .filter-pill select{field-sizing:fixed;min-width:0;width:0}
+  #mainTopbar .filter-pill .hub-combo__btn{min-width:0;max-width:none}
+  /* The results heading on its own line, Sort / Export / Tiles-Table under it. */
+  .section-head:has(.hub-view){flex-wrap:wrap;row-gap:10px}
+  .section-head:has(.hub-view) .section-head__title{flex:1 1 100%}
+  .hub-view{margin-left:0}
   .vp-head{flex-direction:column;gap:12px}
   .vp-actions{flex-wrap:wrap}
   .video-preview-page{padding-left:16px;padding-right:16px}

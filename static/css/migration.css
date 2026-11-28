@@ -1,0 +1,75 @@
+/* The Migration page's own stylesheet (moved out of static/migration.html,
+ * 2026-11-28). Colours, type, buttons, fields, tables, badges and the page
+ * furniture it shares with Admin and Content health are in base.css, linked
+ * before this file; what is here is this page's own, plus the few places it
+ * has always differed from those defaults. */
+
+/* where this page differs from the shared furniture ----------------------- */
+header.page{flex-wrap:wrap}
+.section-head{margin-bottom:6px}
+.section-note{margin:0 0 14px;font-size:13px}
+.card-head{flex-wrap:wrap}
+.card{min-width:0}
+.card--off{background:var(--surface-2)}
+.grid--2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.kv__detail{display:block;font-size:11.5px;color:var(--faint)}
+table{min-width:560px}
+td{vertical-align:top}
+.login{padding:0 16px}
+.empty{color:var(--muted);font-size:13px;margin:0}
+.tile{min-width:0}
+.tile__n{line-height:1.15}
+.tile__n--small{font-size:20px;line-height:1.3}
+.mono{font-size:12px}
+button.btn-primary:disabled{opacity:.45;cursor:default;filter:none}
+
+/* new migration: upload, preview, start, progress ------------------------- */
+.drop{border:2px dashed var(--border);border-radius:var(--radius);padding:22px 16px;
+  text-align:center;cursor:pointer;color:var(--muted);font-size:13.5px}
+.drop:hover,.drop.over{border-color:var(--green);background:var(--green-soft);color:var(--ink)}
+.drop input{display:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row select,.form input[type=text],.form input[type=number]{font-size:13.5px;padding:6px 10px}
+.form{display:grid;gap:12px;max-width:560px}
+.form label{font-size:12.5px}
+.choice{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--ink)}
+.choice label{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--ink)}
+.warnbox{background:var(--amber-soft);border:1px solid var(--amber);color:var(--ink);
+  border-radius:var(--orion-radius);padding:9px 12px;font-size:13px}
+.badbox{background:var(--red-soft);border:1px solid var(--red);color:var(--ink);
+  border-radius:var(--orion-radius);padding:9px 12px;font-size:13px}
+details{border-top:1px solid var(--border);padding:8px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-size:13.5px}
+summary .pill{margin-left:6px}
+
+/* progress meter: one ramp, track and fill -------------------------------- */
+.meter{height:10px;border-radius:var(--orion-radius-pill);background:var(--surface-2);overflow:hidden;margin:10px 0 6px}
+.meter>span{display:block;height:100%;border-radius:var(--orion-radius-pill);background:var(--green)}
+
+/* horizontal share bars: one series, one hue, value at the tip ----------- */
+.hbars{display:grid;gap:6px}
+.hbar{display:grid;grid-template-columns:minmax(90px,34%) 1fr;gap:10px;align-items:center;
+  font-size:13px;padding:2px 0}
+.hbar__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.hbar__track{display:flex;align-items:center;gap:8px;min-width:0}
+.hbar__fill{height:14px;border-radius:0 4px 4px 0;background:var(--green);min-width:2px;flex:none}
+.hbar__val{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hbar--other .hbar__fill{background:var(--faint)}
+
+/* columns: counts over time / by year ------------------------------------- */
+.cols{display:flex;align-items:flex-end;gap:2px;height:140px;padding-top:18px;
+  border-bottom:1px solid var(--border)}
+.col{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  height:100%;min-width:0;cursor:default}
+.col__bar{width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--green);min-height:2px}
+.col__val{font-size:11px;color:var(--muted);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.col--unknown .col__bar{background:var(--faint)}
+.col-axis{display:flex;gap:2px;margin-top:4px}
+.col-axis span{flex:1 1 0;min-width:0;text-align:center;font-size:11px;color:var(--faint);
+  overflow:hidden;white-space:nowrap}
+.chart-note{font-size:11.5px;color:var(--faint);margin:8px 0 0}
+
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);
+  font-size:12px;padding:5px 9px;border-radius:var(--orion-radius-sm);white-space:nowrap}
+td a{color:var(--green)}

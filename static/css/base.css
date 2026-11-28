@@ -1,0 +1,244 @@
+/* Shared visual basics (WS-K, 2026-11-28): one set of colours, fonts, sizes,
+ * buttons, fields, tables, badges, dialogs and focus rings, so Admin, Content
+ * health and Migration look like the Hub. The Hub's own values (hub.css) are
+ * the reference; nothing here is new design.
+ *
+ * Two parts:
+ *  1. Tokens on :root -- the Hub's --orion-* names and values, plus the short
+ *     names the tool pages and their JS use (--ink, --green, ...). Safe for
+ *     any page, the Hub included.
+ *  2. Element and component rules, only under <body class="tool-page">, and
+ *     every selector inside :where() so it adds no specificity: these are
+ *     defaults, and any rule in a page's own stylesheet wins over them. The
+ *     scope keeps bare button/table/label rules away from the Hub's markup
+ *     when the Hub links this file.
+ *
+ * Load it before the page's own stylesheet. */
+
+/* ================================================================ tokens */
+:root {
+  /* the Hub's palette (hub.css :root, with Seb's 2026-09-03 PTC greens) */
+  --orion-green:        #5fa836;
+  --orion-green-strong: #4f9a2c;
+  --orion-green-soft:   #e6f4df;
+  --orion-green-ink:    #2f6b1f;
+  --orion-indigo:        #00890B;   /* the accent: PTC secondary green */
+  --orion-indigo-strong: #00650A;
+  --orion-indigo-soft:   #eaf5e5;
+  --orion-link:          #00890B;
+  --orion-frame:        #1a1d21;
+  --orion-app-bg:       #2b2f33;
+  --orion-surface:      #ffffff;
+  --orion-surface-2:    #f5f6f8;
+  --orion-surface-3:    #eceef1;
+  --orion-border:       #e3e5e8;
+  --orion-border-md:    #c9ccd1;
+  --orion-border-ink:   #1f2329;
+  --orion-text:         #1f2329;
+  --orion-text-2:       #5b626b;
+  --orion-text-3:       #9aa0a8;
+  --orion-warn-bg:      #f6e2c6;
+  --orion-warn-border:  #e8c89a;
+  --orion-warn-ink:     #8a5414;
+  --orion-warn-body:    #6b4a22;
+  --orion-danger-bg:    #fbe3e3;
+  --orion-danger-ink:   #c0392b;
+  --orion-open-bg:      #fdebcf;
+  --orion-open-ink:     #9a6a16;
+  --orion-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --orion-mono: "SF Mono", "Roboto Mono", Menlo, Consolas, "Courier New", monospace;
+  --orion-radius:    8px;
+  --orion-radius-sm: 6px;
+  --orion-radius-pill: 999px;
+  --orion-shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04);
+
+  /* Not in hub.css yet; the Hub's values where it has one in a rule. */
+  --orion-fill:         #00890B;   /* a shape with WHITE text on it: AA in both themes */
+  --orion-fill-strong:  #00650A;
+  --orion-danger-fill:  #c0392b;
+  --orion-info-bg:      #e6f1fb;
+  --orion-info-ink:     #0c447c;
+  --orion-backdrop:     rgba(20,22,25,.55);              /* .modal-backdrop */
+  --orion-shadow-dialog: 0 20px 50px rgba(0,0,0,.35);    /* .modal */
+  --orion-focus:        var(--orion-indigo);
+
+  /* Short names: what admin.css, the inline styles and the page JS read. */
+  --bg:        var(--orion-surface-2);    /* the page behind the cards */
+  --surface:   var(--orion-surface);      /* cards, the menu, fields */
+  --surface-2: var(--orion-surface-3);    /* hover, "off", tracks */
+  --border:    var(--orion-border);
+  --border-strong: var(--orion-border-md);  /* fields and buttons */
+  --ink:       var(--orion-text);
+  --muted:     var(--orion-text-2);
+  --faint:     var(--orion-text-3);
+  --green:     var(--orion-indigo);
+  --green-soft: var(--orion-indigo-soft);
+  --amber:     var(--orion-warn-ink);
+  --amber-soft: var(--orion-warn-bg);
+  --red:       var(--orion-danger-ink);
+  --red-soft:  var(--orion-danger-bg);
+  --info:      var(--orion-info-ink);
+  --info-soft: var(--orion-info-bg);
+  --radius:    var(--orion-radius);
+}
+
+/* Dark: the Hub's values. The warn/danger/info steps are the tool pages'
+   own dark values -- hub.css has none, so its warn and danger chips keep
+   their light colours on the dark ground. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --orion-indigo: #40AA1D; --orion-indigo-soft: #16301a; --orion-link: #40AA1D;
+    --orion-surface: #1c1f23; --orion-surface-2: #24272c; --orion-surface-3: #2c3036;
+    --orion-border: #34383e; --orion-border-md: #454a52; --orion-border-ink: #c9ccd1;
+    --orion-text: #eceef1; --orion-text-2: #a7adb6; --orion-text-3: #767c85;
+    --orion-app-bg: #101214;
+    --orion-warn-bg: #3a2e15; --orion-warn-border: #6b5424; --orion-warn-ink: #e0b15c;
+    --orion-danger-bg: #3a241d; --orion-danger-ink: #e28569;
+    --orion-info-bg: #15283d; --orion-info-ink: #9ec5f4;
+    /* Raised things lighter than the ground, as the Hub's sidebar is. */
+    --bg: var(--orion-surface); --surface: var(--orion-surface-2);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --orion-indigo: #40AA1D; --orion-indigo-soft: #16301a; --orion-link: #40AA1D;
+  --orion-surface: #1c1f23; --orion-surface-2: #24272c; --orion-surface-3: #2c3036;
+  --orion-border: #34383e; --orion-border-md: #454a52; --orion-border-ink: #c9ccd1;
+  --orion-text: #eceef1; --orion-text-2: #a7adb6; --orion-text-3: #767c85;
+  --orion-app-bg: #101214;
+  --orion-warn-bg: #3a2e15; --orion-warn-border: #6b5424; --orion-warn-ink: #e0b15c;
+  --orion-danger-bg: #3a241d; --orion-danger-ink: #e28569;
+  --orion-info-bg: #15283d; --orion-info-ink: #9ec5f4;
+  --bg: var(--orion-surface); --surface: var(--orion-surface-2);
+  color-scheme: dark;
+}
+
+/* ======================================================= the tool pages */
+
+/* type and ground ------------------------------------------------------ */
+:where(.tool-page, .tool-page *, .tool-page *::before, .tool-page *::after) { box-sizing: border-box; }
+:where(body.tool-page) {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--orion-font); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+:where(.tool-page) :where(h1) { font-size: 20px; font-weight: 600; margin: 0 0 2px; }
+:where(.tool-page) :where(h2) { font-size: 14px; margin: 0; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--faint); font-weight: 700; }
+:where(.tool-page) :where(a) { color: var(--orion-link); }
+:where(.tool-page) :where(code, .mono) { font-family: var(--orion-mono); font-size: 12.5px; }
+:where(.tool-page) :where(.muted) { color: var(--muted); }
+:where(.tool-page) :where(.faint) { color: var(--faint); }
+:where(.tool-page) :where(.num) { font-variant-numeric: tabular-nums; }
+:where(.tool-page) [hidden] { display: none !important; }
+
+/* focus: the Hub's ring, on everything you can reach with Tab ---------- */
+:where(.tool-page) :where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--orion-focus); outline-offset: 2px;
+}
+:where(.tool-page) :where(input, select, textarea):focus-visible {
+  outline: none; border-color: var(--orion-focus); box-shadow: 0 0 0 1px var(--orion-focus);
+}
+:where(.tool-page) :where(input[type=checkbox], input[type=radio]):focus-visible {
+  outline: 2px solid var(--orion-focus); outline-offset: 2px; box-shadow: none;
+}
+
+/* buttons: the Hub's .btn-ghost / .btn-primary-sm ---------------------- */
+:where(.tool-page) :where(button) {
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  border-radius: var(--orion-radius-sm); padding: 7px 14px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  transition: background .12s, border-color .12s, color .12s;
+}
+:where(.tool-page) :where(button:hover:not(:disabled)) { background: var(--surface-2); }
+:where(.tool-page) :where(button:disabled) { opacity: .55; cursor: default; }
+:where(.tool-page) :where(.btn-primary) { background: var(--orion-fill); border-color: var(--orion-fill); color: #fff; }
+:where(.tool-page) :where(.btn-primary:hover:not(:disabled)) { background: var(--orion-fill-strong); border-color: var(--orion-fill-strong); }
+:where(.tool-page) :where(.btn-small) { padding: 4px 10px; font-size: 12px; }
+:where(.tool-page) :where(.btn-danger) { color: var(--red); border-color: var(--red-soft); background: var(--surface); }
+:where(.tool-page) :where(.btn-danger:hover:not(:disabled)) { background: var(--red-soft); }
+:where(.tool-page) :where(.btn-danger--solid) { background: var(--orion-danger-fill); border-color: var(--orion-danger-fill); color: #fff; }
+:where(.tool-page) :where(.btn-danger--solid:hover:not(:disabled)) { background: var(--orion-danger-fill); filter: brightness(1.1); }
+
+/* fields: the Hub's .form-row --------------------------------------------- */
+:where(.tool-page) :where(label) { display: grid; gap: 5px; font-size: 12.5px; color: var(--muted); }
+:where(.tool-page) :where(input:not([type=checkbox], [type=radio], [type=file], [type=range]), select, textarea) {
+  font: inherit; font-size: 13px; padding: 8px 10px; border-radius: var(--orion-radius-sm);
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+}
+:where(.tool-page) :where(input, textarea)::placeholder { color: var(--faint); }
+:where(.tool-page) :where(input[type=checkbox], input[type=radio]) { accent-color: var(--orion-fill); }
+
+/* tables ------------------------------------------------------------------ */
+:where(.tool-page) :where(table) { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+:where(.tool-page) :where(th) { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--faint); padding: 0 8px 6px; font-weight: 700; }
+:where(.tool-page) :where(td) { padding: 7px 8px; border-top: 1px solid var(--border); }
+:where(.tool-page) :where(td.r, th.r) { text-align: right; }
+:where(.tool-page) :where(.tablewrap) { overflow-x: auto; }
+
+/* badges: the Hub's .orion-badge ------------------------------------------ */
+:where(.tool-page) :where(.pill) { font-size: 11.5px; font-weight: 600; line-height: 1.4;
+  padding: 2px 9px; border-radius: var(--orion-radius-pill); white-space: nowrap; }
+:where(.tool-page) :where(.pill--ok) { background: var(--green-soft); color: var(--green); }
+:where(.tool-page) :where(.pill--warn) { background: var(--amber-soft); color: var(--amber); }
+:where(.tool-page) :where(.pill--bad) { background: var(--red-soft); color: var(--red); }
+:where(.tool-page) :where(.pill--off) { background: var(--surface-2); color: var(--faint); }
+
+/* dialogs: the Hub's .modal-backdrop / .modal ----------------------------- */
+:where(.tool-page) :where(.overlay) { position: fixed; inset: 0; background: var(--orion-backdrop); z-index: 50;
+  display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px; overflow: auto; }
+:where(.tool-page) :where(.sheet) { background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--orion-radius); box-shadow: var(--orion-shadow-dialog);
+  width: min(820px, 100%); padding: 20px 22px 26px; }
+:where(.tool-page) :where(.sheet__head) { display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 16px; margin-bottom: 16px; }
+
+/* page furniture shared by Admin, Content health and Migration ------------ */
+:where(.tool-page) :where(.wrap) { max-width: 1000px; margin: 0 auto; padding: 24px 20px 80px; }
+:where(.tool-page) :where(.env) { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; border-radius: var(--radius); margin-bottom: 22px;
+  border: 1px solid var(--border); background: var(--surface-2); }
+:where(.tool-page) :where(.env--prod) { background: var(--amber-soft); border-color: var(--amber); }
+:where(.tool-page) :where(.env__tag) { font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  font-size: 11.5px; padding: 3px 10px; border-radius: var(--orion-radius-pill);
+  background: var(--green-soft); color: var(--green); }
+:where(.tool-page) :where(.env--prod .env__tag) { background: var(--amber); color: #fff; }
+
+:where(.tool-page) :where(header.page) { display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 16px; margin-bottom: 20px; }
+/* Each block is a chapter, not a label: a rule between sections and a green
+   bar on the heading (Liwei, 2026-09-21). */
+:where(.tool-page) :where(section) { margin-bottom: 34px; }
+:where(.tool-page) :where(section + section) { border-top: 1px solid var(--border); padding-top: 30px; }
+:where(.tool-page) :where(.section-head) { display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; margin-bottom: 14px; }
+:where(.tool-page) :where(.section-head h2) { font-size: 15px; color: var(--ink); letter-spacing: .03em;
+  display: flex; align-items: center; gap: 10px; }
+:where(.tool-page) :where(.section-head h2)::before { content: ""; display: block; width: 3px; height: 16px;
+  border-radius: 2px; background: var(--green); }
+:where(.tool-page) :where(.card-head) { display: flex; justify-content: space-between; align-items: baseline;
+  gap: 12px; margin-bottom: 10px; }
+
+:where(.tool-page) :where(.card) { background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px; }
+:where(.tool-page) :where(.card--wide) { grid-column: 1 / -1; }
+:where(.tool-page) :where(.grid) { display: grid; gap: 12px; }
+:where(.tool-page) :where(.grid--2) { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+
+:where(.tool-page) :where(.kv) { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0;
+  border-bottom: 1px dashed var(--border); font-size: 13.5px; }
+:where(.tool-page) :where(.kv:last-child) { border-bottom: 0; }
+:where(.tool-page) :where(.kv dt) { color: var(--muted); margin: 0; }
+:where(.tool-page) :where(.kv dd) { margin: 0; text-align: right; }
+
+:where(.tool-page) :where(.tiles) { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+:where(.tool-page) :where(.tile) { background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; }
+:where(.tool-page) :where(.tile__n) { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+:where(.tool-page) :where(.tile__l) { font-size: 12px; color: var(--muted); margin-top: 2px; }
+:where(.tool-page) :where(.tile__note) { font-size: 11.5px; color: var(--faint); margin-top: 4px; }
+
+:where(.tool-page) :where(.login) { max-width: 360px; margin: 12vh auto; }
+:where(.tool-page) :where(.login .card) { display: grid; gap: 12px; }
+:where(.tool-page) :where(.err) { color: var(--red); font-size: 13px; min-height: 18px; }

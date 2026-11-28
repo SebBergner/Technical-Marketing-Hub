@@ -10,6 +10,7 @@
 
 import { hubPermissions } from "./permissions.js";
 import { closeAdvancedSearch } from "./search.js";
+import { clearNavActive } from "./nav.js";
 import { el as makeEl } from "../shared/dom.js";
 
 function icon(id, cls) {
@@ -262,6 +263,7 @@ function openGuide() {
   var thread = document.getElementById("mainThread");
   if (topbar) topbar.style.display = "none";
   if (thread) thread.style.display = "none";
+  clearNavActive();       // its button is the header's, not the sidebar's
   page.classList.add("active");
   page.scrollTop = 0;
   markButton(true);

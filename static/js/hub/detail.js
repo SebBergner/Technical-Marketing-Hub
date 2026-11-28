@@ -20,7 +20,7 @@ import {
   renderAgeMark,
   stopInlinePlayer, TYPE_CHIP, videoTypeOf
 } from "./cards.js";
-import { familyDisplayName, openTag } from "./nav.js";
+import { clearNavActive, familyDisplayName, openTag } from "./nav.js";
 import { followUrl } from "./filters.js";
 import { renderVmCards, TYPE_LONG } from "./vm.js";
 import { openActivity } from "./activity.js";
@@ -483,8 +483,7 @@ async function openAssetDetail(id, fileItemId, linkToken) {
   // Not setActiveNav(null): Elio's version does getElementById(id).classList
   // with no guard, so a null id throws and takes the rest of this function
   // with it -- the catalogue hid and the details page never appeared.
-  document.querySelectorAll(".orion-side .orion-navitem")
-    .forEach(function (n) { n.classList.remove("orion-navitem--active"); });
+  clearNavActive();
 
   page.classList.add("active");
   page.scrollTop = 0;

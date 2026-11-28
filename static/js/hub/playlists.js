@@ -13,6 +13,7 @@
 
 import { buildCard, cardImage, paintCoverInto } from "./cards.js";
 import { closeAdvancedSearch } from "./search.js";
+import { clearNavActive } from "./nav.js";
 import { report } from "./util.js";
 import { noteFeature } from "./features.js";
 import { el } from "../shared/dom.js";
@@ -539,6 +540,7 @@ function openPlaylist(id) {
   var thread = document.getElementById("mainThread");
   if (topbar) topbar.style.display = "none";
   if (thread) thread.style.display = "none";
+  clearNavActive();       // no sidebar item of its own
   page.classList.add("active");
   window.scrollTo(0, 0);
   load(id);

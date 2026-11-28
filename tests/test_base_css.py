@@ -81,3 +81,21 @@ def _top_level(selector: str):
             yield selector[start:i].strip()
             start = i + 1
     yield selector[start:].strip()
+
+
+def test_hub_loads_base_css_before_hub_css(client):
+    """The Hub takes its --orion-* tokens from base.css too (WS-L,
+    2026-11-28); it keeps its own components, so no tool-page body class."""
+    html = client.get("/").text
+    sheets = re.findall(r'<link rel="stylesheet" href="([^"]+)"', html)
+    assert sheets == ["/static/v42/css/base.css", "/static/v42/css/hub.css"]
+    assert 'class="tool-page"' not in html
+
+
+def test_hub_css_does_not_redefine_the_orion_palette():
+    """One palette: a second --orion-* definition in hub.css would win by
+    source order and quietly fork the Hub from the tool pages."""
+    path = os.path.join(static_delivery.STATIC_DIR, "css", "hub.css")
+    with open(path, encoding="utf-8") as fh:
+        css = re.sub(r"/\*.*?\*/", "", fh.read(), flags=re.S)
+    assert not re.search(r"--orion-[\w-]+\s*:", css)

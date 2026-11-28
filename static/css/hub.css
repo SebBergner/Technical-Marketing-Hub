@@ -1081,7 +1081,7 @@ html:not(.hub-can-view_value_roadmap) .hub-roadmap-only{display:none !important}
 #hubSuggest .hub-suggest__btn:hover{border-color:var(--orion-indigo)}
 #hubSuggest .hub-suggest__btn--page{border-color:var(--orion-indigo);color:var(--orion-indigo)}
 #hubSuggest .hub-suggest__btn--page:hover{background:var(--orion-indigo-soft)}
-.hub-adv__bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 8px}
+.hub-adv__bar{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:18px 0 8px}
 .hub-adv__bar .hero-search__field{flex:1 1 320px}
 /* Beside the search field, in the Hub's green, as tall as the Asset Type
    pill (Liwei, 2026-11-05: at the far right it went unnoticed). */

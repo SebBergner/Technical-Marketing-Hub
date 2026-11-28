@@ -1653,6 +1653,7 @@ textarea.hub-edit__input{resize:vertical}
   #mainTopbar .hero-search>.hero-search__field{grid-column:1/-1;padding:8px 12px}
   #mainTopbar .hero-search>.filter-pill,#mainTopbar .hub-more-btn{min-width:0;padding-top:7px;padding-bottom:7px}
   #mainTopbar .hub-more-panel{margin-top:8px}
+  #mainTopbar .hub-more-panel[hidden]{display:none}
   #mainTopbar .filter-pill select{field-sizing:fixed;min-width:0;width:0}
   #mainTopbar .filter-pill .hub-combo__btn{min-width:0;max-width:none}
   /* The results heading on its own line, Sort / Export / Tiles-Table under it. */

@@ -18,17 +18,9 @@
     background: #00650A;
   }
 
-  /* Back to the catalogue, made prominent. Seb's review left the details page
-     as the one view with no obvious exit: the link was 13px of secondary grey
-     with no affordance, in a layout where everything else that navigates is a
-     button. Now it reads as one. */
-  .vp-back { font-size: 13px; font-weight: 600; color: var(--orion-text);
-    border: 1px solid var(--orion-border-md); border-radius: 999px;
-    padding: 7px 15px 7px 11px; background: var(--orion-surface);
-    transition: background .12s, border-color .12s, color .12s; }
-  .vp-back:hover { color: var(--orion-indigo-strong); background: var(--orion-indigo-soft);
-    border-color: var(--orion-indigo); }
-  .vp-back svg { width: 16px; height: 16px; }
+  /* Back to the catalogue, made prominent (Seb's review): see .vp-back under
+     VIDEO PREVIEW PAGE. It sat here until 2026-11-28, above the original
+     rule, which reset its border, padding and font, so it never showed. */
 
   /* The placeholder cover on the details page, which Seb asked for.
      Nothing new is invented: it is the same cover the cards already paint for
@@ -382,8 +374,17 @@ video.hub-inline-player__media { object-fit: contain; }
    ============================================================ */
 .video-preview-page { display: none; flex: 1; overflow-y: auto; padding: 26px 32px 48px; }
 .video-preview-page.active { display: block; }
-.vp-back { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--orion-text-2); cursor: pointer; margin-bottom: 18px; background: none; border: none; padding: 0; font: inherit; }
-.vp-back:hover { color: var(--orion-link); }
+/* Back to the catalogue, made prominent. Seb's review (2026-09-03) left the
+   details page as the one view with no obvious exit: the link was 13px of
+   secondary grey with no affordance, in a layout where everything else that
+   navigates is a button. Now it reads as one -- on every page that has it. */
+.vp-back { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin-bottom: 18px;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--orion-text);
+  border: 1px solid var(--orion-border-md); border-radius: 999px;
+  padding: 6px 14px 6px 10px; background: var(--orion-surface);
+  transition: background .12s, border-color .12s, color .12s; }
+.vp-back:hover { color: var(--orion-indigo-strong); background: var(--orion-indigo-soft);
+  border-color: var(--orion-indigo); }
 .vp-back svg { width: 15px; height: 15px; }
 /* Share feedback (A2): a link at the end of a demo's actions row (2026-10-28). */
 #videoPreviewPage { position: relative; }

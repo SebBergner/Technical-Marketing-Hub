@@ -8,19 +8,21 @@
 <!--
   Content health (Liwei, 2026-11-11): the content tools, out of the Admin
   page, for the people with Maintain content. Its own page like /admin, with
-  the Admin page's stylesheet; index.html stays Elio's.
+  the Admin page's stylesheet; index.html stays Elio's. The shared colours,
+  type and controls come from base.css, as on /admin and /migration.
 -->
+<link rel="stylesheet" href="/static/css/base.css">
 <link rel="stylesheet" href="/static/css/admin.css">
 <style>
   .hc-card { margin-bottom: 12px; }
   .hc-card > summary { cursor: pointer; list-style: none; }
   .hc-card > summary::-webkit-details-marker { display: none; }
-  .hc-card > summary h2::before { content: "▸ "; color: var(--faint, #888); }
+  .hc-card > summary h2::before { content: "▸ "; color: var(--faint); }
   .hc-card[open] > summary h2::before { content: "▾ "; }
   .hc-card--ok { opacity: .75; }
   /* Fix products (2026-11-25): three groups, one action each */
   .pf-note { margin: 4px 0 10px; font-size: 13px; font-weight: 600; color: var(--green); }
-  .pf-group { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+  .pf-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin: 10px 0; }
   .pf-group__head { display: flex; align-items: center; gap: 10px; }
   .pf-group__title { font-weight: 600; }
   .pf-group__icon { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -32,30 +34,31 @@
   .pf-row--pick { grid-template-columns: 20px minmax(0, 2fr) minmax(0, 2fr) auto; padding-left: 0; }
   .pf-meta { font-size: 11.5px; margin-top: 1px; }
   .pf-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-  .pf-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 9px; border-radius: 999px;
+  .pf-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 9px; border-radius: var(--orion-radius-pill);
     background: var(--surface-2); font-size: 12.5px; }
   .pf-chip--on { background: var(--green-soft); color: var(--green); padding-right: 9px; }
   .pf-chip__x { border: 0; background: none; padding: 0 4px; font-size: 14px; line-height: 1; color: var(--faint); }
   .pf-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .pf-edit select, .pf-selbar select { font: inherit; font-size: 12.5px; padding: 3px 6px; border-radius: 6px;
-    max-width: 220px; }
+  .pf-edit select, .pf-selbar select { font-size: 12.5px; padding: 3px 6px; max-width: 220px; }
   .pf-act { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
   .pf-err { color: var(--red); font-size: 12.5px; margin-top: 3px; }
   .pf-selbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px 20px;
-    padding: 6px 10px; border-radius: 8px; background: var(--surface-2); font-size: 13px; }
-  .pf-link { border: 0; background: none; padding: 2px 4px; text-decoration: underline; color: var(--muted, inherit); }
+    padding: 6px 10px; border-radius: var(--orion-radius-sm); background: var(--surface-2); font-size: 13px; }
+  .pf-link { border: 0; background: none; padding: 2px 4px; font-weight: 400; text-decoration: underline; color: var(--muted); }
   .hc-why { margin: 2px 0 4px; font-size: 13px; }
   .hc-fix { margin: 0 0 10px; font-size: 12.5px; }
   .hc-bar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: -6px 0 14px; }
   .hc-bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
   .sr-card .sr-why, .sr-trendbox .sr-why { font-size: 12.5px; margin: 2px 0 8px; }
+  /* Dots and bars are chart colours (the Hub's --viz palette, as searches.js
+     draws with), not interface colours, so they stay as they are. */
   .sr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
   .sr-dot--red { background: #e34948; } .sr-dot--amber { background: #eda100; } .sr-dot--gray { background: #9a988f; }
   .sr-list { list-style: none; margin: 0; padding: 0; }
   .sr-list li { padding: 7px 0; border-top: 1px solid var(--border); }
   .sr-list li:first-child { border-top: 0; }
   .sr-q { font-size: 13.5px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
-  .sr-meta { font-size: 12px; color: var(--faint, #888); margin-top: 2px; }
+  .sr-meta { font-size: 12px; color: var(--faint); margin-top: 2px; }
   .sr-act { margin-left: 10px; font-size: 12px; }
   .sr-filter { font-size: 11px; }
   .sr-empty { font-size: 12.5px; margin-top: 4px; }
@@ -64,10 +67,10 @@
   .sr-barcell { min-width: 140px; width: 30%; }
   .sr-bar { display: inline-block; height: 8px; border-radius: 4px; background: #2a78d6; vertical-align: middle; max-width: calc(100% - 28px); }
   .sr-barn { font-size: 12px; margin-left: 6px; }
-  .sr-zero { color: #c0392b; }
-  .sr-trend { font-size: 11.5px; padding: 1px 7px; border-radius: 99px; background: var(--surface-2, #f1efe8); white-space: nowrap; }
-  .sr-trend--up { color: #27500a; background: #eaf3de; } .sr-trend--down { color: #791f1f; background: #fcebeb; }
-  .sr-trend--new { color: #0c447c; background: #e6f1fb; }
+  .sr-zero { color: var(--red); }
+  .sr-trend { font-size: 11.5px; padding: 1px 7px; border-radius: var(--orion-radius-pill); background: var(--surface-2); white-space: nowrap; }
+  .sr-trend--up { color: var(--green); background: var(--green-soft); } .sr-trend--down { color: var(--red); background: var(--red-soft); }
+  .sr-trend--new { color: var(--info); background: var(--info-soft); }
   .sr-trends { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .sr-trendbox h3 { margin: 0; font-size: 14px; }
   .sr-alldetails > summary { cursor: pointer; list-style: none; }
@@ -76,10 +79,10 @@
   .sr-chart { height: 170px; }
   .sr-status { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12.5px; margin: -4px 0 8px; }
   .sr-refresh { font-size: 12.5px; padding: 3px 12px; }
-  .sr-refreshing { color: #0c447c; background: #e6f1fb; border-radius: 99px; padding: 2px 10px; }
+  .sr-refreshing { color: var(--info); background: var(--info-soft); border-radius: var(--orion-radius-pill); padding: 2px 10px; }
 </style>
 </head>
-<body>
+<body class="tool-page">
 
 <div class="login" id="offView" hidden>
   <div class="card">

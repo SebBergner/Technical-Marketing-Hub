@@ -700,8 +700,8 @@ import { fetchJSON, watchForExpiredSession } from "./js/shared/http.js";
         who = el("input");
         who.type = "text";
         who.placeholder = "Your name (shared admin account)";
-        who.style.cssText = "font:inherit;font-size:13.5px;padding:6px 10px;border-radius:8px;" +
-                            "border:1px solid var(--border);background:var(--bg);color:var(--ink)";
+        // The field's look comes from base.css; only its size is this row's.
+        who.style.cssText = "font-size:13.5px;padding:6px 10px";
         row.appendChild(who);
       }
       var rb = el("button", "btn-primary", "Resume");

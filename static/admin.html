@@ -12,11 +12,13 @@
   the catalogue's own markup and would only make that file harder to re-sync.
 
   Self-contained for the same reason -- its own small stylesheet rather than a
-  share of the Hub page's, so neither can break the other.
+  share of the Hub page's, so neither can break the other. base.css carries
+  the colours, type and controls this page shares with the Hub's look.
 -->
+<link rel="stylesheet" href="/static/css/base.css">
 <link rel="stylesheet" href="/static/css/admin.css">
 </head>
-<body>
+<body class="tool-page">
 
 <!-- ── signed out ────────────────────────────────────────────────────── -->
 <div class="login" id="loginView" hidden>

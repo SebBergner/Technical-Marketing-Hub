@@ -135,8 +135,12 @@ function buildHome(assets, facets) {
   var productsSection = homeSection("hubHomeProducts", "i-box", "Start from a product");
   var tiles = document.createElement("div");
   tiles.className = "hub-home-products";
+  // Every product the sidebar lists, the empty ones included (2026-11-29):
+  // PTC Ignition (IPE) has its place in the sidebar while its demos are
+  // being made, and a tile row that left it out read as a gap. Its tile
+  // says so instead of "0 demos".
   (facets.umbrella_families || []).forEach(function (f) {
-    if (HIDDEN_UMBRELLAS.indexOf(f.value) !== -1 || !f.count) return;
+    if (HIDDEN_UMBRELLAS.indexOf(f.value) !== -1) return;
     var c = byUmbrella[f.value] || { videos: 0, kits: 0 };
     var split = [c.videos && (c.videos + (c.videos === 1 ? " video" : " videos")),
                  c.kits && (c.kits + (c.kits === 1 ? " kit" : " kits"))]
@@ -147,7 +151,8 @@ function buildHome(assets, facets) {
     b.innerHTML = navMarkHtml(f.value)
       + '<span><span class="hub-home-product__name">' + escapeHtml(umbrellaDisplayName(f.value))
       + '</span><br><span class="hub-home-product__meta">'
-      + f.count + (f.count === 1 ? " demo" : " demos") + (split ? " · " + split : "")
+      + (f.count ? f.count + (f.count === 1 ? " demo" : " demos") + (split ? " · " + split : "")
+                 : "No demos yet")
       + "</span></span>";
     b.addEventListener("click", function () { openFamily(f.value); });
     tiles.appendChild(b);

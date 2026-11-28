@@ -1,5 +1,7 @@
-/* How to use the Hub (#/guide), opened from the "User guide" button that stays in
- * the top right corner (Elio, Liwei, 2026-11-06; built 2026-11-08). The
+/* How to use the Hub (#/guide), opened from "User guide" at the foot of the
+ * menu (2026-11-29; until then a button in the top right corner, Elio,
+ * Liwei, 2026-11-06, which covered the page under it as it scrolled) --
+ * and on a phone also from the book button beside the menu button. The
  * Hub's training video plays in the frame at the top (2026-11-10): it lives
  * in SharePoint and is fetched only when someone presses play.
  *
@@ -242,7 +244,7 @@ function buildPage() {
   wrap.appendChild(quickActions());
   wrap.appendChild(steps());
   wrap.appendChild(el("p", "hub-guide__foot",
-    icon("i-info", "orion-ico--sm") + "Come back here any time with <b>User guide</b> in the top right corner."));
+    icon("i-info", "orion-ico--sm") + "Come back here any time with <b>User guide</b> at the bottom of the menu."));
   page.appendChild(wrap);
   var anchor = document.getElementById("videoPreviewPage");
   if (anchor) anchor.parentNode.insertBefore(page, anchor);
@@ -303,6 +305,10 @@ var BOOK = '<svg class="hub-guide-btn__ico" viewBox="0 0 16 16" aria-hidden="tru
   + '<path d="M8 3.6v9.6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
 
 /* "User guide" in the top right corner, on every page of the Hub. */
+/* Two ways in. The menu's foot, beside Get help, on every screen: it is
+ * always in view on a desktop and covers nothing. And on a phone only
+ * (hub.css hides it wider), the book button beside the menu button, where
+ * the menu itself is folded away. */
 function addGuideButton() {
   hubPermissions.then(function (granted) {
     if (granted.indexOf("view_hub") < 0 || document.getElementById("hubGuideBtn")) return;
@@ -312,6 +318,14 @@ function addGuideButton() {
     b.title = "How to use the Hub";
     b.setAttribute("aria-label", "How to use the Hub");
     document.body.appendChild(b);
+    var foot = document.querySelector(".orion-side__foot");
+    if (foot) {
+      var item = el("a", "hub-foot__feedback", BOOK + "<span>User guide</span>");
+      item.id = "navGuide";
+      item.href = "#/guide";
+      item.title = "How to use the Hub";
+      foot.insertBefore(item, foot.firstChild);
+    }
     if (location.hash === "#/guide") markButton(true);
   });
 }
@@ -319,6 +333,8 @@ function addGuideButton() {
 function markButton(on) {
   var b = document.getElementById("hubGuideBtn");
   if (b) b.classList.toggle("is-on", on);
+  var item = document.getElementById("navGuide");
+  if (item) item.classList.toggle("hub-foot__feedback--on", on);
 }
 
 export { addGuideButton, BOOK, closeGuide, openGuide };

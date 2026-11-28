@@ -196,9 +196,13 @@ function wireNav(facets) {
         // pointing at an element no longer in the document.
         var el = document.getElementById(target.control);
         if (!el) return;
-        // Clicking the group you are already in leaves it, so the nav has
-        // an exit of its own rather than only the dropdown beside it.
-        el.value = (el.value === target.value) ? "" : target.value;
+        // A type or funnel stage is a destination too, as a product is
+        // (Liwei, 2026-11-28): Creo then LDKs shows every LDK, not Creo's
+        // LDKs. Narrowing is what the dropdowns are for. Clicking the item
+        // you are already on leaves it, so the nav has an exit of its own.
+        var leaving = el.value === target.value;
+        resetFilters();
+        if (!leaving) el.value = target.value;
         applyFilters();
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -534,16 +538,28 @@ async function buildFamilyNav(facets) {
   });
 }
 
+/* Every filter off, without fetching: the caller sets the one it is going
+ * to and then applies. Includes the sort and a tag, which the nav used to
+ * leave behind -- Windchill after "Recently published" stayed sorted by
+ * date, and after a tag chip it showed only that tag's Windchill demos. */
+function resetFilters() {
+  CONTROLS.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  navFilter.sort = null;
+  navFilter.order = null;
+  navFilter.umbrella = null;
+  navFilter.tag = null;
+}
+
 /* Opening a segment clears every other filter. That is the whole difference
  * between a nav item and a dropdown: one takes you somewhere, the other
  * narrows where you already are. Choosing Creo and then Windchill in the nav
  * used to leave you the intersection, which is not what a sidebar promises.
  */
 function openFamily(name) {
-  CONTROLS.forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.value = "";
-  });
+  resetFilters();
   navFilter.umbrella = name;
   applyFilters();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -559,12 +575,7 @@ function openFamily(name) {
  * it. */
 function openTag(tag) {
   exitOverlays();
-  CONTROLS.forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.value = "";
-  });
-  navFilter.umbrella = null;
-  navFilter.sort = null;
+  resetFilters();
   navFilter.tag = tag;
   applyFilters();
   window.scrollTo({ top: 0, behavior: "smooth" });

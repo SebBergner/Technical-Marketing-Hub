@@ -146,6 +146,14 @@ body {
 }
 a { color: var(--orion-link); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* Standards mode (2026-11-28): index.html had no doctype until then, and in
+   quirks mode a table does not inherit line-height -- it starts again at
+   `normal`. Every table in the Hub was laid out that way, so they keep it;
+   without this rule each row grows by a few pixels. */
+table { line-height: normal; }
+/* Quirks mode also gave every <form> a 1em bottom margin. Advanced Search
+   sets its own; these two did not, and keep the space they always had. */
+.hub-rpt__form, .hub-save__new { margin-bottom: 1em; }
 
 .orion-spark { display: inline-block; width: 18px; height: 18px; color: var(--orion-indigo); vertical-align: -4px; flex: none; }
 
@@ -1030,7 +1038,7 @@ video.hub-inline-player__media { object-fit: contain; }
 .hub-home-product:hover{border-color:var(--orion-indigo)}
 .hub-home-product .nav-mark{width:26px;height:26px;flex:none}
 .hub-home-product__name{font-size:14px;font-weight:650;color:var(--orion-text)}
-.hub-home-product__meta{font-size:12px;color:var(--orion-text-3);font-variant-numeric:tabular-nums}
+.hub-home-product__meta{display:block;font-size:12px;color:var(--orion-text-3);font-variant-numeric:tabular-nums}
 .hub-home-recent{display:flex;flex-direction:column;background:var(--orion-surface);border:1px solid var(--orion-border);border-radius:var(--orion-radius)}
 .hub-home-recent__row{display:flex;align-items:center;gap:14px;padding:10px 14px;text-decoration:none;color:inherit;border-top:1px solid var(--orion-border)}
 .hub-home-recent__row:first-child{border-top:none}
@@ -1040,7 +1048,7 @@ video.hub-inline-player__media { object-fit: contain; }
 .hub-home-recent__title{font-size:13.5px;font-weight:600;color:var(--orion-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hub-home-recent__meta{font-size:12px;color:var(--orion-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hub-home-recent__when{flex:none;font-size:12px;color:var(--orion-text-3);white-space:nowrap}
-.hub-home-more{border:none;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--orion-indigo);cursor:pointer;padding:0}
+.hub-home-more{display:block;border:none;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--orion-indigo);cursor:pointer;padding:0}
 .hub-home-more:hover{text-decoration:underline}
 
 /* ── Searchable dropdowns (Product) (was COMBO_CSS in hub-api.js) ── */
@@ -1234,7 +1242,10 @@ html:not(.hub-can-view_value_roadmap) .hub-roadmap-only{display:none !important}
 .hub-act__hero-n{font-size:52px;line-height:1.05;font-weight:700;letter-spacing:-.02em;color:var(--orion-text);margin:6px 0 4px}
 .hub-act__label{font-size:12.5px;font-weight:500;color:var(--orion-text-2)}
 .hub-act__n{font-size:28px;line-height:1.15;font-weight:700;color:var(--orion-text);margin:4px 0}
-.hub-act__delta{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600}
+/* Block-level (2026-11-28, standards mode): as inline-flex it sat in a line
+   box of the card's own 21px line-height, which quirks mode had ignored, so
+   an empty delta added a blank line and a filled one 2-3px. */
+.hub-act__delta{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:600}
 .hub-act__delta--up{color:var(--orion-green-ink)}.hub-act__delta--down{color:var(--orion-danger-ink)}
 .hub-act__delta--flat{color:var(--orion-text-3)}
 .hub-act__delta span{font-weight:400;color:var(--orion-text-3)}
@@ -1265,7 +1276,7 @@ html:not(.hub-can-view_value_roadmap) .hub-roadmap-only{display:none !important}
 .hub-act__rank--3{background:linear-gradient(135deg,#f1c6a0,#c47f45);color:#4a2a10}
 .hub-act__avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:var(--orion-indigo);background:var(--orion-indigo-soft);border:1px solid color-mix(in srgb,var(--orion-indigo) 25%,transparent)}
 .hub-act__who{min-width:0}.hub-act__who b{display:block;font-size:13.5px;font-weight:600;color:var(--orion-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hub-act__who span{font-size:12px;color:var(--orion-text-3)}
+.hub-act__who span{display:block;font-size:12px;color:var(--orion-text-3)}
 .hub-act__bar{display:flex;align-items:center;gap:8px}
 .hub-act__track{flex:1;height:8px;border-radius:0 4px 4px 0;background:var(--orion-surface-3);overflow:hidden}
 .hub-act__fill{height:100%;border-radius:0 4px 4px 0;background:var(--orion-indigo)}

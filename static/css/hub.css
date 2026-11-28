@@ -169,6 +169,13 @@ table { line-height: normal; }
 .asset-row { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 6px; margin: 0 -2px; }
 .asset-grid { display: flex; flex-wrap: wrap; gap: 16px; }
 .asset-grid .asset-card { width: 260px; }
+/* 2026-11-28: the grids (results, Featured, Related) fill the width in equal
+   columns, rather than fixed 260px cards with a ragged gap at the right --
+   and on a phone one card is the full width, not two thirds of it. The
+   thumbnail keeps its proportion (2:1, about the 130px it was) at any width. */
+.asset-grid:not(.is-table) { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
+.asset-grid:not(.is-table) .asset-card { width: auto; min-width: 0; }
+.asset-grid .asset-card__thumb { height: auto; aspect-ratio: 2 / 1; }
 .asset-row::-webkit-scrollbar { height: 6px; }
 .asset-row::-webkit-scrollbar-thumb { background: var(--orion-border-md); border-radius: 3px; }
 
@@ -188,6 +195,9 @@ table { line-height: normal; }
   background: rgba(255,255,255,.94); border: 1px solid var(--orion-border-md);
   border-radius: var(--orion-radius-pill); padding: 3px 9px 3px 7px; font-size: 11px; font-weight: 600; color: var(--orion-text-2);
 }
+/* A white chip over a picture in both themes, so its ink is the light
+   theme's too: the dark theme's grey on white was about 2:1 (2026-11-28). */
+.type-chip, .hub-lang-tag { color: #5b626b; border-color: #c9ccd1; }
 .new-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--orion-green); box-shadow: 0 0 0 2px #fff; }
 .duration-chip {
   position: absolute; bottom: 8px; right: 8px; background: rgba(31,35,41,.82); color: #fff;
@@ -843,10 +853,14 @@ video.hub-inline-player__media { object-fit: contain; }
      card whenever the platform badge and product/funnel text already filled
      the width). Same look as .type-chip, since it's the same kind of fact --
      a small label ON the thumbnail -- just the opposite corner. */
-  .hub-lang-tag { position:absolute; top:8px; right:8px; z-index:1;
+  .hub-lang-tag { position:absolute; top:8px; right:40px; z-index:1;
     background:rgba(255,255,255,.94); border:1px solid var(--orion-border-md);
     border-radius:var(--orion-radius-pill); padding:3px 9px; font-size:11px;
     font-weight:600; color:var(--orion-text-2); }
+  /* right:40px, left of the favourite star (top-right, 28px); it sat under
+     the star and read "Japan", "Ital" (2026-11-28). Left of the
+     add-to-playlist button too, where a Favorites card has one. */
+  .asset-card__thumb:has(.hub-plbtn) .hub-lang-tag { right:74px; }
 
   .hub-load-more { display: flex; justify-content: center; padding: 20px 0 4px; }
   .hub-load-more__btn { padding: 9px 24px; border-radius: var(--orion-radius-sm);
@@ -1809,7 +1823,7 @@ button.hub-guide__video--tour:hover .hub-guide__play { transform: scale(1.08); }
 
 /* Favourites (A3, 2026-11-12): a star on each card's picture and beside a
    demo's title; filled amber when starred. */
-.hub-star{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--orion-border-md);background:rgba(255,255,255,.94);color:var(--orion-text-3,#6b7280);cursor:pointer;transition:color .12s,background .12s}
+.hub-star{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--orion-border-md);background:rgba(255,255,255,.94);color:#6b7280;cursor:pointer;transition:color .12s,background .12s}
 .hub-star svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .hub-star:hover{color:#b7791f;background:#fff}
 .hub-star--on{color:#d69e2e}
@@ -1817,7 +1831,7 @@ button.hub-guide__video--tour:hover .hub-guide__play { transform: scale(1.08); }
 .hub-star:focus-visible{outline:2px solid var(--orion-indigo);outline-offset:2px}
 .hub-star--card{position:absolute;top:6px;right:6px;z-index:2}
 /* Add to playlist on a Favorites card, left of the star (Seb, 2026-11-17). */
-.hub-plbtn{position:absolute;top:6px;right:40px;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--orion-border-md);background:rgba(255,255,255,.94);color:var(--orion-text-3,#6b7280);cursor:pointer}
+.hub-plbtn{position:absolute;top:6px;right:40px;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--orion-border-md);background:rgba(255,255,255,.94);color:#6b7280;cursor:pointer}
 .hub-plbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round}
 .hub-plbtn:hover{color:var(--orion-indigo);background:#fff}
 /* In a playlist: the cross takes the star's amber (Liwei, 2026-11-18). */

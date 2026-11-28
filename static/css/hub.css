@@ -1976,3 +1976,15 @@ button.hub-guide__video--tour:hover .hub-guide__play { transform: scale(1.08); }
 .hub-welcome__never { display: flex; align-items: center; justify-content: flex-end; gap: 7px; margin-top: 12px;
   font-size: 12.5px; color: var(--orion-text-3); cursor: pointer; user-select: none; }
 .hub-welcome__never input { margin: 0; width: 15px; height: 15px; accent-color: var(--orion-indigo); cursor: pointer; }
+
+/* One dropdown look (2026-11-28). The header's filters draw a thin grey
+   chevron; the plain dropdowns elsewhere (Content to review, the Edit dialog,
+   Create New Demo, New Asset Inquiry) showed the browser's own heavier
+   arrow. Same chevron here, as a background so no markup changes; a mid grey
+   that clears 3:1 on both themes' surfaces. List boxes keep theirs. */
+select.hub-rvw__select:not([multiple]), select.hub-edit__input:not([multiple]),
+.hub-up__field select:not([multiple]), .form-row select:not([multiple]) {
+  -webkit-appearance: none; appearance: none; padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9099' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 15px 15px;
+}

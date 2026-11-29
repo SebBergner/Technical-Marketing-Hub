@@ -324,7 +324,10 @@ function addGuideButton() {
       item.id = "navGuide";
       item.href = "#/guide";
       item.title = "How to use the Hub";
-      foot.insertBefore(item, foot.firstChild);
+      // Above Get help whichever of the two is added first (report.js puts
+      // Get help at the top of the foot too).
+      var help = document.getElementById("navHelp");
+      foot.insertBefore(item, help && help.parentNode === foot ? help : foot.firstChild);
     }
     if (location.hash === "#/guide") markButton(true);
   });

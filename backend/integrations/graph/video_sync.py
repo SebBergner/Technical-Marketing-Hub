@@ -178,6 +178,11 @@ class VideoSyncResult:
     #: Videos given their Brightcove poster as thumbnail; None when Brightcove
     #: is not configured here, so "not looked up" never reads as "none found".
     posters: int | None = None
+    #: Videos given their main video's own SharePoint picture (add_frames).
+    frames: int = 0
+    #: asset id -> its main video's webUrl, gathered by build_assets for
+    #: add_frames. Not reported.
+    frame_urls: dict[str, str] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
     source: str = SOURCE_SYSTEM
 
@@ -190,6 +195,7 @@ class VideoSyncResult:
             skipped={"no_demo_type": self.skipped_no_demo_type},
             details={"library": self.library, "resources": self.resources,
                      "orphan_files": self.orphan_files, "posters": self.posters,
+                     "frames": self.frames,
                      "errors": self.errors},
         )
 
@@ -217,6 +223,8 @@ def build_assets(items: list[dict], library: VideoLibrary = DEMO_VIDEO,
     assets: dict[str, dict] = {}
     stated: dict[str, tuple[bool | None, bool | None]] = {}
     taken: set[str] = set()
+    #: folder name -> {(subfolder, file name): webUrl}, for add_frames.
+    file_urls: dict[str, dict[tuple, str]] = {}
 
     for item in items:
         if "folder" not in item or item.get("deleted") or _relative_path(item):
@@ -281,13 +289,21 @@ def build_assets(items: list[dict], library: VideoLibrary = DEMO_VIDEO,
         if owner is None:
             result.orphan_files += 1
             continue
-        owner["resources"].append(
-            m.build_resource(m.clean_text(item.get("name")) or "", subfolder, item))
+        resource = m.build_resource(m.clean_text(item.get("name")) or "", subfolder, item)
+        owner["resources"].append(resource)
         result.resources += 1
+        if resource["kind"] == "video" and item.get("webUrl"):
+            file_urls.setdefault(folder, {})[
+                (resource["subfolder"], resource["name"])] = item["webUrl"]
 
     for name, asset in assets.items():
         m.derive_video_facts(asset)
         m.apply_chosen_thumbnail(asset)
+        main = next((r for r in asset["resources"]
+                     if r["kind"] == "video" and r["name"] == asset.get("main_video")), None)
+        url = main and file_urls.get(name, {}).get((main["subfolder"], main["name"]))
+        if url:
+            result.frame_urls[asset["id"]] = url
         # The columns are what the sheet said, so they beat the filename rule.
         m.apply_stated_flags(asset, *stated.get(name, (None, None, False))[:2])
         m.mark_assumed(asset, *stated.get(name, (None, None, False)))
@@ -325,6 +341,31 @@ def add_posters(assets: list[Asset], result: VideoSyncResult, brightcove) -> Non
             result.posters += 1
 
 
+def add_frames(assets: list[Asset], result: VideoSyncResult) -> None:
+    """A video with no other picture shows its main video's own picture,
+    the one SharePoint makes from the video (Liwei, 2026-11-29).
+
+    Videos uploaded through the Hub have no Brightcove poster, so their cards
+    showed the generated cover: 34 of 34 AI Portfolio clips on staging,
+    2026-11-29. SharePoint makes a still for every video it stores (800x450
+    for all 34, read 2026-11-29), and the Hub already fetches, shrinks and
+    caches SharePoint pictures through Graph (services/thumbnails.py): so
+    the video file's own address is the thumbnail, and nothing is written to
+    SharePoint or kept beside the video.
+
+    Last in line: a picture someone chose (HubThumbnail), then the
+    Brightcove poster, then this, then the generated cover. SharePoint makes
+    the still a while after an upload; until it has one the card shows the
+    cover, and thumbnails.get asks again after MISS_HOURS. SharePoint picks
+    the frame; a picture chosen on the Details card replaces it.
+    """
+    for asset in assets:
+        url = result.frame_urls.get(asset.id)
+        if url and not asset.thumbnail_url:
+            asset.thumbnail_url = url
+            result.frames += 1
+
+
 def sync_videos(client: GraphClient, repo, site: SiteRef | None = None,
                 library: str | None = None, brightcove=None,
                 which: VideoLibrary = DEMO_VIDEO) -> VideoSyncResult:
@@ -352,6 +393,7 @@ def sync_videos(client: GraphClient, repo, site: SiteRef | None = None,
     result.library = library
     add_posters(assets, result,
                 brightcove if brightcove is not None else get_brightcove_client())
+    add_frames(assets, result)
 
     counter = getattr(repo, "count_source_rows", None)
     previous = counter(which.source) if counter else 0
@@ -367,6 +409,6 @@ def sync_videos(client: GraphClient, repo, site: SiteRef | None = None,
         stamp(which.source)
     if stamp_read := getattr(repo, "record_read", None):
         stamp_read(which.source, read_at)
-    log.info("%s sync: %d video(s) from %r, %s poster(s)",
-             which.source, result.assets, library, result.posters)
+    log.info("%s sync: %d video(s) from %r, %s poster(s), %d video picture(s)",
+             which.source, result.assets, library, result.posters, result.frames)
     return result

@@ -6,6 +6,8 @@ under listItem.fields, and the .mp4 inside it.
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
 import httpx
 import pytest
 
@@ -39,6 +41,9 @@ def mp4(folder, name=None, millis=None):
     name = name or f"{folder}_Technical Overview.mp4"
     item = {"id": f"file-{folder}-{name}", "name": name, "size": 116_188_570,
             "file": {"mimeType": "video/mp4"},
+            # A file's webUrl is its path (measured 2026-11-29), unlike the
+            # document set's DocSetHome.aspx address.
+            "webUrl": f"{SITE_URL}/DemoVideo/{quote(folder)}/{quote(name)}",
             "parentReference": {"path": f"/drives/{DRIVE_ID}/root:/{folder}"}}
     if millis:
         item["video"] = {"duration": millis, "width": 1920, "height": 1080}
@@ -269,3 +274,84 @@ def test_without_brightcove_settings_no_poster_is_looked_up(tmp_path):
     result = vs.sync_videos(client_for(handler_for([doc_set("Vestas", BrightcoveID="1")])), repo)
     assert result.posters is None, "not configured reads differently from none found"
     assert repo.get("video-vestas").thumbnail_url is None
+
+
+# ─────────────────────────── the video's own SharePoint picture (2026-11-29)
+def frame_url(folder, name=None):
+    return mp4(folder, name)["webUrl"]
+
+
+def test_a_video_without_a_poster_shows_its_own_sharepoint_picture(tmp_path):
+    """Hub uploads have no Brightcove poster (34 of 34 AI clips, 2026-11-29):
+    the card shows the still SharePoint makes from the video."""
+    repo = JsonAssetRepository(str(tmp_path))
+    items = [doc_set("AI Clip"), mp4("AI Clip")]
+    result = vs.sync_videos(client_for(handler_for(items)), repo)
+
+    assert result.frames == 1 and result.as_dict()["details"]["frames"] == 1
+    assert repo.thumbnail_source("video-ai-clip") == frame_url("AI Clip")
+    got = repo.get("video-ai-clip")
+    assert got.thumbnail_url == "/api/assets/video-ai-clip/thumbnail",         "served through the Hub, like every SharePoint picture"
+    assert got.thumbnail_chosen is False, "a picture chosen later still replaces it"
+
+
+def test_the_brightcove_poster_comes_before_the_sharepoint_picture(tmp_path):
+    repo = JsonAssetRepository(str(tmp_path))
+    items = [doc_set("Vestas", BrightcoveID="111"), mp4("Vestas"),
+             doc_set("Hub Upload"), mp4("Hub Upload")]
+    bc = brightcove_for({"111": {"poster": {"src": POSTER}}})
+    result = vs.sync_videos(client_for(handler_for(items)), repo, brightcove=bc)
+
+    assert (result.posters, result.frames) == (1, 1)
+    assert repo.get("video-vestas").thumbnail_url == POSTER
+    assert repo.thumbnail_source("video-hub-upload") == frame_url("Hub Upload")
+
+
+def test_a_poster_brightcove_does_not_have_falls_back_to_the_sharepoint_picture(tmp_path):
+    repo = JsonAssetRepository(str(tmp_path))
+    items = [doc_set("Gone", BrightcoveID="999"), mp4("Gone")]
+    result = vs.sync_videos(client_for(handler_for(items)), repo,
+                            brightcove=brightcove_for({}))
+    assert (result.posters, result.frames) == (0, 1)
+    assert repo.thumbnail_source("video-gone") == frame_url("Gone")
+
+
+def test_a_chosen_picture_comes_before_the_sharepoint_picture():
+    picture = {"id": "pic", "name": "Hub thumbnail.jpg", "file": {"mimeType": "image/jpeg"},
+               "webUrl": f"{SITE_URL}/DemoVideo/Chosen/Hub%20thumbnail.jpg",
+               "hub_thumbnail": True,
+               "parentReference": {"path": f"/drives/{DRIVE_ID}/root:/Chosen"}}
+    assets, result = build(doc_set("Chosen"), mp4("Chosen"), picture)
+    vs.add_frames(assets, result)
+    assert assets[0].thumbnail_url == picture["webUrl"]
+    assert assets[0].thumbnail_chosen is True
+    assert result.frames == 0
+
+
+def test_the_picture_is_the_main_videos_not_any_video():
+    ticked = {**mp4("Two", name="Two_short.mp4"), "hub_preview": True}
+    assets, result = build(doc_set("Two"), mp4("Two", name="Two_long.mp4"), ticked)
+    vs.add_frames(assets, result)
+    assert assets[0].main_video == "Two_short.mp4", "the PreviewVideo tick"
+    assert assets[0].thumbnail_url == frame_url("Two", "Two_short.mp4")
+
+
+def test_no_picture_where_no_main_video_was_picked():
+    """pick_main_video leaves two unmarked videos to a human; so does this."""
+    assets, result = build(doc_set("Two"), mp4("Two", name="Two_a.mp4"),
+                           mp4("Two", name="Two_b.mp4"))
+    vs.add_frames(assets, result)
+    assert assets[0].main_video is None and assets[0].thumbnail_url is None
+
+
+def test_no_main_video_no_picture():
+    assets, result = build(doc_set("Empty"))
+    vs.add_frames(assets, result)
+    assert assets[0].thumbnail_url is None and result.frames == 0
+
+
+def test_the_thumbnail_service_reads_a_video_files_address_as_it_is():
+    from backend.services import thumbnails
+    url = frame_url("AI Portfolio Clip - Arena - MCP", "Arena---MCP-Server_v1.mp4")
+    assert thumbnails.is_sharepoint(url)
+    assert thumbnails.direct_url(url) == url, "the /shares lookup gets the file's own path"

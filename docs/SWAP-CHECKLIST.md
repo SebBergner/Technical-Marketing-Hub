@@ -45,7 +45,7 @@ Everything built since 2026-10-20 is new on production:
 - **GXC videos** (10/29): a separate library "GXC Video" that only "Access GXC
   videos" sees (Administrators always; a GXC group; partners never).
   Without it a GXC video does not exist on the Hub, its link included.
-  Downloads are switched off by default (Admin → Content access).
+  Downloads are switched off by default (Admin → GXC videos; called Content access until 2026-11-11).
 - **Content to review** has an Archived view; **Restore** asks first everywhere.
 - **The Hub works on a phone** below 768px: the sidebar slides in from a menu button.
 - **Fewer permissions** (see below); security response headers; diagnostics closed
@@ -237,9 +237,9 @@ Everything built since 2026-10-20 is new on production:
     `GXC_ID_KEY` on production) and the GXC videos have `gxc-` ids. Create a group "GXC" with only Access GXC videos and Liwei's list of 30
     people (until then only Administrators see GXC). PTC addresses only. The same people
     go into the SharePoint GXC group. Downloads stay off unless decided otherwise
-    (Admin → Content access). The list and the full permission table are in Liwei's
+    (Admin → GXC videos). The list and the full permission table are in Liwei's
     `docs/production-permissions-after-swap.md` (not in git, as it lists people).
-16a. **GXC group only**: Admin → Content access → GXC personal links → mark
+16a. **GXC group only**: Admin → GXC videos → GXC personal links → mark
     the 3 Lamborghini GXC videos (Lamborghini Technical Overview, Lamborghini
     Engineering - Presenter Support, Lamborghini Manufacturing & Service
     Presenter Support). Marks are per slot; staging's do not cross.

@@ -132,6 +132,7 @@ The mirror/owned split is now *physically visible*, an improvement on SQL where 
   owned/share_events.jsonl      distribution log (append-only)
   owned/metadata_edits.jsonl    write-back audit trail           ← irreplaceable
   owned/requests.jsonl          intake submissions               ← irreplaceable
+  owned/collections.json        Advanced Video Demos (2026-11-29) ← irreplaceable
 ```
 
 #### The one thing this must not be allowed to forget
@@ -147,6 +148,7 @@ under `owned/` **cannot be reconstructed from SharePoint**:
 | `owned/identity.json` | Every previously shared link stops resolving |
 | `owned/roadmap.json` | Re-index cost paid again |
 | `owned/stats.json` | View counts reset; "Most Viewed" empties |
+| `owned/collections.json` | Every Advanced Video Demo (an ordered list of SharePoint videos, `services/collections.py`) is gone, and the Consensus playlists they stood for reappear |
 
 `DATA_DIR` is therefore configurable, and the deployment decision is deliberately deferred:
 

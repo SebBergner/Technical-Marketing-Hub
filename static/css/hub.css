@@ -2029,3 +2029,55 @@ select.hub-rvw__select:not([multiple]), select.hub-edit__input:not([multiple]),
   background:transparent;color:var(--orion-warn-ink);font-size:18px;line-height:26px;cursor:pointer}
 .sync-notice__close:hover{background:var(--orion-warn-border)}
 .sync-notice__close:focus-visible{outline:2px solid var(--orion-focus);outline-offset:1px}
+
+/* ── Advanced Video Demos (collections.js, 2026-11-29) ───────────────────── */
+.hub-col__kind{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--orion-green-ink);margin-bottom:4px}
+.hub-col__desc{font-size:14px;line-height:1.55;color:var(--orion-text-2);max-width:900px;margin:-10px 0 18px;white-space:pre-line}
+.hub-col__desc:empty{display:none}
+.hub-col__stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:1000px){.hub-col__stage{grid-template-columns:minmax(0,1fr)}}
+.hub-col__screen.vp-player{margin-bottom:0;max-height:none;overflow:hidden;background-color:var(--orion-frame)}
+.hub-col__video{position:absolute;inset:0;width:100%;height:100%;background:#000;border-radius:inherit}
+.hub-col__go{position:relative;z-index:2}
+.hub-col__closed{position:relative;z-index:2;color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:14px}
+.hub-col__bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hub-col__now{flex:1 1 260px;min-width:0;font-size:14px;font-weight:600;color:var(--orion-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-col__auto{font-size:13px;color:var(--orion-text-2);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.hub-col__parts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
+.hub-col__part{display:flex;gap:10px;align-items:flex-start;padding:6px;border-radius:8px;border:1px solid transparent;cursor:pointer;background:var(--orion-surface)}
+.hub-col__part:hover{border-color:var(--orion-border-md)}
+.hub-col__part--on{border-color:var(--orion-green);background:var(--orion-green-soft)}
+.hub-col__part--off{opacity:.6}
+.hub-col__pic{position:relative;flex:0 0 120px;aspect-ratio:16/9;border-radius:6px;background:var(--orion-frame) center/cover no-repeat;overflow:hidden}
+.hub-col__n{position:absolute;left:4px;top:4px;z-index:2;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}
+.hub-col__info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.hub-col__ptitle{font-size:13px;font-weight:600;color:var(--orion-text);line-height:1.3}
+.hub-col__pfacts{font-size:12px;color:var(--orion-text-3)}
+.hub-col__pfacts:empty{display:none}
+.hub-col__open{font-size:12px;color:var(--orion-link)}
+.hub-col__editor{border:1px solid var(--orion-border);border-radius:var(--orion-radius);padding:14px 16px;margin-bottom:18px;background:var(--orion-surface-2);max-width:900px}
+.hub-col__field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.hub-col__flabel{font-size:12px;font-weight:600;color:var(--orion-text-2)}
+.hub-col__field input,.hub-col__field textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--orion-border-md);border-radius:8px;background:var(--orion-surface);color:var(--orion-text)}
+.hub-col__hint{font-size:12px;color:var(--orion-text-3)}
+.hub-col__ebar{display:flex;gap:8px;margin-bottom:14px}
+/* "Part of" on a video's page, the rest folded behind "+N more". */
+.hub-col__partof{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
+.hub-col__partof-label{font-size:12px;font-weight:600;color:var(--orion-text-2);margin-right:2px}
+.hub-col__chip{font-size:12px;padding:3px 10px;border-radius:var(--orion-radius-pill);background:var(--orion-green-soft);color:var(--orion-green-ink);text-decoration:none;border:1px solid transparent}
+.hub-col__chip:hover{border-color:var(--orion-green)}
+.hub-col__partof--folded .hub-col__chip--more{display:none}
+.hub-col__morebtn{font-size:12px;border:none;background:none;color:var(--orion-link);cursor:pointer;padding:3px 4px}
+/* "In <Advanced Video Demo>" on a video's card. */
+.hub-card-in{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--orion-green-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:2px 0}
+.hub-card-in svg{flex:0 0 auto}
+/* Manage tab: Add to... and the Consensus link picker. */
+.hub-col__menuline{display:flex;align-items:center;gap:4px;font-size:13px;padding:3px 0}
+.hub-col__new{display:flex;gap:6px;margin-top:8px}
+.hub-col__new input,.hub-col__picker input{flex:1;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--orion-border-md);border-radius:6px;background:var(--orion-surface);color:var(--orion-text);width:100%}
+.hub-col__found{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.hub-col__demo{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--orion-border)}
+.hub-col__dinfo{flex:1;min-width:0}
+.hub-col__dtitle{font-size:13px;font-weight:600;color:var(--orion-link)}
+.hub-col__dfacts{font-size:12px;color:var(--orion-text-3);overflow-wrap:anywhere}
+.hub-col__ebar>button,.hub-col__bar>button,.hub-col .vp-actions>*{flex:0 0 auto;width:auto}

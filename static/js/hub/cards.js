@@ -101,8 +101,34 @@ function familiesText(families, shown) {
 /* A demo's link; a GXC video's carries the viewer's own token (B10), so
  * a link copied from a card is as personal as the page's. */
 function assetHref(a) {
+  // An Advanced Video Demo has its own page (collections.js, 2026-11-29).
+  if (isCollection(a)) return "#/collection/" + encodeURIComponent(a.id);
   return "#/asset/" + encodeURIComponent(a.id)
     + (a.gxc && a.share_token ? "?s=" + encodeURIComponent(a.share_token) : "");
+}
+
+/* An Advanced Video Demo (services/collections.py): a list of videos that
+ * play in order, with a page of its own. Told by its id, so a bare id from
+ * My TMH or a playlist is enough. */
+function isCollection(a) {
+  return !!a && (!!a.collection || /^collection-/.test(a.id || ""));
+}
+
+/* "In <Advanced Video Demo>" under a video's tags: the first by name, the
+ * rest counted, all of them on hover -- a video may be in several, and the
+ * card has room for one line (Liwei, 2026-11-29). */
+function inCollectionsLine(a) {
+  var list = (a && a.in_collections) || [];
+  if (!list.length) return null;
+  var line = document.createElement("div");
+  line.className = "hub-card-in";
+  line.innerHTML = '<svg class="orion-ico--sm orion-ico"><use href="#i-playlist"/></svg>';
+  line.appendChild(document.createTextNode(list.length === 1
+    ? "In " + list[0].title
+    : "In " + list[0].title + " +" + (list.length - 1) + " more"));
+  line.title = "Part of " + (list.length === 1 ? "the Advanced Video Demo " : "these Advanced Video Demos: ")
+    + list.map(function (c) { return c.title; }).join(", ");
+  return line;
 }
 
 /* "GXC only" on a GXC video's card, table row and Content to review row
@@ -128,9 +154,15 @@ function renderCardTags(card, a) {
   var gxc = gxcPill(a);
   if (gxc) pills.appendChild(gxc);
   if (videoTypeOf(a)) pills.appendChild(pill(videoTypeOf(a), "vtype"));
+  if (a.collection) {
+    var n = a.collection.count || 0;
+    pills.appendChild(pill(n + (n === 1 ? " video" : " videos"), "vtype"));
+  }
   if (a.segment) pills.appendChild(pill(a.segment, "segment"));
   if (a.named_customer) pills.appendChild(pill(a.named_customer, "customer"));
   meta.parentNode.insertBefore(pills, meta);
+  var member = inCollectionsLine(a);
+  if (member) meta.parentNode.insertBefore(member, meta.nextSibling);
 
   var families = cardFamilies(a);
   var line = [familiesText(families, 2), a.funnel_stage].filter(Boolean).join(" · ");
@@ -153,6 +185,7 @@ var TYPE_CHIP = {
   vm:    ["i-monitor", "Virtual Machine"],
   cad_model: ["i-layers", "CAD Dataset"]
 };
+var COLLECTION_CHIP = ["i-playlist", "Advanced Video Demo"];
 
 /* A card's markup, right the first time (2026-10-14). Until then it came
  * from the concept mock-up's videoAssetFromData(), which made every card a
@@ -176,7 +209,7 @@ function cardShell(a) {
     thumb.style.backgroundSize = "cover";
   }
 
-  var spec = TYPE_CHIP[a.type] || TYPE_CHIP.video;
+  var spec = isCollection(a) ? COLLECTION_CHIP : (TYPE_CHIP[a.type] || TYPE_CHIP.video);
   var chip = document.createElement("span");
   chip.className = "type-chip";
   chip.innerHTML = '<svg class="orion-ico--sm orion-ico"><use href="#' + spec[0] + '"/></svg>';
@@ -212,7 +245,8 @@ function cardShell(a) {
    * its details page, as the title does. Its own buttons (play, star) and a
    * player inside it keep their clicks. */
   thumb.classList.add("asset-card__thumb--link");
-  thumb.title = previewUrl(a) ? "Play preview" : "Open details";
+  thumb.title = previewUrl(a) ? "Play preview"
+    : isCollection(a) ? "Open the Advanced Video Demo" : "Open details";
   thumb.addEventListener("click", function (e) {
     if (e.target.closest("button, a, video, iframe, .hub-inline-player")) return;
     e.preventDefault();
@@ -543,11 +577,11 @@ function noteConsensusPreview(assetId) {
     .catch(function (err) { console.debug("[hub-api] preview not counted", err); });
 }
 
+/* Only a Consensus demo plays in the Consensus player. A SharePoint video
+ * linked to a Consensus demo plays its own SharePoint file: from 2026-11-29
+ * the Hub shows the uploaded copy and only links to Consensus (Elio). */
 function previewUrl(a) {
-  if (a.source === "consensus") return a.web_url;
-  return a.consensus_uuid
-    ? "https://play.goconsensus.com/" + a.consensus_uuid + "?preview=sales"
-    : null;
+  return a.source === "consensus" ? a.web_url : null;
 }
 
 /* Go to Consensus. The demo library with the title pre-searched, rather than
@@ -854,6 +888,7 @@ function renderAgeMark(meta, asset) {
 }
 
 export {
-  assetHref, buildCard, cardImage, consensusUrl, embedInlinePlayer, gxcPill, noteConsensusPreview,
+  assetHref, buildCard, cardImage, consensusUrl, embedInlinePlayer, gxcPill, inCollectionsLine,
+  isCollection, noteConsensusPreview,
   paintCoverInto, previewUrl, renderAgeMark, stopInlinePlayer, TYPE_CHIP, videoTypeOf, whenNearScreen
 };

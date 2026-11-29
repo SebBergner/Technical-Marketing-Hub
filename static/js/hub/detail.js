@@ -32,6 +32,7 @@ import { openMyHub } from "./me.js";
 import { closeSaveMenu, openPlaylist, refreshSaved, saveButton } from "./playlists.js";
 import { advancedHash, advState, fileTotalsText, openAdvancedSearch } from "./search.js";
 import { closeOtherViews } from "./views.js";
+import { collectionsRow, consensusRow, openCollection, renderPartOf } from "./collections.js";
 import { openRequestView } from "./inquiry.js";
 
 /* ------------------------------------------------------- the details page */
@@ -110,6 +111,18 @@ function recordView(id) {
 /* `fileItemId`: arrived on a shared file link (fileHash) -- open the page
  * and then that file's preview. */
 async function openAssetDetail(id, fileItemId, linkToken) {
+  // An Advanced Video Demo has its own page (collections.js, 2026-11-29),
+  // whichever card, list or old link asked for it.
+  if (/^collection-/.test(id || "")) {
+    var target = "#/collection/" + encodeURIComponent(id);
+    if (location.hash.indexOf("#/asset/") === 0) {
+      history.replaceState(null, "", target);
+      routeFromHash();
+    } else {
+      location.hash = target;
+    }
+    return;
+  }
   // Newest open wins (2026-11-26): click A, then B before A has loaded, and
   // A's slower reply used to land last and show A under B's address.
   var seq = ++detailSeq;
@@ -220,6 +233,18 @@ async function openAssetDetail(id, fileItemId, linkToken) {
     setText("vpDesc", asset.description || "No description for this one yet.");
   }
   ensureDetailLayout(page);
+  // The Advanced Video Demos this video is in (2026-11-29), right under the
+  // description -- placed after the layout, which moves the description.
+  var descEl = document.getElementById("vpDesc");
+  var partOf = document.getElementById("vpPartOf");
+  if (!partOf) {
+    partOf = mk("div", "hub-col__partof");
+    partOf.id = "vpPartOf";
+  }
+  if (descEl && descEl.nextSibling !== partOf) {
+    descEl.parentNode.insertBefore(partOf, descEl.nextSibling);
+  }
+  renderPartOf(partOf, asset);
   renderFactsTable(page, asset);
   renderManage(asset);
 
@@ -294,6 +319,16 @@ async function openAssetDetail(id, fileItemId, linkToken) {
                    platformHref,
                    asset.source === "consensus" ? "i-send" : "i-file-text"),
         actions.firstChild);
+    }
+
+    // A SharePoint video linked to its Consensus demo (2026-11-29): the
+    // video plays here, from SharePoint; Consensus is one click away.
+    if (asset.consensus_demo && asset.consensus_demo.url) {
+      var inCons = linkButton("btn-ghost vp-platform vp-in-consensus", "Open in Consensus",
+        asset.consensus_demo.url, "i-send",
+        "The same demo in Consensus: " + (asset.consensus_demo.title || ""));
+      var first = actions.querySelector(".vp-platform");
+      actions.insertBefore(inCons, first ? first.nextSibling : actions.firstChild);
     }
 
     // Only where a DemoBoard is possible: it needs a Consensus demo behind
@@ -1787,6 +1822,13 @@ function routeFromHash() {
     openPlaylist(decodeURIComponent(playlist[1]));
     return;
   }
+  // An Advanced Video Demo's page (2026-11-29).
+  var collection = /^#\/collection\/([^/]+)$/.exec(hash);
+  if (collection) {
+    closeOtherViews("collection");
+    openCollection(decodeURIComponent(collection[1]));
+    return;
+  }
   if (hash === "#/guide") { closeOtherViews("guide"); openGuide(); return; }
   if (hash === "#/help") { closeOtherViews("help"); openHelp(); return; }
   if (hash === "#/review") { closeOtherViews("review"); openReview(); return; }
@@ -2254,6 +2296,8 @@ function uploadRow(asset, record) {
   return r.row;
 }
 
+var LABEL_COLLECTIONS = "Advanced Video Demos";
+
 function renderManage(asset) {
   var card = document.getElementById("vpFacts");
   if (!card) return;
@@ -2288,6 +2332,18 @@ function renderManage(asset) {
         pane.appendChild(stillCurrentRow(asset));
       }
       if (may.archive) pane.appendChild(archiveRow(asset));
+      // A SharePoint video (2026-11-29): its Consensus demo, and the
+      // Advanced Video Demos it is in.
+      if (may.manage && asset.type === "video" && asset.source === "sharepoint"
+          && asset.id.indexOf("page-") !== 0) {
+        pane.appendChild(consensusRow(asset, manageRow("Consensus demo"), setState,
+          manageButton, function () {
+            // The whole page again: its Open in Consensus button follows the link.
+            if (detailAsset === asset) openAssetDetail(asset.id);
+          }));
+        pane.appendChild(collectionsRow(asset, manageRow(LABEL_COLLECTIONS), setState,
+                                        manageButton));
+      }
       var tab = card.querySelector('.hub-sidetabs__tab[data-pane="manage"]');
       var waiting = !!(view && view.pending && may.manage)
         || !!(uploadRecord && uploadRecord.status === "pending");

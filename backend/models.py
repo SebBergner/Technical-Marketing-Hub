@@ -520,6 +520,15 @@ class AssetBase(BaseModel):
     source_item_id: str | None = None         # SharePoint list item
     brightcove_id: str | None = None          # where the stream comes from
     consensus_uuid: str | None = None         # how it goes out externally
+    #: A SharePoint video linked to a Consensus demo by its ConsensusUUID
+    #: (services/consensus_link.py, 2026-11-29): that demo's id, title and
+    #: Consensus page. The demo itself is then out of the catalogue.
+    consensus_demo: dict | None = None
+    #: An Advanced Video Demo (services/collections.py, 2026-11-29):
+    #: {"count": videos shown, "label"}; None for every other demo.
+    collection: dict | None = None
+    #: The Advanced Video Demos this video is in: [{"id", "title"}].
+    in_collections: list[dict] = Field(default_factory=list)
     #: What the demo is called inside Consensus, which is not `title`.
     #:
     #: `title` is the friendly display name and it is NOT unique -- three

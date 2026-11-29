@@ -152,7 +152,7 @@ FILTER_TYPES = (
 _CATALOGUE_OWNED = (
     "identity", "hub_settings", "publish_dates", "upload_review", "uploads",
     "metadata_edits", "sync_state", "hidden", "archived", "content_review",
-    "content_access", "upload_internal", "consensus_overrides",
+    "content_access", "upload_internal", "consensus_overrides", "collections",
 )
 #: data dir -> (key, rows): the catalogue every request in this worker reads.
 _catalogue_cache: dict[str, tuple[tuple, list[dict]]] = {}
@@ -757,6 +757,15 @@ class JsonAssetRepository(AssetRepository):
             rows = [{**r, "still_current_until": live[r["id"]]["until"],
                      "still_current_by": live[r["id"]].get("by")}
                     if r["id"] in live else r for r in rows]
+        # Advanced Video Demos (2026-11-29): a card each, and their videos
+        # marked with the ones they belong to. After archived and hidden, so
+        # a card's facts come from the videos still shown.
+        from backend.services import collections, consensus_link
+        rows = collections.attach(rows, self._load(collections.FILE) or {})
+        # A video linked to its Consensus demo -- a SharePoint video, or an
+        # Advanced Video Demo standing for a Consensus playlist: the
+        # Consensus copy leaves the catalogue, named on the video instead.
+        rows = consensus_link.link(rows)
         marked = dict(self._load("content_access") or {})
         # Internal asked for when a demo was created (services/uploads.py),
         # by folder: it holds before and after the demo is first indexed.
@@ -1793,7 +1802,12 @@ class JsonAssetRepository(AssetRepository):
         while (nxt := (identity.get(current) or {}).get("renamed_to")) and nxt not in seen:
             seen.add(current)
             current = nxt
-        return current if current != asset_id else None
+        if current != asset_id:
+            return current
+        # A Consensus demo linked to a SharePoint video (2026-11-29): its old
+        # Hub link opens the video that now stands for it.
+        return next((r["id"] for r in self._load_mirror()
+                     if (r.get("consensus_demo") or {}).get("id") == asset_id), None)
 
     # ------------------------------------------------- owned-data write paths
     def set_curation(self, asset_id: str, **fields: Any) -> None:
@@ -2214,6 +2228,9 @@ class JsonAssetRepository(AssetRepository):
             source_item_id=record.get("source_item_id"),
             brightcove_id=record.get("brightcove_id"),
             consensus_uuid=record.get("consensus_uuid"),
+            consensus_demo=record.get("consensus_demo"),
+            collection=record.get("collection"),
+            in_collections=record.get("in_collections") or [],
             internal_title=record.get("internal_title"),
             resource_count=record.get("resource_count") or 0,
             video_count=record.get("video_count") or 0,

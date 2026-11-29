@@ -67,6 +67,8 @@ class Target:
     has_demo_owner: bool = False
     has_demo_owner_name: bool = False
     has_thumbnail_flag: bool = False
+    #: ...and ConsensusUUID, the link to a Consensus demo (2026-11-29).
+    has_consensus_uuid: bool = False
 
 
 def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) -> Target:
@@ -161,7 +163,8 @@ def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) ->
                     has_submitted_by=ut.SUBMITTED_COLUMN in columns,
                     has_demo_owner=ut.OWNER_COLUMN in columns,
                     has_demo_owner_name=ut.OWNER_NAME_COLUMN in columns,
-                    has_thumbnail_flag=ut.THUMBNAIL_COLUMN in columns)
+                    has_thumbnail_flag=ut.THUMBNAIL_COLUMN in columns,
+                    has_consensus_uuid="ConsensusUUID" in columns)
     with _lock:
         _cache[spec.key] = (now, target)
     return target

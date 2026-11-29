@@ -1,0 +1,296 @@
+"""Advanced Video Demos and Consensus links (Liwei / Elio, 2026-11-29)."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import access
+from backend.auth import AuthMode
+from backend.config import settings
+from backend.integrations.graph import upload_writer as uw
+from backend.services import consensus_link as cl
+from backend.services import upload_targets as ut
+from tests.test_auth import easyauth_headers
+
+EDITOR = easyauth_headers("editor@ptc.com")
+ANN = easyauth_headers("ann@ptc.com")
+PLAYLIST_UUID = "70dc179a-dd6e-4f80-8b25-0fd211eca9e3"
+STREAMS_UUID = "b3c6d8a0-9a86-4e8c-a529-17b5021e2663"
+
+
+def video(vid, title, folder, products, seconds, **extra):
+    return {"id": vid, "type": "video", "title": title, "source": "sharepoint",
+            "source_item_id": folder, "products": products, "segment": "ALM",
+            "duration_seconds": seconds, "main_video": f"{title}.mp4",
+            "thumbnail_url": f"https://sp/{vid}.jpg",
+            "resources": [{"name": f"{title}.mp4", "kind": "video", "item_id": f"file-{vid}"}],
+            **extra}
+
+
+class FakeClient:
+    def __init__(self):
+        self.writes = []
+
+    def get_list_item(self, drive_id, item_id):
+        return {"@odata.etag": '"7"', "fields": {}}
+
+    def update_list_item_fields(self, drive_id, item_id, fields, etag=None):
+        self.writes.append((item_id, fields, etag))
+        return fields
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    client = FakeClient()
+    import backend.routers.uploads as up
+    monkeypatch.setattr(up, "_client", lambda: client)
+    client.has_column = True
+
+    def target(c, key, fresh=False):
+        return uw.Target(spec=ut.TARGETS[key], site_id="s", drive_id="d", list_id="l",
+                         demo_content_type_id="0x0120", product_note_field=None,
+                         choices={}, terms=None, has_consensus_uuid=client.has_column)
+    monkeypatch.setattr(up, "_target", target)
+    client.syncs = []
+    monkeypatch.setattr(up, "_sync_soon", lambda repo, actor: client.syncs.append(actor))
+    return client
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch, fake):
+    from app import app
+    monkeypatch.setattr(settings, "data_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "auth_mode", AuthMode.EASYAUTH.value)
+    monkeypatch.setattr(settings, "admin_username", "")
+    monkeypatch.setattr(settings, "admin_password", "")
+    (tmp_path / "mirror").mkdir()
+    (tmp_path / "mirror" / "demo_video.json").write_text(json.dumps([
+        video("video-ai", "Codebeamer AI Overview", "f-ai", ["Codebeamer"], 360),
+        video("video-streams", "Codebeamer Streams", "f-streams", ["Codebeamer"], 291),
+        video("video-ipe", "Windchill Integrated Product Engineering", "f-ipe",
+              ["Windchill", "Codebeamer"], 172, segment="PLM"),
+    ]), encoding="utf-8")
+    (tmp_path / "mirror" / "sharepoint.json").write_text(json.dumps([
+        {"id": "kit", "type": "ldk", "title": "Kit", "source": "sharepoint",
+         "source_item_id": "f-kit"}]), encoding="utf-8")
+    (tmp_path / "mirror" / "consensus.json").write_text(json.dumps([
+        {"id": "spotlight", "type": "video", "source": "consensus",
+         "title": "PTC NEXT - Spring 2026 - Codebeamer Demonstration Spotlight",
+         "consensus_uuid": PLAYLIST_UUID, "web_url": f"https://play/{PLAYLIST_UUID}"},
+        {"id": "spotlight-streams", "type": "video", "source": "consensus",
+         "title": "PTC NEXT - Spring 2026 - Codebeamer Demonstration Spotlight Streams",
+         "consensus_uuid": STREAMS_UUID, "web_url": f"https://play/{STREAMS_UUID}"},
+        {"id": "reqif", "type": "video", "source": "consensus", "title": "Codebeamer REQIF",
+         "consensus_uuid": "e47f83e9-e936-455d-805f-2908ba471a5e"},
+    ]), encoding="utf-8")
+    access.create_group("Editors", "", ["view_hub", "preview", "edit_metadata"],
+                        ["editor@ptc.com"], "test")
+    return TestClient(app, base_url="http://localhost")
+
+
+def make(client, **body):
+    body = {"title": "Codebeamer Spotlight",
+            "items": ["video-ai", "video-streams", "video-ipe"], **body}
+    r = client.post("/api/collections", headers=EDITOR, json=body)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def ids(client, **params):
+    r = client.get("/api/assets", headers=ANN, params={"limit": 100, **params})
+    return [a["id"] for a in r.json()["items"]]
+
+
+# ─────────────────────────────────────────────── Advanced Video Demos
+def test_only_editors_make_them_and_only_of_sharepoint_videos(client):
+    r = client.post("/api/collections", headers=ANN, json={"title": "X", "items": []})
+    assert r.status_code == 403
+    for items in (["kit"], ["spotlight-streams"], ["nope"]):
+        r = client.post("/api/collections", headers=EDITOR, json={"title": "X", "items": items})
+        assert r.status_code == 422 and "SharePoint videos" in r.json()["detail"], items
+    r = client.post("/api/collections", headers=EDITOR, json={"title": "  ", "items": []})
+    assert r.status_code == 422 and "title" in r.json()["detail"]
+    assert make(client)["id"] == "collection-codebeamer-spotlight"
+
+
+def test_it_is_a_card_and_its_videos_say_so(client):
+    c = make(client)
+    card = next(a for a in client.get("/api/assets", headers=ANN,
+                                      params={"q": "spotlight"}).json()["items"]
+                if a["id"] == c["id"])
+    assert card["type"] == "video" and card["source"] == "hub"
+    assert card["collection"] == {"count": 3, "label": "Advanced Video Demo"}
+    assert card["products"] == ["Codebeamer", "Windchill"]
+    assert card["segment"] == "ALM" and card["duration_seconds"] == 360 + 291 + 172
+    # Found by its videos' titles too.
+    assert c["id"] in ids(client, q="streams")
+    streams = client.get("/api/assets/video-streams", headers=ANN).json()
+    assert streams["in_collections"] == [{"id": c["id"], "title": "Codebeamer Spotlight"}]
+    make(client, title="Second", items=["video-streams"])
+    streams = client.get("/api/assets/video-streams", headers=ANN).json()
+    assert [x["title"] for x in streams["in_collections"]] == ["Codebeamer Spotlight", "Second"]
+
+
+def test_its_page_plays_each_video_and_counts_what_a_viewer_cannot_open(client, tmp_path):
+    c = make(client)
+    page = client.get(f"/api/collections/{c['id']}", headers=ANN).json()
+    assert [(i["id"], i["play_item_id"]) for i in page["items"]] == [
+        ("video-ai", "file-video-ai"), ("video-streams", "file-video-streams"),
+        ("video-ipe", "file-video-ipe")]
+    assert page["unavailable"] == 0 and page["may_edit"] is False and page["item_ids"] is None
+    # Archived: out of the list, counted, and out of the card's facts.
+    (tmp_path / "owned").mkdir(exist_ok=True)
+    (tmp_path / "owned" / "archived.json").write_text(json.dumps({"video-ipe": {}}))
+    page = client.get(f"/api/collections/{c['id']}", headers=ANN).json()
+    assert [i["id"] for i in page["items"]] == ["video-ai", "video-streams"]
+    assert page["unavailable"] == 1
+    card = client.get(f"/api/assets/{c['id']}", headers=ANN).json()
+    assert card["collection"]["count"] == 2 and card["products"] == ["Codebeamer"]
+    editor = client.get(f"/api/collections/{c['id']}", headers=EDITOR).json()
+    assert editor["may_edit"] is True and editor["item_ids"][-1] == "video-ipe"
+
+
+def test_a_ptc_only_video_plays_only_for_whoever_opens_its_files(client, tmp_path):
+    c = make(client)
+    (tmp_path / "owned").mkdir(exist_ok=True)
+    (tmp_path / "owned" / "content_access.json").write_text(json.dumps(
+        {"video-ai": {"state": "internal"}}))
+    partner = easyauth_headers("pat@partner.com")
+    page = client.get(f"/api/collections/{c['id']}", headers=partner).json()
+    first = next(i for i in page["items"] if i["id"] == "video-ai")
+    assert first["play_item_id"] is None and first["files_locked"] is True
+    mine = client.get(f"/api/collections/{c['id']}", headers=ANN).json()
+    assert mine["items"][0]["play_item_id"] == "file-video-ai"
+
+
+def test_reorder_rename_and_delete(client):
+    c = make(client)
+    r = client.patch(f"/api/collections/{c['id']}", headers=EDITOR, json={
+        "title": "Renamed", "items": ["video-ipe", "video-ai"], "description": " Two. "})
+    assert r.status_code == 200, r.text
+    assert (r.json()["id"], r.json()["items"], r.json()["description"]) == \
+        (c["id"], ["video-ipe", "video-ai"], "Two."), "the id stays when the title changes"
+    assert client.patch(f"/api/collections/{c['id']}", headers=ANN,
+                        json={"title": "x"}).status_code == 403
+    assert client.delete(f"/api/collections/{c['id']}", headers=EDITOR).status_code == 204
+    assert client.get(f"/api/collections/{c['id']}", headers=ANN).status_code == 404
+    assert c["id"] not in ids(client)
+    assert client.get("/api/assets/video-ai", headers=ANN).json()["in_collections"] == []
+
+
+def test_standing_for_a_consensus_playlist_hides_it(client):
+    assert "spotlight" in ids(client)
+    c = make(client, consensus_uuid=f"https://play.goconsensus.com/{PLAYLIST_UUID.upper()}?x=1")
+    assert c["consensus_uuid"] == PLAYLIST_UUID, "found inside a pasted link, lower case"
+    assert "spotlight" not in ids(client)
+    page = client.get(f"/api/collections/{c['id']}", headers=ANN).json()
+    assert page["consensus_demo"]["url"] == f"https://play/{PLAYLIST_UUID}"
+    # The Consensus demo's old Hub link opens the Advanced Video Demo.
+    assert client.get("/api/assets/spotlight", headers=ANN).json()["id"] == c["id"]
+    r = client.patch(f"/api/collections/{c['id']}", headers=EDITOR,
+                     json={"consensus_uuid": "not an id"})
+    assert r.status_code == 422
+
+
+# ────────────────────────────────────────────────────── Consensus link
+def test_linking_writes_the_column_and_hides_the_consensus_copy(client, fake):
+    assert client.get("/api/assets/video-streams/consensus-link",
+                      headers=ANN).status_code == 403
+    form = client.get("/api/assets/video-streams/consensus-link", headers=EDITOR).json()
+    assert form["current"] is None and form["suggested"] is True
+    assert form["demos"][0]["uuid"] == STREAMS_UUID, "the playlist's part is suggested first"
+    r = client.put("/api/assets/video-streams/consensus-link", headers=EDITOR,
+                   json={"uuid": STREAMS_UUID})
+    assert r.status_code == 200, r.text
+    assert fake.writes == [("f-streams", {"ConsensusUUID": STREAMS_UUID}, '"7"')]
+    assert fake.syncs == ["user:editor@ptc.com"]
+    shown = client.get("/api/assets/video-streams", headers=ANN).json()
+    assert shown["consensus_uuid"] == STREAMS_UUID, "before the sync has run"
+    assert shown["consensus_demo"]["id"] == "spotlight-streams"
+    assert "spotlight-streams" not in ids(client)
+    assert client.get("/api/assets/spotlight-streams", headers=ANN).json()["id"] == "video-streams"
+    # The picker still lists it, as linked here.
+    found = client.get("/api/assets/video-streams/consensus-link", headers=EDITOR,
+                       params={"q": STREAMS_UUID}).json()["demos"]
+    assert [(d["uuid"], d["linked_to"]) for d in found] == [(STREAMS_UUID, "video-streams")]
+
+
+def test_one_consensus_demo_links_one_video(client, fake):
+    client.put("/api/assets/video-streams/consensus-link", headers=EDITOR,
+               json={"uuid": STREAMS_UUID})
+    r = client.put("/api/assets/video-ai/consensus-link", headers=EDITOR,
+                   json={"uuid": STREAMS_UUID})
+    assert r.status_code == 409 and "video-streams" in r.json()["detail"]
+    assert len(fake.writes) == 1
+
+
+def test_an_unknown_id_needs_force_and_unlink_clears(client, fake):
+    unknown = "11111111-2222-3333-4444-555555555555"
+    r = client.put("/api/assets/video-ai/consensus-link", headers=EDITOR, json={"uuid": unknown})
+    assert r.status_code == 422 and "anyway" in r.json()["detail"] and not fake.writes
+    r = client.put("/api/assets/video-ai/consensus-link", headers=EDITOR,
+                   json={"uuid": unknown, "force": True})
+    assert r.status_code == 200 and fake.writes[-1][1] == {"ConsensusUUID": unknown}
+    assert client.get("/api/assets/video-ai", headers=ANN).json()["consensus_demo"] is None
+    r = client.put("/api/assets/video-ai/consensus-link", headers=EDITOR, json={"uuid": ""})
+    assert r.status_code == 200 and fake.writes[-1][1] == {"ConsensusUUID": ""}
+    assert client.get("/api/assets/video-ai", headers=ANN).json()["consensus_uuid"] is None
+    r = client.put("/api/assets/video-ai/consensus-link", headers=EDITOR, json={"uuid": "abc"})
+    assert r.status_code == 422
+
+
+def test_only_sharepoint_videos_link_and_only_where_the_column_exists(client, fake):
+    for asset_id in ("kit", "reqif"):
+        r = client.put(f"/api/assets/{asset_id}/consensus-link", headers=EDITOR,
+                       json={"uuid": STREAMS_UUID})
+        assert r.status_code == 422, asset_id
+    fake.has_column = False
+    r = client.put("/api/assets/video-ai/consensus-link", headers=EDITOR,
+                   json={"uuid": STREAMS_UUID})
+    assert r.status_code == 422 and "ConsensusUUID" in r.json()["detail"]
+    assert not fake.writes
+
+
+def test_changes_are_in_the_admin_log(client):
+    from backend import admin_log
+    for method, path in (("POST", "/api/collections"),
+                         ("PATCH", "/api/collections/collection-x"),
+                         ("PUT", "/api/assets/video-ai/consensus-link")):
+        assert admin_log.WATCHED.search(path), path
+        assert admin_log.category_of(path) == "Metadata"
+
+
+# ───────────────────────────────────────────────────────────── pure parts
+def test_a_shown_card_plays_from_sharepoint_not_consensus():
+    """The rule the front end keeps (cards.js previewUrl): a SharePoint video
+    linked to Consensus is still played from SharePoint."""
+    import pathlib
+    js = pathlib.Path("static/js/hub/cards.js").read_text(encoding="utf-8")
+    body = js.split("function previewUrl(a) {", 1)[1].split("}", 1)[0]
+    assert "play.goconsensus.com" not in body
+
+
+def test_a_gxc_video_links_but_hides_nothing():
+    rows = [{"id": "gxc-1", "type": "video", "source": "sharepoint", "gxc": True,
+             "consensus_uuid": STREAMS_UUID},
+            {"id": "c", "type": "video", "source": "consensus", "consensus_uuid": STREAMS_UUID}]
+    assert [r["id"] for r in cl.link(rows)] == ["gxc-1", "c"]
+
+
+def test_suggestions_rank_a_playlist_part_by_its_words():
+    demos = [{"consensus_uuid": "a", "title": "Codebeamer REQIF"},
+             {"consensus_uuid": "b",
+              "title": "PTC NEXT - Spring 2026 - Codebeamer Demonstration Spotlight Streams"}]
+    assert [d["uuid"] for d in cl.suggestions("Codebeamer Streams", demos, {})] == ["b", "a"]
+
+
+def test_the_demo_video_sync_reads_the_consensus_column():
+    from backend.integrations.graph.video_sync import build_assets
+    items = [{"id": "f1", "name": "Codebeamer Streams", "folder": {},
+              "parentReference": {"path": "/drive/root:"},
+              "listItem": {"fields": {"Demo_x0020_Type": "Video",
+                                      "ConsensusUUID": STREAMS_UUID.upper()}}}]
+    assets, _ = build_assets(items)
+    assert assets[0].consensus_uuid == STREAMS_UUID

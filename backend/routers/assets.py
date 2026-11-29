@@ -5,7 +5,7 @@ import logging
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import RedirectResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.access import Perm
 from backend.admin_auth import require_perm
@@ -1048,6 +1048,101 @@ def save_consensus_metadata(asset_id: str, body: ConsensusMetadataIn,
     if changed:
         log.info("Consensus values of %s set on the Hub by %s: %s", asset_id, actor, changed)
     return {"changed": changed, "asset": repo.get(asset_id)}
+
+
+# ── A SharePoint video linked to its Consensus demo (Liwei / Elio, 2026-11-29) ─
+#: Edit metadata, written to the folder's ConsensusUUID column at once, in
+#: the Admin log. Once linked the Consensus demo leaves the catalogue and the
+#: video's page offers it (services/consensus_link.py).
+def _consensus_demos(repo: AssetRepository) -> list[dict]:
+    """Every Consensus demo the last sync found, linked ones included."""
+    path = getattr(repo, "_mirror_path", None)
+    if path is None:
+        raise HTTPException(status_code=501, detail="needs the file-backed catalogue")
+    import os
+    file = path("consensus")
+    return repo._mirror_file(file) if os.path.exists(file) else []
+
+
+def _linked(repo: AssetRepository) -> dict[str, str]:
+    """Consensus uuid -> the id of the video linked to it."""
+    return {r["consensus_uuid"].lower(): r["id"] for r in repo._load_mirror()
+            if r.get("consensus_uuid") and r.get("source") != "consensus"}
+
+
+def _link_target(repo: AssetRepository, asset_id: str) -> Asset:
+    asset = repo.get(asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail=f"no asset with id '{asset_id}'")
+    if asset.type.value != "video" or asset.source != "sharepoint" or asset.id.startswith("page-"):
+        raise HTTPException(status_code=422, detail="Only a SharePoint video is linked to a "
+                            "Consensus demo here.")
+    return asset
+
+
+@router.get("/{asset_id}/consensus-link")
+def consensus_link_form(asset_id: str, q: str | None = Query(default=None, max_length=200),
+                        repo: AssetRepository = Depends(get_repo), actor: str = EDIT):
+    """The link picker: the current link, and Consensus demos to choose
+    from -- those matching `q`, else the closest titles as suggestions."""
+    from backend.services import consensus_link as cl
+    asset = _link_target(repo, asset_id)
+    demos = _consensus_demos(repo)
+    linked = _linked(repo)
+    current = (asset.consensus_uuid or "").lower() or None
+    demo = next((cl.demo_row(d, linked.get(current)) for d in demos
+                 if (d.get("consensus_uuid") or "").lower() == current), None) if current else None
+    found = (cl.search(q, demos, linked) if (q or "").strip()
+             else cl.suggestions(asset.title, demos, linked))
+    return {"current": current, "demo": demo, "query": q or None,
+            "suggested": not (q or "").strip(), "demos": found}
+
+
+class ConsensusLinkIn(BaseModel):
+    #: A uuid or a Consensus link holding one; empty removes the link.
+    uuid: str | None = Field(default=None, max_length=500)
+    #: Link a uuid that is not a Consensus demo the Hub knows.
+    force: bool = False
+
+
+@router.put("/{asset_id}/consensus-link")
+def save_consensus_link(asset_id: str, body: ConsensusLinkIn,
+                        repo: AssetRepository = Depends(get_repo), actor: str = EDIT):
+    """Write the link to the folder's ConsensusUUID column, and show it now."""
+    from backend.routers.uploads import _sync_soon
+    from backend.services import consensus_link as cl
+    from backend.services import metadata_edit as me
+    _link_target(repo, asset_id)
+    try:
+        uuid = cl.clean_uuid(body.uuid)
+    except cl.LinkInvalid as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if uuid:
+        other = _linked(repo).get(uuid)
+        if other and other != asset_id:
+            raise HTTPException(status_code=409, detail=f"That Consensus demo is already "
+                                f"linked to another video ({other}). Unlink it there first.")
+        known = any((d.get("consensus_uuid") or "").lower() == uuid
+                    for d in _consensus_demos(repo))
+        if not known and not body.force:
+            raise HTTPException(status_code=422, detail="Not a Consensus demo the Hub knows: "
+                                "it may be unpublished, private, or not a demo's id. "
+                                "Check it, or link it anyway.")
+    asset, key, client, target = _editable(repo, asset_id)
+    if not target.has_consensus_uuid:
+        raise HTTPException(status_code=422, detail=f"{target.spec.library} has no "
+                            f"{cl.COLUMN} column.")
+    try:
+        item = client.get_list_item(target.drive_id, asset.source_item_id) or {}
+        client.update_list_item_fields(target.drive_id, asset.source_item_id,
+                                       {cl.COLUMN: uuid or ""},
+                                       etag=item.get("@odata.etag") or item.get("eTag"))
+    except GraphError as exc:
+        raise HTTPException(status_code=502, detail=f"SharePoint: {exc}")
+    me.remember(repo, asset_id, {"consensus_uuid": uuid})
+    _sync_soon(repo, actor)
+    log.info("Consensus link of %s set to %s by %s", asset_id, uuid, actor)
+    return {"uuid": uuid, "asset": repo.get(asset_id)}
 
 
 class PreviewIn(BaseModel):

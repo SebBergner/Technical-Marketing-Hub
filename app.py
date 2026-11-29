@@ -13,7 +13,7 @@ from backend.version import app_version
 from backend import admin_log, api_docs, csrf, oidc, static_delivery, view_as
 from backend.repositories import json_repo
 from backend.routers import (
-    admin, assets, auth, consensus, content_health, curation, disclaimer, graph, me,
+    admin, assets, auth, collections, consensus, content_health, curation, disclaimer, graph, me,
     migration,
     reports, requests, search_api, search_terms, segments, status, support, taxonomy, uploads, vms,
 )
@@ -145,6 +145,7 @@ app.include_router(disclaimer.welcome_router)
 app.include_router(status.router)
 app.include_router(content_health.router)
 app.include_router(me.router)
+app.include_router(collections.router)
 app.include_router(api_docs.router)
 
 # Middleware, innermost first. Starlette wraps each new one around the ones

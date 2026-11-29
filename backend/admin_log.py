@@ -83,6 +83,10 @@ ACTIONS: dict[tuple[str, str], str] = {
     ("PUT", "/api/assets/{asset_id}/metadata"): "Edited a demo's metadata",
     ("PUT", "/api/assets/{asset_id}/consensus-metadata"):
         "Set a Consensus demo's values on the Hub",
+    ("PUT", "/api/assets/{asset_id}/consensus-link"): "Linked a video to its Consensus demo",
+    ("POST", "/api/collections"): "Created an Advanced Video Demo",
+    ("PATCH", "/api/collections/{collection_id}"): "Changed an Advanced Video Demo",
+    ("DELETE", "/api/collections/{collection_id}"): "Deleted an Advanced Video Demo",
     ("PUT", "/api/assets/{asset_id}/preview-video"): "Chose a demo's preview video",
     ("PUT", "/api/assets/{asset_id}/thumbnail"): "Chose a demo's picture",
     ("DELETE", "/api/assets/{asset_id}/thumbnail"): "Reset a demo's picture",
@@ -105,7 +109,8 @@ _LOGGED_READS = {route for (method, route) in ACTIONS if method == "GET"}
 WATCHED = re.compile(r"^/api/(admin|graph|consensus/(sync|oauth)|curation/proposals|migration)/"
                      r"|^/api/content-health/(hidden|access-requests|searches/refresh|products)(/|$)"
                      r"|^/api/assets/[^/]+/(access|still-current|archive"
-                     r"|metadata|consensus-metadata|preview-video|thumbnail)$"
+                     r"|metadata|consensus-metadata|consensus-link|preview-video|thumbnail)$"
+                     r"|^/api/collections(/|$)"
                      r"|^/api/assets/[^/]+/(related|not-related)/[^/]+$"
                      r"|^/api/assets/[^/]+/access-requests(/|$)"
                      r"|^/api/uploads(/|$)")
@@ -125,7 +130,8 @@ CATEGORIES: list[tuple[str, re.Pattern]] = [
     ("Home page", re.compile(r"^/api/admin/(promoted|hub-settings)$")),
     ("Sync", re.compile(r"^/api/(graph/sync|consensus/(sync|oauth)|admin/auto-sync)")),
     ("Metadata", re.compile(r"^/api/(graph/writeback|curation/)"
-                            r"|^/api/assets/[^/]+/(metadata|consensus-metadata|preview-video|thumbnail)$"
+                            r"|^/api/assets/[^/]+/(metadata|consensus-metadata|consensus-link"
+                            r"|preview-video|thumbnail)$|^/api/collections(/|$)"
                             r"|^/api/content-health/products$"
                             r"|^/api/assets/[^/]+/(related|not-related)/[^/]+$")),
     ("Migration", re.compile(r"^/api/migration/")),

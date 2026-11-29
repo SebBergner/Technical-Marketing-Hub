@@ -29,6 +29,7 @@ import { closeGuide } from "./guide.js";
 import { closeUpload } from "./upload.js";
 import { closeMyHub } from "./me.js";
 import { closePlaylist } from "./playlists.js";
+import { closeCollection } from "./collections.js";
 import { closeRequestView, isRequestOpen } from "./inquiry.js";
 
 /* Elio's request form (inquiry.js). Only when it is open: its
@@ -50,7 +51,8 @@ var VIEWS = [
   ["guide",    function () { closeGuide(); }],
   ["upload",   function () { closeUpload(); }],
   ["me",       function () { closeMyHub(); }],
-  ["playlist", function () { closePlaylist(); }]
+  ["playlist", function () { closePlaylist(); }],
+  ["collection", function () { closeCollection(); }]
 ];
 
 /* Close every full page except `keep`: one name, a list of names, or

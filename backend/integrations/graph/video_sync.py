@@ -153,6 +153,9 @@ COLUMNS = {
     "demo_owner": ("DemoOwner",),
     "demo_owner_name": ("DemoOwnerName",),
     "product_version": ("Product_x0020_Version",),
+    # The Consensus demo this video is (services/consensus_link.py,
+    # 2026-11-29). Not "Consensus ID": nobody has said what that one holds.
+    "consensus_uuid": ("ConsensusUUID",),
 }
 
 
@@ -258,6 +261,7 @@ def build_assets(items: list[dict], library: VideoLibrary = DEMO_VIDEO,
             demo_owner=(m.clean_text(_field(fields, "demo_owner")) or "").lower() or None,
             demo_owner_name=m.clean_text(_field(fields, "demo_owner_name")),
             product_version=m.clean_text(_field(fields, "product_version")),
+            consensus_uuid=(m.clean_text(_field(fields, "consensus_uuid")) or "").lower() or None,
         )
         stated[name] = (m.as_bool(_field(fields, "customer_facing")),
                         m.as_bool(_field(fields, "has_audio")),

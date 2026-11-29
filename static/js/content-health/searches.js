@@ -12,18 +12,22 @@
 
 import { $, delta, tile } from "../admin/util.js";
 import { when } from "../shared/dates.js";
-import { el } from "../shared/dom.js";
+import { cssVar, el } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
 
 var RANGES = [["7d", "7 days", 7], ["30d", "30 days", 30], ["90d", "90 days", 90],
               ["all", "All time", null]];
 var range = "30d";
 
+//: Colours are base.css tokens, read when the chart is drawn (cssVar), so
+//: dark mode gets its own; they were fixed light-theme hex values. "Found,
+//: nothing opened" is "Opened"'s blue, lighter (alpha), as it was; the
+//: grey is a tint of the secondary text, which stays visible on a dark card.
 var SERIES = [
-  { key: "opened", label: "Opened a result", color: "#2a78d6" },
-  { key: "not_opened", label: "Found, nothing opened", color: "#9cc1ee" },
-  { key: "unknown", label: "Found (who was not recorded)", color: "#c9c7bf" },
-  { key: "nothing", label: "Found nothing", color: "#e34948" }
+  { key: "opened", label: "Opened a result", token: "--orion-info-ink" },
+  { key: "not_opened", label: "Found, nothing opened", token: "--orion-info-ink", alpha: 0.4 },
+  { key: "unknown", label: "Found (who was not recorded)", token: "--orion-text-2", alpha: 0.45 },
+  { key: "nothing", label: "Found nothing", token: "--orion-danger-ink" }
 ];
 
 function days() {
@@ -90,6 +94,9 @@ function renderChart(d) {
     return;
   }
   var W = 900, H = 170, padL = 34, padB = 22, padT = 8;
+  var grid = cssVar("--orion-border"), ink = cssVar("--orion-text-3");
+  var color = {};
+  SERIES.forEach(function (s) { color[s.key] = cssVar(s.token); });
   var max = 1;
   buckets.forEach(function (b) {
     max = Math.max(max, SERIES.reduce(function (s, x) { return s + (b[x.key] || 0); }, 0));
@@ -109,8 +116,8 @@ function renderChart(d) {
   }
   [0, max].forEach(function (v) {
     var y = padT + (H - padT - padB) * (1 - v / max);
-    add("line", { x1: padL, x2: W, y1: y, y2: y, stroke: "#dedcd4", "stroke-width": 1 });
-    add("text", { x: 4, y: y + 4, fill: "#898781", "font-size": 10 }, String(v));
+    add("line", { x1: padL, x2: W, y1: y, y2: y, stroke: grid, "stroke-width": 1 });
+    add("text", { x: 4, y: y + 4, fill: ink, "font-size": 10 }, String(v));
   });
   var band = (W - padL) / buckets.length;
   var barW = Math.min(28, band * 0.6);
@@ -125,8 +132,8 @@ function renderChart(d) {
       if (!v) return;
       var h = (H - padT - padB) * (v / max);
       y -= h;
-      add("rect", { x: x, y: y, width: barW, height: Math.max(0.5, h - 1.5), fill: s.color,
-                    rx: 2 });
+      add("rect", { x: x, y: y, width: barW, height: Math.max(0.5, h - 1.5), fill: color[s.key],
+                    "fill-opacity": s.alpha || 1, rx: 2 });
     });
     // One invisible column per bar carries the tooltip, so a thin segment
     // need not be hit exactly.
@@ -136,7 +143,7 @@ function renderChart(d) {
     title.textContent = tip.join("\n");
     hit.appendChild(title);
     if (i % every === 0) {
-      add("text", { x: x + barW / 2, y: H - 6, fill: "#898781", "font-size": 10,
+      add("text", { x: x + barW / 2, y: H - 6, fill: ink, "font-size": 10,
                     "text-anchor": "middle" }, b.start.slice(5));
     }
   });
@@ -146,7 +153,8 @@ function renderChart(d) {
     if (s.key === "unknown" && !buckets.some(function (b) { return b.unknown; })) return;
     var item = el("span");
     var sw = el("span", "swatch");
-    sw.style.background = s.color;
+    sw.style.background = color[s.key];
+    if (s.alpha) sw.style.opacity = s.alpha;
     item.appendChild(sw);
     item.appendChild(document.createTextNode(s.label));
     legend.appendChild(item);

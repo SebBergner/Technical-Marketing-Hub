@@ -6,7 +6,7 @@
  * Part of the Hub page's script, split out of static/hub-api.js on
  * 2026-10-14; static/js/hub/main.js loads it. */
 
-import { fullDate } from "../shared/dates.js";
+import { fullDate, monthYear } from "../shared/dates.js";
 import { toaster } from "../shared/toast.js";
 
 function durationLabel(seconds) {
@@ -34,9 +34,8 @@ function debounce(fn, ms) {
 function dateLabel(a) {
   if (!a || !a.uploaded_at) return "";
   if (a.date_stated) return "Published " + fullDate(a.uploaded_at);
-  var d = new Date(a.uploaded_at + "T00:00:00");
-  return isNaN(d) ? ""
-    : "Updated " + d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  var month = monthYear(a.uploaded_at);
+  return month ? "Updated " + month : "";
 }
 
 function setText(id, text) {

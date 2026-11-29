@@ -9,7 +9,7 @@ import { escapeHtml } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
 import { cardImage, paintCoverInto, TYPE_CHIP, videoTypeOf } from "./cards.js";
 import { noteSearch, val } from "./filters.js";
-import { familyDisplayName } from "./nav.js";
+import { clearNavActive, familyDisplayName } from "./nav.js";
 import { buildFileRow, fileHash } from "./detail.js";
 
 /* ---------------------------------------------------- advanced search
@@ -144,6 +144,7 @@ function openAdvancedSearch(q) {
   var thread = document.getElementById("mainThread");
   if (topbar) topbar.style.display = "none";
   if (thread) thread.style.display = "none";
+  clearNavActive();       // no sidebar item of its own
   var wasOpen = page.classList.contains("active");
   page.classList.add("active");
   var input = document.getElementById("hubAdvInput");

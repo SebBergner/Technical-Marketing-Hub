@@ -36,7 +36,10 @@
   --orion-border-ink:   #1f2329;
   --orion-text:         #1f2329;
   --orion-text-2:       #5b626b;
-  --orion-text-3:       #9aa0a8;
+  /* Secondary text -- dates, counts, a card's meta line -- at AA, 4.5:1 or
+     more on white and on the grey page (2026-11-29; #9aa0a8 was 2.6:1).
+     Still lighter than --orion-text-2. Dark: #8b919a, 4.7:1 on its cards. */
+  --orion-text-3:       #6b727b;
   --orion-warn-bg:      #f6e2c6;
   --orion-warn-border:  #e8c89a;
   --orion-warn-ink:     #8a5414;
@@ -90,7 +93,7 @@
     --orion-indigo: #40AA1D; --orion-indigo-soft: #16301a; --orion-link: #40AA1D;
     --orion-surface: #1c1f23; --orion-surface-2: #24272c; --orion-surface-3: #2c3036;
     --orion-border: #34383e; --orion-border-md: #454a52; --orion-border-ink: #c9ccd1;
-    --orion-text: #eceef1; --orion-text-2: #a7adb6; --orion-text-3: #767c85;
+    --orion-text: #eceef1; --orion-text-2: #a7adb6; --orion-text-3: #8b919a;
     --orion-app-bg: #101214;
     --orion-warn-bg: #3a2e15; --orion-warn-border: #6b5424; --orion-warn-ink: #e0b15c;
     --orion-danger-bg: #3a241d; --orion-danger-ink: #e28569;
@@ -104,7 +107,7 @@
   --orion-indigo: #40AA1D; --orion-indigo-soft: #16301a; --orion-link: #40AA1D;
   --orion-surface: #1c1f23; --orion-surface-2: #24272c; --orion-surface-3: #2c3036;
   --orion-border: #34383e; --orion-border-md: #454a52; --orion-border-ink: #c9ccd1;
-  --orion-text: #eceef1; --orion-text-2: #a7adb6; --orion-text-3: #767c85;
+  --orion-text: #eceef1; --orion-text-2: #a7adb6; --orion-text-3: #8b919a;
   --orion-app-bg: #101214;
   --orion-warn-bg: #3a2e15; --orion-warn-border: #6b5424; --orion-warn-ink: #e0b15c;
   --orion-danger-bg: #3a241d; --orion-danger-ink: #e28569;

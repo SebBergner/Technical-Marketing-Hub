@@ -2,7 +2,7 @@
  *
  * After the Customer Data Disclaimer: what is new in the Hub (or, with
  * nothing new, a short welcome) and where the user guide is ("User guide",
- * top right corner, #/guide). Unlike the disclaimer it can be closed any
+ * at the foot of the menu, #/guide). Unlike the disclaimer it can be closed any
  * way at all -- X, Escape, a click outside. It comes back, at most once a
  * day, until "Don't show again" is ticked (Liwei, 2026-11-13), and again after
  * the next big update. As it closes, "User guide" pulses
@@ -75,8 +75,8 @@ function show(d) {
     +   '<div class="hub-welcome__content">'
     +     body(d)
     +     '<div class="hub-welcome__guide"><span class="hub-welcome__q">' + BOOK + "</span>"
-    +       "<span>The <b>User guide</b> button in the top right corner opens it any time. "
-    +       "To report a problem, use <b>Get help</b> at the bottom of the menu.</span></div>"
+    +       "<span><b>User guide</b> at the bottom of the menu opens it any time. "
+    +       "To report a problem, use <b>Get help</b>, just below it.</span></div>"
     +     '<div class="hub-welcome__foot">'
     +       '<a class="btn-ghost hub-welcome__open" href="#/guide">Open the user guide</a>'
     +       '<button type="button" class="btn-primary-sm hub-welcome__go">'
@@ -112,9 +112,16 @@ function show(d) {
                        initialFocus: ".hub-welcome__go" }).open();
 }
 
-/* "User guide" pulses for a few seconds with a label beside it. */
+/* "User guide" pulses for a few seconds with a label beside it: the menu's
+ * item on a desktop, the book button on a phone (the menu is folded away
+ * there) -- whichever is on screen. */
 function pointAtGuide() {
-  var btn = document.getElementById("hubGuideBtn");
+  var btn = ["navGuide", "hubGuideBtn"].map(function (id) { return document.getElementById(id); })
+    .filter(function (b) {
+      // On screen, not merely laid out: a phone's menu is slid off to the left.
+      var box = b && b.getBoundingClientRect();
+      return box && box.width && box.right > 0 && box.left < window.innerWidth;
+    })[0];
   if (!btn) return;
   btn.classList.add("hub-guide-btn--pulse");
   var tip = document.createElement("div");
@@ -122,7 +129,13 @@ function pointAtGuide() {
   tip.textContent = "The user guide is here";
   var r = btn.getBoundingClientRect();
   tip.style.top = (r.top + r.height / 2) + "px";
-  tip.style.right = (window.innerWidth - r.left + 10) + "px";
+  // Beside it, on the side with room: right of the menu, left of the button.
+  if (r.left < window.innerWidth / 2) {
+    tip.classList.add("hub-guide-tip--right");
+    tip.style.left = (r.right + 10) + "px";
+  } else {
+    tip.style.right = (window.innerWidth - r.left + 10) + "px";
+  }
   document.body.appendChild(tip);
   setTimeout(function () {
     btn.classList.remove("hub-guide-btn--pulse");

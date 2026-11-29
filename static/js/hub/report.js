@@ -384,15 +384,17 @@ function addHelpNav() {
     item.href = "#/help";
     item.title = "When the Hub itself is not working";
     item.innerHTML =
-        // A speech bubble, not a "?" (2026-11-08): "User guide" in the top
-        // right corner is the help to read; this is the one to write to.
+        // A speech bubble, not a "?" (2026-11-08): "User guide", just above
+        // it, is the help to read; this is the one to write to.
         '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
       + '<path d="M2.5 3.5h11v7.2H7.2L4.4 13v-2.3H2.5z" fill="none" stroke="currentColor"'
       + ' stroke-width="1.3" stroke-linejoin="round"/>'
       + '<path d="M5.2 6.3h5.6M5.2 8.3h3.6" fill="none" stroke="currentColor" stroke-width="1.3"'
       + ' stroke-linecap="round"/></svg>'
       + "<span>Get help</span>";
-    foot.insertBefore(item, foot.firstChild);
+    // Below "User guide" if guide.js got there first (2026-11-29).
+    var guide = document.getElementById("navGuide");
+    foot.insertBefore(item, guide && guide.parentNode === foot ? guide.nextSibling : foot.firstChild);
     if (location.hash === "#/help") markNav(true);
   });
 }

@@ -19,6 +19,14 @@ function fullDate(iso, locale) {
     : d.toLocaleDateString(locale || "en-US", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/* Month and year -- "Sep 2026" -- for a date read off files rather than
+ * stated by someone, which is good to the month only (a demo's "Updated"
+ * line: util.js dateLabel). "" for an unreadable date. */
+function monthYear(iso) {
+  var d = day(iso);
+  return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
 //: The year only when it is not this one: "21 May" alone read the same
 //: for 2024 and 2026 (2026-10-01).
 function uploadedLabel(iso) {
@@ -44,4 +52,4 @@ function when(iso) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export { fullDate, stampDay, uploadedLabel, when };
+export { fullDate, monthYear, stampDay, uploadedLabel, when };

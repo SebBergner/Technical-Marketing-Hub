@@ -8,6 +8,7 @@ import { escapeHtml } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
 import { assetHref, buildCard, cardImage, paintCoverInto, TYPE_CHIP, videoTypeOf } from "./cards.js";
 import { applyFilters, CONTROLS, navFilter } from "./filters.js";
+import { dateLabel } from "./util.js";
 import {
   familyDisplayName, HIDDEN_UMBRELLAS, navMarkHtml, openFamily,
   umbrellaDisplayName
@@ -49,18 +50,6 @@ function homeSection(id, icon, title, sub) {
     +   (sub ? ' <span class="section-head__sub">' + escapeHtml(sub) + '</span>' : '')
     + '</div></div>';
   return section;
-}
-
-/* "today", "3 days ago", "2 weeks ago"; past a month, the date itself. */
-function whenLabel(iso) {
-  var then = new Date(String(iso).slice(0, 10) + "T00:00:00");
-  var days = Math.floor((Date.now() - then.getTime()) / 86400000);
-  if (isNaN(days)) return "";
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return days + " days ago";
-  if (days < 31) return Math.floor(days / 7) + " weeks ago";
-  return fullDate(iso);
 }
 
 /* Go to a filtered view of the catalogue from Home. */
@@ -135,8 +124,12 @@ function buildHome(assets, facets) {
   var productsSection = homeSection("hubHomeProducts", "i-box", "Start from a product");
   var tiles = document.createElement("div");
   tiles.className = "hub-home-products";
+  // Every product the sidebar lists, the empty ones included (2026-11-29):
+  // PTC Ignition (IPE) has its place in the sidebar while its demos are
+  // being made, and a tile row that left it out read as a gap. Its tile
+  // says so instead of "0 demos".
   (facets.umbrella_families || []).forEach(function (f) {
-    if (HIDDEN_UMBRELLAS.indexOf(f.value) !== -1 || !f.count) return;
+    if (HIDDEN_UMBRELLAS.indexOf(f.value) !== -1) return;
     var c = byUmbrella[f.value] || { videos: 0, kits: 0 };
     var split = [c.videos && (c.videos + (c.videos === 1 ? " video" : " videos")),
                  c.kits && (c.kits + (c.kits === 1 ? " kit" : " kits"))]
@@ -147,7 +140,8 @@ function buildHome(assets, facets) {
     b.innerHTML = navMarkHtml(f.value)
       + '<span><span class="hub-home-product__name">' + escapeHtml(umbrellaDisplayName(f.value))
       + '</span><br><span class="hub-home-product__meta">'
-      + f.count + (f.count === 1 ? " demo" : " demos") + (split ? " · " + split : "")
+      + (f.count ? f.count + (f.count === 1 ? " demo" : " demos") + (split ? " · " + split : "")
+                 : "No demos yet")
       + "</span></span>";
     b.addEventListener("click", function () { openFamily(f.value); });
     tiles.appendChild(b);
@@ -184,9 +178,11 @@ function buildHome(assets, facets) {
       row.appendChild(text);
       var when = document.createElement("span");
       when.className = "hub-home-recent__when";
-      var dated = a.date_stated ? "Published " : "Updated ";
-      when.textContent = (a.date_stated ? "" : "updated ") + whenLabel(a.uploaded_at);
-      when.title = dated + fullDate(a.uploaded_at);
+      // The cards' own wording (2026-11-29): "Published Oct 6, 2026" for a
+      // stated date, "Updated Oct 2026" for one read off the files. It was
+      // "3 days ago" / "updated Oct 6, 2026" here, a second format.
+      when.textContent = dateLabel(a);
+      when.title = (a.date_stated ? "Published " : "Updated ") + fullDate(a.uploaded_at);
       row.appendChild(when);
       list.appendChild(row);
     });

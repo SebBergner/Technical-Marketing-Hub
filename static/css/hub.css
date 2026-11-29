@@ -85,6 +85,7 @@ table { line-height: normal; }
 .hub-foot__feedback:hover { background: var(--orion-surface-3, rgba(0,0,0,.05)); }
 .hub-foot__feedback svg { width: 15px; height: 15px; flex: none; }
 .hub-foot__feedback--on { background: var(--orion-surface-3, rgba(0,0,0,.05)); font-weight: 600; }
+#navGuide { margin-bottom: 2px; }
 #navHelp { margin-bottom: 0; }
 /* Seb, 2026-09-25: the signed-in name sits above the PTC mark and reads at a
    glance -- the theme's full-strength text colour, so white on the dark
@@ -1796,6 +1797,10 @@ button.hub-guide__video--tour:hover .hub-guide__play { transform: scale(1.08); }
   color: var(--orion-indigo); background: var(--orion-surface); border: 1px solid var(--orion-border-md);
   box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .hub-guide-btn__ico { width: 17px; height: 17px; flex: none; }
+/* Phones only (2026-11-29). Wider, "User guide" is in the menu's foot,
+   always in view; fixed in the top right corner it covered whatever the
+   page scrolled under it -- the first Share button of a demo's files. */
+@media (min-width: 769px) { .hub-guide-btn { display: none; } }
 @media (max-width: 768px) {
   /* On a phone the menu button (.hub-nav-open) owns the top-right corner;
      the guide button sits just left of it, centred on the same line,
@@ -1853,6 +1858,8 @@ button.hub-guide__video--tour:hover .hub-guide__play { transform: scale(1.08); }
   box-shadow: 0 6px 18px rgba(0, 0, 0, .18); animation: hubWelcomeIn .2s ease; transition: opacity .3s ease; }
 .hub-guide-tip::after { content: ""; position: absolute; right: -6px; top: 50%; margin-top: -6px;
   border: 6px solid transparent; border-right: 0; border-left-color: var(--orion-indigo); }
+.hub-guide-tip--right::after { right: auto; left: -6px; border: 6px solid transparent; border-left: 0;
+  border-right-color: var(--orion-indigo); }
 .hub-guide-tip.is-leaving { opacity: 0; }
 
 /* New Asset Inquiry: Asset type, Product scope and Brief are required

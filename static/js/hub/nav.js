@@ -292,10 +292,44 @@ function navLabel(item) {
   return name || label.textContent.trim();
 }
 
+/* No item lit: for a full page with no sidebar entry of its own (Advanced
+ * Search, the User guide, a playlist, a demo's details). Home's markup
+ * starts lit, so without this it stayed lit under them (2026-11-29). */
+function clearNavActive() {
+  document.querySelectorAll(".orion-side .orion-navitem")
+    .forEach(function (n) { n.classList.remove("orion-navitem--active", "is-active"); });
+}
+
+/* Re-light the sidebar whenever the catalogue comes back on screen. Nine
+ * closers put it back (each page's closeX(), Back, its own Back link), and
+ * most return to the list without a filter change, so nothing re-ran
+ * markNavActive() and the sidebar stayed blank -- after a demo or Content
+ * to review too, before 2026-11-29. Watching the one style they all write
+ * covers every way back, present and future. */
+var catalogueWatched = false;
+function watchCatalogue(thread) {
+  if (catalogueWatched || !thread || !window.MutationObserver) return;
+  catalogueWatched = true;
+  var hidden = thread.style.display === "none";
+  new MutationObserver(function () {
+    var now = thread.style.display === "none";
+    if (hidden && !now) markNavActive();
+    hidden = now;
+  }).observe(thread, { attributes: true, attributeFilter: ["style"] });
+}
+
 /* Derived from the controls rather than set alongside them, so the highlight
  * is correct however the filter was chosen -- nav, dropdown, or product
- * tile. Home lights up when nothing is filtered at all. */
+ * tile. Home lights up when nothing is filtered at all.
+ *
+ * Only while the catalogue is on screen: with a full page in front, the
+ * highlight is that page's own (or none), and a filter change underneath --
+ * a late catalogue reply, a URL restored on load -- must not move it back
+ * to Home. */
 function markNavActive() {
+  var thread = document.getElementById("mainThread");
+  watchCatalogue(thread);
+  if (thread && thread.style.display === "none") return;
   var anyOn = !!navFilter.sort || !!navFilter.umbrella || !!navFilter.tag || CONTROLS.some(function (id) {
     var el = document.getElementById(id);
     return el && el.value;
@@ -592,7 +626,7 @@ function renderSegmentHeader() {
 }
 
 export {
-  buildFamilyNav, buildSidebarFoot, exitOverlays, familyDisplayName,
+  buildFamilyNav, buildSidebarFoot, clearNavActive, exitOverlays, familyDisplayName,
   HIDDEN_UMBRELLAS, markNavActive, markUnavailable, NAV_TYPE, navMarkHtml,
   NO_COUNT_GROUPS, openFamily, openTag, renderSegmentHeader,
   umbrellaDisplayName, wireNav

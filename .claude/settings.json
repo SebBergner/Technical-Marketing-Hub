@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh run watch *)",
+      "Bash(az account show)",
+      "Bash(az account show *)",
+      "Bash(gh secret list)",
+      "Bash(gh secret list *)",
+      "Bash(pip show *)",
+      "Bash(pip list)",
+      "Bash(nslookup *)",
+      "mcp__Claude_Browser__read_console_messages",
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__get_page_text",
+      "mcp__Claude_Browser__read_network_requests",
+      "mcp__Claude_Browser__read_page",
+      "mcp__Claude_Browser__preview_list",
+      "mcp__Claude_Browser__preview_logs",
+      "mcp__Claude_Browser__tabs_context",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__find",
+      "mcp__claude-in-chrome__get_page_text",
+      "mcp__claude-in-chrome__read_console_messages",
+      "mcp__claude-in-chrome__read_network_requests",
+      "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__read",
+      "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__guide",
+      "mcp__codebeamer__cb_get_item",
+      "mcp__codebeamer__cb_execute_query",
+      "mcp__codebeamer__cb_get_item_relations",
+      "mcp__ccd_session_mgmt__list_events"
+    ]
+  }
+}

@@ -16,6 +16,10 @@ from tests.test_auth import easyauth_headers
 
 EDITOR = easyauth_headers("editor@ptc.com")
 ANN = easyauth_headers("ann@ptc.com")
+#: Maintain content only: links a video to Consensus, not lists.
+METADATA = easyauth_headers("meta@ptc.com")
+#: Manage Advanced Video Demos only: lists, and Admin at that tab alone.
+CURATOR = easyauth_headers("curator@ptc.com")
 PLAYLIST_UUID = "70dc179a-dd6e-4f80-8b25-0fd211eca9e3"
 STREAMS_UUID = "b3c6d8a0-9a86-4e8c-a529-17b5021e2663"
 
@@ -85,8 +89,11 @@ def client(tmp_path, monkeypatch, fake):
         {"id": "reqif", "type": "video", "source": "consensus", "title": "Codebeamer REQIF",
          "consensus_uuid": "e47f83e9-e936-455d-805f-2908ba471a5e"},
     ]), encoding="utf-8")
-    access.create_group("Editors", "", ["view_hub", "preview", "edit_metadata"],
-                        ["editor@ptc.com"], "test")
+    access.create_group("Editors", "", ["view_hub", "preview", "edit_metadata",
+                                        "manage_collections"], ["editor@ptc.com"], "test")
+    access.create_group("Metadata", "", ["view_hub", "edit_metadata"], ["meta@ptc.com"], "test")
+    access.create_group("Curators", "", ["view_hub", "manage_collections"],
+                        ["curator@ptc.com"], "test")
     return TestClient(app, base_url="http://localhost")
 
 
@@ -273,7 +280,47 @@ def test_changes_are_in_the_admin_log(client):
                          ("PATCH", "/api/collections/collection-x"),
                          ("PUT", "/api/assets/video-ai/consensus-link")):
         assert admin_log.WATCHED.search(path), path
-        assert admin_log.category_of(path) == "Metadata"
+    assert admin_log.category_of("/api/collections/collection-x") == "Advanced Video Demos"
+    assert admin_log.category_of("/api/assets/video-ai/consensus-link") == "Metadata"
+
+
+def test_lists_have_their_own_permission(client, fake):
+    """Manage Advanced Video Demos makes lists; Maintain content links a
+    video to Consensus; neither does the other (Liwei, 2026-11-29)."""
+    r = client.post("/api/collections", headers=METADATA, json={"title": "X", "items": []})
+    assert r.status_code == 403
+    assert client.get("/api/collections", headers=METADATA).json()["may_edit"] is False
+    r = client.post("/api/collections", headers=CURATOR,
+                    json={"title": "X", "items": ["video-ai"]})
+    assert r.status_code == 201
+    assert client.get("/api/collections", headers=CURATOR).json()["may_edit"] is True
+    r = client.put("/api/assets/video-ai/consensus-link", headers=CURATOR,
+                   json={"uuid": STREAMS_UUID})
+    assert r.status_code == 403
+    r = client.put("/api/assets/video-ai/consensus-link", headers=METADATA,
+                   json={"uuid": STREAMS_UUID})
+    assert r.status_code == 200, r.text
+    assert "manage_collections" in access.PARTNER_NEVER
+
+
+def test_it_alone_opens_admin_at_that_tab_only(client):
+    s = client.get("/api/admin/session", headers=CURATOR).json()
+    assert s["signed_in"] is True and "manage_collections" in s["permissions"]
+    assert "view_admin" not in s["permissions"]
+    assert client.get("/api/admin/overview", headers=CURATOR).status_code == 403
+    assert client.get("/api/admin/session", headers=METADATA).json()["signed_in"] is False
+
+
+def test_the_admin_list_says_what_each_holds(client, tmp_path):
+    c = make(client, consensus_uuid=PLAYLIST_UUID)
+    (tmp_path / "owned").mkdir(exist_ok=True)
+    (tmp_path / "owned" / "archived.json").write_text(json.dumps({"video-ipe": {}}))
+    row = client.get("/api/collections", headers=CURATOR).json()["items"][0]
+    assert row["id"] == c["id"] and row["count"] == 3
+    assert row["shown"] == 2 and row["unavailable"] == 1
+    assert row["duration_seconds"] == 360 + 291
+    assert row["consensus_demo"]["id"] == "spotlight"
+    assert row["updated_by"] == "user:editor@ptc.com"
 
 
 # ───────────────────────────────────────────────────────────── pure parts

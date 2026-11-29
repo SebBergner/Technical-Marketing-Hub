@@ -77,6 +77,7 @@ class Perm(str, Enum):
     UPLOAD = "upload_content"
     MAINTAIN = "maintain_content"
     MANAGE_HOME = "manage_home"
+    MANAGE_COLLECTIONS = "manage_collections"
     VIEW_GXC = "view_gxc"
     VIEW_REPORTS = "view_reports"
     VIEW_ROADMAP = "view_value_roadmap"
@@ -128,6 +129,10 @@ CATALOGUE: list[tuple[str, list[tuple[Perm, str, str]]]] = [
          "Never given to partner (guest) accounts."),
         (Perm.MANAGE_HOME, "Manage the Home page",
          "Choose Featured demos and switch the Hub's display options."),
+        (Perm.MANAGE_COLLECTIONS, "Manage Advanced Video Demos",
+         "Create, change and delete Advanced Video Demos -- SharePoint videos played one "
+         "after another -- in Admin -> Advanced Video Demos and on the Hub. Opens the Admin "
+         "page at that tab alone, without View Admin. Never given to partner (guest) accounts."),
         (Perm.MANAGE_USERS, "Manage users & groups", "Create groups, add members, set "
          "permissions, upload the Consensus licence list, switch GXC downloads. Never given "
          "to partner (guest) accounts."),

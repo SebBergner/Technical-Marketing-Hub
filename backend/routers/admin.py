@@ -59,11 +59,14 @@ def session_state(request: Request):
     (the form, the dashboard, or "no admin configured on this deployment")
     before it can authenticate, and none of those answers is a secret.
     `signed_in` is true for a signed-in person with View Admin, as well as
-    for the shared Admin sign-in; `via` says which.
+    for the shared Admin sign-in; `via` says which. Manage Advanced Video
+    Demos alone signs a person in too (Liwei, 2026-11-29): the page then
+    shows that one tab, and every other tab's API still needs View Admin.
     """
     from backend.auth import principal_from_request
     user = principal_from_request(request)
-    person = user.is_authenticated and user.can(Perm.VIEW_ADMIN)
+    person = user.is_authenticated and (user.can(Perm.VIEW_ADMIN)
+                                        or user.can(Perm.MANAGE_COLLECTIONS))
     password = has_admin_session(request)
     return {
         "configured": settings.admin_configured,

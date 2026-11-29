@@ -1,7 +1,9 @@
 """Advanced Video Demos (services/collections.py; Liwei / Elio, 2026-11-29).
 
-Anyone who can see the Hub opens one; Edit metadata makes, changes and
-deletes them (every change in the Admin log, admin_log.WATCHED).
+Anyone who can see the Hub opens one; Manage Advanced Video Demos makes,
+changes and deletes them -- in Admin -> Advanced Video Demos or on the Hub
+(Liwei, 2026-11-29: its own permission, not Edit metadata) -- and every
+change is in the Admin log (admin_log.WATCHED).
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ from backend.services import collections as co
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/collections", tags=["collections"])
-EDIT = Depends(require_perm(Perm.MAINTAIN))
+EDIT = Depends(require_perm(Perm.MANAGE_COLLECTIONS))
 
 
 def _store(repo: AssetRepository) -> dict:
@@ -58,11 +60,23 @@ def _chapter(asset, user: CurrentUser) -> dict:
 @router.get("")
 def list_collections(repo: AssetRepository = Depends(get_repo),
                      user: CurrentUser = Depends(get_current_user)):
-    """Every Advanced Video Demo, by title: for the editor's lists."""
-    records = sorted(_store(repo).values(), key=lambda r: r.get("title") or "")
-    return {"items": [{"id": r["id"], "title": r["title"], "count": len(r.get("items") or []),
-                       "items": r.get("items") or []} for r in records],
-            "may_edit": user.can(Perm.MAINTAIN)}
+    """Every Advanced Video Demo, by title: for the editor's lists and
+    Admin -> Advanced Video Demos. `shown` counts the videos its card plays
+    (not archived, hidden or gone); the rest are `unavailable`."""
+    records = sorted(_store(repo).values(), key=lambda r: (r.get("title") or "").lower())
+    items = []
+    for r in records:
+        ids = r.get("items") or []
+        card = repo.get(r["id"])
+        shown = (card.collection or {}).get("count", 0) if card else 0
+        items.append({"id": r["id"], "title": r["title"], "count": len(ids), "items": ids,
+                      "shown": shown, "unavailable": len(ids) - shown,
+                      "duration_seconds": card.duration_seconds if card else None,
+                      "consensus_uuid": r.get("consensus_uuid"),
+                      "consensus_demo": card.consensus_demo if card else None,
+                      "created_at": r.get("created_at"), "created_by": r.get("created_by"),
+                      "updated_at": r.get("updated_at"), "updated_by": r.get("updated_by")})
+    return {"items": items, "may_edit": user.can(Perm.MANAGE_COLLECTIONS)}
 
 
 @router.get("/{collection_id}")
@@ -79,7 +93,7 @@ def open_collection(collection_id: str, repo: AssetRepository = Depends(get_repo
         if asset is not None:
             visible.append(_chapter(asset, user))
     card = repo.get(collection_id)
-    may_edit = user.can(Perm.MAINTAIN)
+    may_edit = user.can(Perm.MANAGE_COLLECTIONS)
     return {"id": record["id"], "title": record["title"],
             "description": record.get("description"),
             "consensus_uuid": record.get("consensus_uuid"),

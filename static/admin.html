@@ -65,6 +65,7 @@
     <symbol id="a-review" viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11.5" rx="1.2"/><path d="M5.6 8.4l1.6 1.6 3.2-3.2"/></symbol>
     <symbol id="a-flag" viewBox="0 0 16 16"><path d="M3.5 14V2.5M3.5 3h8l-1.6 3 1.6 3h-8"/></symbol>
     <symbol id="a-terms" viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4"/><path d="M9.5 9.5L14 14M4.8 6.5h3.4"/></symbol>
+    <symbol id="a-playlist" viewBox="0 0 16 16"><path d="M2 4h8M2 8h5M2 12h5"/><path d="M10 7.5v5l4-2.5z"/></symbol>
     <symbol id="a-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
     <symbol id="a-usage" viewBox="0 0 16 16"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></symbol>
     <symbol id="a-users" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.3"/><path d="M1.8 13.5c.4-2.4 2.1-3.8 4.2-3.8s3.8 1.4 4.2 3.8M10.6 3.4a2.2 2.2 0 0 1 0 4.2M12.2 9.9c1.1.5 1.8 1.7 2 3.6"/></symbol>
@@ -90,6 +91,7 @@
       <button type="button" class="tab" role="tab" data-tab="internal" aria-selected="false"><svg class="ico"><use href="#a-lock"/></svg><span>GXC videos</span></button>
       <button type="button" class="tab" role="tab" data-tab="reports" aria-selected="false"><svg class="ico"><use href="#a-flag"/></svg><span>Report owners</span></button>
       <button type="button" class="tab" role="tab" data-tab="terms" aria-selected="false"><svg class="ico"><use href="#a-terms"/></svg><span>Search terms</span></button>
+      <button type="button" class="tab" role="tab" data-tab="collections" aria-selected="false"><svg class="ico"><use href="#a-playlist"/></svg><span>Advanced Video Demos</span></button>
       <div class="side__group">People &amp; usage</div>
       <button type="button" class="tab" role="tab" data-tab="usage" aria-selected="false"><svg class="ico"><use href="#a-usage"/></svg><span>Hub usage</span></button>
       <button type="button" class="tab" role="tab" data-tab="access" aria-selected="false"><svg class="ico"><use href="#a-users"/></svg><span>Users &amp; groups</span></button>
@@ -178,6 +180,34 @@
     <section>
       <div class="section-head"><h2>Recent changes</h2></div>
       <div class="card tablewrap" id="stChanges"></div>
+    </section>
+  </div>
+
+  <!-- Advanced Video Demos (Liwei, 2026-11-29): static/js/admin/collections.js. -->
+  <div id="tabCollections" role="tabpanel" hidden>
+    <section>
+      <div class="section-head"><h2>Advanced Video Demos</h2></div>
+      <p class="muted" style="margin:-6px 0 14px">SharePoint videos that play one after another on
+        the Hub, as one card. Each video also stays its own card, marked with the lists it is in.
+        Creating and changing them needs <b>Manage Advanced Video Demos</b>.</p>
+      <div class="card st-add" id="avNew" hidden>
+        <b>New Advanced Video Demo</b>
+        <div class="st-addacts av-newrow">
+          <input id="avNewTitle" maxlength="120" placeholder="Title, e.g. PTC NEXT - Spring 2026 - Codebeamer Demonstration Spotlight" autocomplete="off">
+          <button type="button" class="btn-primary" id="avNewBtn">Create</button>
+          <span class="st-msg" id="avNewMsg"></span>
+        </div>
+      </div>
+      <div class="card" id="avList">
+        <div class="st-tools"><input id="avFilter" type="search" placeholder="Filter the list" autocomplete="off">
+          <span class="faint" id="avCount"></span></div>
+        <div class="tablewrap" id="avBody">Loading…</div>
+      </div>
+      <div class="card av-ed" id="avEditor" hidden></div>
+    </section>
+    <section id="avChangesSection">
+      <div class="section-head"><h2>Recent changes</h2></div>
+      <div class="card tablewrap" id="avChanges"></div>
     </section>
   </div>
 

@@ -17,6 +17,7 @@ import { loadUsage, renderDims, renderRanges } from "./usage.js";
 import { loadHubSettings, loadPromoted } from "./home.js";
 import { loadOwners } from "./owners.js";
 import { loadTerms } from "./terms.js";
+import { loadCollections } from "./collections.js";
 import { loadGxcTab } from "./access.js";
 import { loadAccess, loadDisclaimer, loadLicences, loadTokens } from "./users.js";
 import { loadActivity, renderActRanges } from "./signins.js";
@@ -30,16 +31,27 @@ watchForExpiredSession();
  * address (#usage, #access), so a refresh or a shared link opens the
  * same one. */
 var PANELS = { overview: "tabOverview", home: "tabHome",
-               reports: "tabReports", terms: "tabTerms", internal: "tabInternal", usage: "tabUsage",
+               reports: "tabReports", terms: "tabTerms", collections: "tabCollections",
+               internal: "tabInternal", usage: "tabUsage",
                access: "tabAccess", activity: "tabActivity" };
 
+/* Manage Advanced Video Demos without View Admin (Liwei, 2026-11-29): the
+ * page opens at that one tab, and the others are not offered -- their APIs
+ * would refuse anyway. */
+function collectionsOnly() {
+  return (session.permissions || []).indexOf("view_admin") < 0
+    && (session.permissions || []).indexOf("manage_collections") >= 0;
+}
+
 function tabFromHash() {
+  if (collectionsOnly()) return "collections";
   var name = location.hash.replace("#", "");
   return PANELS[name] ? name : "overview";
 }
 
 function showTab(name) {
   if (!PANELS[name]) name = "overview";
+  if (collectionsOnly()) name = "collections";
   Object.keys(PANELS).forEach(function (k) { $(PANELS[k]).hidden = k !== name; });
   document.querySelectorAll("#adminTabs .tab").forEach(function (t) {
     var on = t.dataset.tab === name;
@@ -57,6 +69,7 @@ function showTab(name) {
   if (name === "internal") loadGxcTab();
   if (name === "reports") loadOwners();
   if (name === "terms") loadTerms();
+  if (name === "collections") loadCollections();
   if (name === "activity") { renderActRanges(); loadActivity(); }
   if (name === "usage") loadUsage();
 }
@@ -98,11 +111,26 @@ function load() {
     });
 }
 
+function loadCollectionsOnly() {
+  document.querySelectorAll("#adminTabs .tab").forEach(function (t) {
+    t.hidden = t.dataset.tab !== "collections";
+  });
+  document.querySelectorAll("#adminTabs .side__group").forEach(function (g) { g.hidden = true; });
+  // Content health needs Maintain content; offered only to who has it.
+  var health = document.querySelector('.side__hub[href="/content-health"]');
+  if (health && (session.permissions || []).indexOf("maintain_content") < 0) health.hidden = true;
+  $("envBanner").hidden = true;
+  showTab("collections");
+  $("loadedAt").textContent = "Loaded " + new Date().toLocaleString();
+  show("dashView");
+}
+
 function boot() {
   fetch("/api/admin/session").then(function (r) { return r.json(); })
     .then(function (s) {
       Object.assign(session, s);
       if (!s.signed_in) { show(s.configured ? "loginView" : "offView"); return; }
+      if (collectionsOnly()) { loadCollectionsOnly(); return; }
       load();
     });
 }
@@ -132,7 +160,9 @@ $("logoutBtn").addEventListener("click", function () {
   });
 });
 
-$("refreshBtn").addEventListener("click", load);
+$("refreshBtn").addEventListener("click", function () {
+  if (collectionsOnly()) loadCollections(); else load();
+});
 // overview.js asks for this after a sync; a tab's address changing (the
 // Admin log link on a tab's Recent changes) opens that tab.
 document.addEventListener("admin:reload", load);

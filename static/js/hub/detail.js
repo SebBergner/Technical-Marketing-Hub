@@ -2306,8 +2306,11 @@ function renderManage(asset) {
     // One permission since 2026-10-30, Maintain content; kept apart here
     // as the three things it allows on this card.
     var on = granted.indexOf("maintain_content") >= 0;
-    var may = { manage: on, review: on, archive: on };
-    if (detailAsset !== asset || (!may.manage && !may.review && !may.archive)) {
+    // Advanced Video Demos have their own permission (Liwei, 2026-11-29).
+    var may = { manage: on, review: on, archive: on,
+                collections: granted.indexOf("manage_collections") >= 0 };
+    if (detailAsset !== asset || (!may.manage && !may.review && !may.archive
+                                  && !may.collections)) {
       return null;
     }
     var requests = may.manage
@@ -2332,15 +2335,19 @@ function renderManage(asset) {
         pane.appendChild(stillCurrentRow(asset));
       }
       if (may.archive) pane.appendChild(archiveRow(asset));
-      // A SharePoint video (2026-11-29): its Consensus demo, and the
-      // Advanced Video Demos it is in.
-      if (may.manage && asset.type === "video" && asset.source === "sharepoint"
-          && asset.id.indexOf("page-") !== 0) {
+      // A SharePoint video (2026-11-29): its Consensus demo (Maintain
+      // content: it writes the video's ConsensusUUID column), and the
+      // Advanced Video Demos it is in (Manage Advanced Video Demos).
+      var spVideo = asset.type === "video" && asset.source === "sharepoint"
+        && asset.id.indexOf("page-") !== 0;
+      if (spVideo && may.manage) {
         pane.appendChild(consensusRow(asset, manageRow("Consensus demo"), setState,
           manageButton, function () {
             // The whole page again: its Open in Consensus button follows the link.
             if (detailAsset === asset) openAssetDetail(asset.id);
           }));
+      }
+      if (spVideo && may.collections) {
         pane.appendChild(collectionsRow(asset, manageRow(LABEL_COLLECTIONS), setState,
                                         manageButton));
       }

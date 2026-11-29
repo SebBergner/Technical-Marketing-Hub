@@ -199,7 +199,7 @@ on Admin → Users & groups. Every endpoint checks on the server.
   administrative one, and cannot see GXC.
 - **Sign-in gate:** `oidc.require_sign_in` denies by default. Without a sign-in
   only `/health`, `/api/version` and the login routes answer. Diagnostics
-  (`/api/debug`, `/api/graph/status`, Consensus status and OAuth) need Run sync &
+  (`/api/graph/status`, Consensus status and OAuth) need Run sync &
   migration.
 
 ### Restricted content

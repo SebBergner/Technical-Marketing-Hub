@@ -1,0 +1,52 @@
+# Weekly check of the pinned dependencies against known vulnerabilities
+# (backlog D14, 2026-11-29). Separate from the deploy workflow on purpose:
+# it builds nothing, deploys nothing and needs no secrets, and a new advisory
+# for a pin we already ship should be reported, not block an unrelated deploy.
+#
+# The job fails when pip-audit finds a vulnerability. GitHub sends a failed
+# scheduled run to whoever last changed this file's cron line, and the red
+# run shows on the repository's Actions tab. The fix is a deliberate pin change in
+# requirements*.txt (run the suite, check staging), never an automatic one.
+
+name: Dependency vulnerability audit
+
+on:
+  schedule:
+    # Mondays 06:00 UTC, before the European working day.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read #This is required for actions/checkout
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python version
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # pip-audit itself is pinned like everything else here.
+      - name: Install pip-audit
+        run: python -m pip install pip-audit==2.10.1
+
+      # Both files pin every package, transitive ones included (2026-11-05),
+      # so --no-deps audits exactly those versions without installing them.
+      # requirements-dev.txt includes requirements.txt; naming both keeps the
+      # check explicit. --strict fails the run if a package cannot be looked
+      # up, rather than passing it silently. Exit code 1 on any finding.
+      - name: Audit requirements.txt and requirements-dev.txt
+        run: >
+          pip-audit
+          -r requirements.txt
+          -r requirements-dev.txt
+          --no-deps --disable-pip --strict
+          --desc on
+          --progress-spinner off

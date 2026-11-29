@@ -32,23 +32,23 @@ gone uncorrected until now.
 > 待办清单（已按最新进度更新，几项旧的"待办"已经上线）。
 > 部署相关的一切在 `docs/HANDOVER-DEPLOYMENT.md`（同样已同步更新）。
 
-Companion documents, all current as of 2026-09-08:
+Companion documents (list updated 2026-11-28; `docs/INDEX.md` says which of
+all the docs are current):
 
 | Document | What it holds |
 |---|---|
-| `docs/HANDOVER-DEPLOYMENT.md` | git state, Azure state, the routine deploy process, what's still open |
-| `docs/GUIDE-zh-push-and-deploy.md` | Chinese step-by-step for Liwei's own future pushes |
-| `docs/ARCHITECTURE.md` (922 lines) | the reasoning behind each decision, in the order it was made, with the measurements |
+| `docs/HUB-HANDBOOK.md` | the Hub as it stands on 2026-11-28, with sources; read first |
+| `docs/HANDOVER-DEPLOYMENT.md` | slots, Azure resources and settings, data, permissions, credentials, rollback |
+| `docs/SWAP-CHECKLIST.md` | the staging → production swap, step by step |
+| `docs/ARCHITECTURE.md` | the reasoning behind each decision, in the order it was made, with the measurements |
+| `docs/BACKLOG.md` | the backlog (Chinese), to 2026-11-18; later work is in `docs/optimization-plan-2026-11-26.md` |
 | `README.md` | how to run it, how to wire each integration |
+| `docs/GUIDE-zh-push-and-deploy.md` | Chinese step-by-step for pushing by hand (its 2026-10-30 banner says where it is out of date) |
 | `docs/demo-request-list.md` | the SharePoint list contract for the intake form |
-| `docs/announcement-internal-trial.md` | the email inviting the team to test, plus what it deliberately leaves out and why. A template, not a record: it carries a short checklist to run before sending |
 
-Also check this session's saved memory (`tdd-portal-*` and
-`product-landing-pages-proposal` files) for context that is genuinely too
-fresh or too small to belong in a document — most recently, an exact
-agreement with Seb on how Value Roadmap data will eventually arrive
-(`tdd-portal-value-roadmap-amp`) and a scoped next task for the file-preview
-modal (`tdd-portal-file-preview-properties-table`, now **done** as of §5.6).
+The session memory files named here before (`tdd-portal-*`,
+`product-landing-pages-proposal`) live outside the repo, on Liwei's machine;
+they are not needed to work on the code.
 
 `ARCHITECTURE.md` is the long-form record and is **not** superseded by this
 file. Read this one to start working; read that one before changing a
@@ -137,11 +137,18 @@ September backlog is either shipped or superseded. What changed, in one place:
 
 ### Front end: ES modules, no build step
 
-`index.html` loads `static/js/hub-ui.js` (the page's own controls: request
-form, modals, the data-action dispatcher), then `static/js/hub/main.js` as a
-module; `admin.html` loads
-`static/js/admin/main.js`. No bundler: the browser resolves the imports, and
-`RevalidatingStatic` (§4.1) keeps every module fresh.
+`index.html` loads `static/js/hub/main.js` as a module; `admin.html` loads
+`static/js/admin/main.js`. No bundler: the browser resolves the imports.
+`static/js/hub-ui.js` (the page's own controls: request form, modals, the
+data-action dispatcher) was folded into `static/js/hub/actions.js` and
+`static/js/hub/inquiry.js` on 2026-11-28, next to new shared helpers in
+`static/js/shared/` (`dom`, `http`, `dates`, `dialog`, `toast`). Static files are
+served by `backend/static_delivery.py`: `/static/v<build>/…` is immutable,
+plain `/static/…` is revalidated (it replaced `RevalidatingStatic`, §4.1).
+
+The two tables below are the module split as of 2026-10-15; modules have been
+added since (e.g. `views.js`, `bulk.js`, `actions.js`, and on the Admin side
+`owners.js`, `terms.js`, `logtable.js`). List the folders for the current set.
 
 | `static/js/hub/` | What it holds |
 |---|---|
@@ -284,10 +291,10 @@ Two people outside the codebase shape it:
 - **Sebastian Bergner (Seb)** — owner. Set the "no Azure SQL" and "Consensus
   is a first-class entry" decisions. Owns the product family list and the
   Value Roadmap concept. GitHub repo is under his account.
-- **Elio** — owns the front-end design (`index.html`, branch
-  `Elio-UI-Development`) and owns Consensus content. His mock-up is the visual
-  source of truth; our integration is layered on top of it, deliberately
-  non-invasively (see §5).
+- **Elio** — owns Consensus content. His mock-up (`index.html`, branch
+  `Elio-UI-Development`) was the original visual source of truth. Since
+  2026-10-14 `index.html` is the Hub's own file, changed at the source like any
+  other (Liwei: it was only a concept reference); see §5.1.
 
 ---
 
@@ -540,9 +547,11 @@ backend/
 static/
   hub-api.js                 (September; since split into static/js/hub/,
                              see "Current state" above)
-  css/orion.css              Elio's stylesheet
-index.html                   Elio's file, 2.5 MB. See §5
-tests/                       365 pass, 2 skip
+  css/orion.css              Elio's stylesheet (September; today static/css/
+                             holds base.css, hub.css, admin.css, migration.css)
+index.html                   the Hub's own page since 2026-10-14, about 80 KB
+                             (82,436 bytes on 2026-11-28); was Elio's 2.5 MB file. See §5
+tests/                       365 pass, 2 skip (September; 1347 pass, 1 skip on 2026-11-28)
 ```
 
 ### 4.1 `RevalidatingStatic`
@@ -610,22 +619,26 @@ Interactive docs at `/docs` (FastAPI generates them).
 
 ## 5. The front-end, and why it is shaped this way
 
-### 5.1 The non-invasive integration contract
+### 5.1 The non-invasive integration contract — withdrawn 2026-10-14
 
-`index.html` is **Elio's file**, arriving from `origin/Elio-UI-Development`
-essentially unchanged. Our integration is **one `<script>` tag** plus a small
-hoisted `<style>` block. `static/hub-api.js` then takes over the DOM: it
-replaces card content, rewrites the nav, takes over the filter controls and
-adds the modals.
+**History.** Until 2026-10-14, `index.html` was **Elio's file**, arriving from
+`origin/Elio-UI-Development` essentially unchanged, and our integration was one
+`<script>` tag plus a small hoisted `<style>` block, with `static/hub-api.js`
+taking over the DOM so that merging Elio's next revision stayed trivial.
 
-This is deliberate. It means merging Elio's next revision stays trivial. **Keep
-it that way** — resist the urge to restructure his markup.
+**Now.** Liwei withdrew that rule on 2026-10-14: Elio's file was only a concept
+reference. `index.html` is the Hub's own page (rebuilt, about 80 KB), fix things
+at the source rather than layering workarounds. A complete rewrite of the front
+end is still a separate decision to ask about first.
 
 ### 5.2 `index.html` has no `<head>`
 
-Verified: `h.find("</head>")` returns `-1`. The markup begins immediately, and
-the main `<style>` block sits at byte offset **2,548,153** while the sidebar
-markup is at **72,310**.
+Still true on 2026-11-28: the file starts with `<!doctype html>` (added
+2026-11-28) and `<html>`, then markup, with no `<head>` element. The numbers
+below are from the September 2.5 MB file and kept as the reason for the rule:
+`h.find("</head>")` returned `-1`, the main `<style>` block sat at byte offset
+**2,548,153** while the sidebar markup was at **72,310**. That style block is
+`static/css/hub.css` today.
 
 This is not a curiosity, it is a trap that already cost two failed fixes. A CSS
 rule that hides something must **precede the markup it hides**, or the browser

@@ -29,8 +29,9 @@ How it runs, and the three things that shaped it:
 * **Several processes may run this loop.** gunicorn starts more than one
   worker, each with its own copy. A lock file created with O_EXCL on the
   shared data directory lets exactly one of them run; the others see it and
-  skip. A lock older than three hours belonged to a process that died
-  mid-sync and is taken over.
+  skip. The running sync refreshes the lock every minute, so a lock not
+  refreshed for ten minutes (STALE_LOCK_SECONDS) belonged to a process that
+  died mid-sync and is taken over.
 
 * **Switching it on does not start a sync.** The first run is the next time
   the chosen hour comes round, so turning the switch on in the middle of a

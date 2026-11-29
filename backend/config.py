@@ -1,8 +1,9 @@
 """Application settings, all environment-driven.
 
-Local development needs no configuration at all — it falls back to a SQLite
-file. Production sets DATABASE_URL to Azure SQL. Credentials are never
-defaulted and never committed; see .env.example.
+Local development needs no configuration at all — data lives in JSON files
+under data/runtime/. On Azure, DATA_DIR points at the Azure Files mount
+(/mnt/data). Credentials are never defaulted and never committed; see
+.env.example.
 """
 from __future__ import annotations
 

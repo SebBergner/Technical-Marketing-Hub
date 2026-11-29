@@ -5,6 +5,10 @@ text (September: no SSO, no staging routine, data copied by hand) is in git
 history: `git log -- docs/HANDOVER-DEPLOYMENT.md`.
 
 Checked on 2026-10-30 against the code, the workflow and the live staging slot.
+**Updated 2026-11-28** where the code had moved on: pinned dependencies, the CI
+`verify` job, start-up refusal without sign-in, the 10-minute sync lock, share
+snapshots, partners and New Asset Inquiry, the GXC download switch
+(`docs/HUB-HANDBOOK.md` §10 lists each point).
 This machine has no Azure CLI, so anything only the portal can show is marked
 **[verify in portal]**. `SWAP-CHECKLIST.md` is the step-by-step list for a
 release; this document explains the setup behind it.
@@ -52,9 +56,16 @@ gh run watch <run-id> --repo SebBergner/Technical-Marketing-Hub
 3. **Runs the tests.** A failure stops the deploy.
 4. Deploys to app `Technical-Marketing-Hub`, slot **`staging`**, with the
    secret `AZUREAPPSERVICE_PUBLISHPROFILE_STAGING`.
+5. **`verify`** (added 2026-11-27): polls staging's `/api/version` for up to
+   10 minutes until it shows this build, then runs `scripts/smoke_test.py`
+   with the repository secret `TMH_SMOKE_TOKENS`. A slot that answers with the
+   wrong build fails the job. GitHub's runners get HTTP 403 from staging (App
+   Service access restrictions), so in practice the job warns and skips the
+   smoke test; run the smoke test from a PTC machine instead
+   (`docs/HUB-HANDBOOK.md` §7).
 
-`requirements.txt` is not pinned, so every deploy takes the latest versions
-(backlog D14).
+`requirements.txt` is pinned since 2026-11-05 (the versions CI installed for
+v2026.3.177); to upgrade, change a pin, run the suite and check staging.
 
 **After a push**, poll `https://dev-tmh.ptcxc.com/api/version` until it shows the
 new number, because the run finishes before the slot restarts. Then expect,
@@ -89,9 +100,12 @@ swap**, so production receives staging's values.
 - Slot settings, from `SWAP-CHECKLIST.md` **[verify in portal]**: `AUTH_MODE`,
   `OIDC_*`, `SECRET_KEY`, `HTTPS_ONLY`, `AUTH_CURATOR_EMAILS`, `CUSTOM_DOMAIN`,
   `BRIGHTCOVE_*`, and `HUB_TASKS_LIST` on staging.
-- Swap trap: `AUTH_MODE` defaults to `disabled`, which gives every caller a
-  development principal. Never let a slot run without it. Check sign-in on both
-  slots straight after every swap.
+- Swap trap: `AUTH_MODE` defaults to `disabled`, which would give every caller a
+  development principal. Since 2026-11-26 the app **refuses to start** on App
+  Service unless `AUTH_MODE` is `oidc` or `easyauth` (`backend/auth.py`,
+  `startup_refusal`); `AUTH_ALLOW_DISABLED_ON_AZURE=true` overrides that, for
+  minutes only. A slot missing the setting is therefore down rather than open.
+  Still check sign-in on both slots straight after every swap.
 
 ### Settings worth knowing
 
@@ -125,15 +139,23 @@ swap**.
 
 Before every swap, by hand: download `owned/` from share `portaldata` and add a
 snapshot of the share. The steps are in `SWAP-CHECKLIST.md`. A manual backup was
-taken on 2026-10-30. A recurring Azure Backup is backlog D1 **[verify in portal
-whether it was set up]**.
+taken on 2026-10-30.
+
+Recurring backup (backlog D1) exists for production: on 2026-11-22 the portal
+showed share `portaldata` with backup configured, 33 snapshots, the latest
+2026-11-21, and 14-day soft delete (`docs/database-migration-plan-2026-11-22.md`,
+v3). Liwei confirmed daily snapshots on 2026-11-26. Staging's share
+`portaldatastaging` was not checked **[verify in portal]**.
 
 ### Refresh
 
 The Hub syncs itself: twice a day by default (06:00 and 18:00 UTC, set on Admin →
 Overview), or with the Sync buttons, which need **Run sync & migration**. A lock
-file on the share keeps gunicorn workers from running it twice, and a stale lock
-is taken over after three hours. Results are in each source's Sync history.
+file on the share keeps gunicorn workers from running it twice. The running sync
+refreshes the lock every minute, and a lock left by a process that died is taken
+over after **10 minutes** (`backend/auto_sync.py`, `STALE_LOCK_SECONDS`, since
+2026-11-26; three hours before). Results, failed attempts included, are in each
+source's Sync history.
 
 `sync.MAPPING_VERSION` forces a full rebuild on a slot's first sync after it
 changes.
@@ -154,7 +176,7 @@ on Admin → Users & groups. Every endpoint checks on the server.
 
 | Heading | Permissions |
 |---|---|
-| Viewing | View the Hub, Preview files, Download files, Access PTC Only content, Access GXC videos, View Hub activity |
+| Viewing | View the Hub, Preview files, Download files, Access PTC Only content, Access GXC videos, View Hub activity, Preview the Value Roadmap |
 | Contributing | Create new demo (Request new asset is hidden while its form is) |
 | Maintaining content | Maintain content |
 | Administration | View Admin, Manage the Home page, Manage users & groups, Run sync & migration |
@@ -165,7 +187,12 @@ on Admin → Users & groups. Every endpoint checks on the server.
   to it once by name (`access.TEAM`). Removing one later sticks.
 - **Partners are capped** by `access.PARTNER_ALLOWED`: View the Hub, Preview,
   Download, Request new asset, whatever group they are in. A permission added
-  later is not theirs unless that list names it.
+  later is not theirs unless that list names it. Holding Request new asset does
+  not let a partner send a New Asset Inquiry: the endpoint refuses partner
+  accounts since 2026-11-08 (`backend/routers/requests.py`, `may_submit`).
+- **Partners signing in:** the access design (2026-10-05) assumed partners' PTC
+  guest accounts can sign in; Seb said on 2026-11-02 that SSO and firewall rules
+  keep them out today. **Not tested with a real partner account** either way.
 - **Retired permissions** in a saved `access.json` are read as the one that took
   them over (`access.MERGED`).
 - **API tokens** hold only what `api_tokens.TOKEN_PERMISSIONS` lists, never an
@@ -181,7 +208,9 @@ on Admin → Users & groups. Every endpoint checks on the server.
   content, and it is never customer facing.
 - **GXC:** the library "GXC Video" is filtered out at the repository
   (`JsonAssetRepository(gxc=...)`) for anyone without Access GXC videos, so it does
-  not exist for them. Downloads follow an Admin switch, off by default. Its
+  not exist for them. Downloads follow an Admin switch (Admin → GXC videos),
+  off in the code's default; Liwei set it on (2026-11-08), and
+  `scripts/smoke_test.py` expects it on. The switch is per slot. Its
   SharePoint permissions are separate and kept by hand: add people to both lists.
 - **Create DemoBoard / sharing through Consensus:** only people on the Consensus
   licence list, administrators included.

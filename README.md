@@ -16,9 +16,11 @@ pip install -r requirements.txt
 python -m uvicorn app:app --reload --port 8000
 ```
 
-- App (Elio's UI) — http://127.0.0.1:8000
-- **Data inspector (dev)** — http://127.0.0.1:8000/debug
-- Interactive API docs — http://127.0.0.1:8000/docs
+- The Hub — http://127.0.0.1:8000
+- Admin — http://127.0.0.1:8000/admin (needs a real sign-in; see `docs/HUB-HANDBOOK.md` §3)
+- Interactive API docs — http://127.0.0.1:8000/docs (View Admin only, `backend/api_docs.py`)
+
+The `/debug` data inspector was removed on 2026-09-28 (`app.py`); its duties are on `/admin`.
 
 No configuration needed. Storage defaults to JSON files under `data/runtime/`, seeded from
 `data/seed/assets.json` on first run.
@@ -29,26 +31,37 @@ python -m pytest tests/ -q
 
 ## Layout
 
+Checked against the tree on 2026-11-28. `docs/HUB-HANDBOOK.md` §2 explains how the parts fit.
+
 ```
-app.py                     FastAPI entry point
+app.py                     FastAPI entry point; serves /, /admin, /content-health, /migration
+index.html                 the Hub page
 backend/
   config.py                env-driven settings (see .env.example)
   models.py                Pydantic — the shape of data at the API edges
-  tables.py                SQLAlchemy — storage, split mirror / Portal-owned
-  auth.py                  Easy Auth identity + viewer/curator roles
-  integrations/graph/      client, sync (pull) and writeback (push)
-  db.py  deps.py           engine, session, dependency wiring
-  repositories/            AssetRepository interface + JSON and SQL implementations
+  deps.py                  FastAPI dependency wiring
+  auth.py  oidc.py         sign-in (AUTH_MODE: oidc on Azure) and the current user
+  access.py                permissions and groups (RBAC)
+  csrf.py  file_safety.py  write protection; atomic writes and cross-process locks
+  auto_sync.py             the twice-daily sync loop
+  health.py  view_as.py    /health; "View the Hub as a group"
+  integrations/graph/      SharePoint: client, sync (pull), writeback, uploads, migration writer
+  integrations/            Consensus (V1, V2, OAuth, sync), Brightcove (read only)
+  repositories/            AssetRepository interface (base.py) + JsonAssetRepository (json_repo.py)
   routers/                 REST endpoints
-data/seed/assets.json      452 assets imported from the real SharePoint Demo Catalog
-static/                    css, js, and the 19 extracted thumbnails
+  services/                logic without HTTP (search terms, review, uploads, migration, usage, …)
+data/seed/assets.json      452-asset snapshot, loaded only when no source is configured
+static/
+  js/hub/                  the Hub's ES modules, no build step
+  js/shared/               helpers shared by all pages
+  js/admin/  js/content-health/   the two tool pages
+  css/                     base.css, hub.css, admin.css, migration.css
 scripts/
-  split_mockup.py          one-off: single-file mockup -> static assets
-  extract_seed.py          one-off: mockup markup -> seed JSON
-  import_sharepoint.py     SharePoint export -> seed JSON (re-runnable)
-  check_consensus.py       read-only Consensus connectivity check
+  smoke_test.py            read-only check of a deployed slot (needs TMH_SMOKE_TOKENS)
   check_graph.py           read-only Graph access check — RUN THIS FIRST
                            --writeback also checks write readiness
+  check_consensus.py       read-only Consensus connectivity check
+  extract_seed.py, import_sharepoint.py, migrate_brightcove.py, …   one-off and helper scripts
 tests/
 ```
 
@@ -64,8 +77,8 @@ data/runtime/
 
 Put a human-authored value in a mirror record and the next sync destroys it, silently, weeks later.
 `replace_source_rows()` is the only sanctioned writer of mirror data, and
-`tests/test_repository.py` guards the boundary — **running against both backends**, so the two
-implementations cannot drift apart.
+`tests/test_repository.py` guards the boundary. (It once ran against a JSON and an SQL backend;
+only the JSON one exists since 2026-11-28.)
 
 `owned/identity.json` is the most important file: it pins a stable slug to a source item, so a link
 shared in March still resolves in December after the file has been renamed. Lose it and every link
@@ -78,11 +91,11 @@ unused; the move to PostgreSQL is planned in `docs/database-migration-plan-2026-
 
 ## Status
 
-**This table is out of date past the "early project" stage — see
-`docs/HANDOVER-DEVELOPMENT.md` §0, §5–§9 and
-`docs/HANDOVER-DEPLOYMENT.md` §7 for what is actually true today, kept
-current after every feature commit. This one is left as a record of where
-the project started, not corrected in place.**
+**For the state today read `docs/HUB-HANDBOOK.md` (2026-11-28), then
+`docs/HANDOVER-DEPLOYMENT.md` and `docs/HANDOVER-DEVELOPMENT.md`.** The table
+below is the early-project state (September 2026), left as a record and not
+corrected in place: the front end is API-driven, sign-in is OIDC, both sources
+sync automatically, and `/debug` no longer exists.
 
 | | |
 |---|---|
@@ -105,25 +118,24 @@ detail in the two documents linked above.
 
 ### Keeping the index fresh
 
-**Nothing syncs automatically.** There is no scheduler, so the catalogue is a
-snapshot from whenever someone last pulled — and searching never calls either
-API, it reads `mirror/*.json` in memory (~19 ms). That is deliberate: it means
-Consensus being down cannot take the Portal with it. It also means the data can
-be arbitrarily stale and look perfectly healthy, so both status endpoints report
-`last_sync`, and `/debug` shows it in red when a source has never been pulled
-and amber past a day.
+**The Hub syncs itself twice a day** (`backend/auto_sync.py`): at two hours
+chosen on Admin → Overview (defaults 06:00 and 18:00 UTC), behind one on/off
+switch, per slot. The switch starts off on a fresh data directory, and the
+`AUTO_SYNC_SCHEDULER` setting turns the loop off entirely (tests, scripts).
+A lock file on the data share lets only one process sync at a time; it is
+refreshed every minute and taken over after 10 minutes if its owner died.
 
-Two buttons on `/debug`, or:
+Searching never calls either API: it reads `mirror/*.json` in memory, so
+Consensus being down cannot take the Hub with it. Each source's Sync history on
+Admin shows when it last ran and every failed attempt.
 
-```bash
-curl -X POST localhost:8000/api/graph/sync
-curl -X POST localhost:8000/api/consensus/sync
-```
+To sync by hand: the Sync buttons on Admin → Overview (permission Run sync &
+migration), or the same endpoints, `POST /api/graph/sync` (answers 202 and runs
+in the background) and `POST /api/consensus/sync`.
 
-Each replaces **only its own** source's mirror, wholesale. Portal-owned data is
-never touched. Before production this needs an Azure timer; the two sources
-want different frequencies, because SharePoint has a delta token that makes an
-unchanged check nearly free while Consensus re-pulls all 637 demos every time.
+Each replaces **only its own** source's mirror, wholesale; Hub-owned data is
+never touched. A sync that would shrink a source below `SYNC_SHRINK_FLOOR`
+(0.85) of what the mirror holds is refused and recorded as a failed attempt.
 
 **The seed only loads when neither source is configured.** It is a 452-asset
 xlsx snapshot that exists so a fresh clone runs without credentials. It used to

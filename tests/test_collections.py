@@ -133,6 +133,20 @@ def test_it_is_a_card_and_its_videos_say_so(client):
     assert [x["title"] for x in streams["in_collections"]] == ["Codebeamer Spotlight", "Second"]
 
 
+def test_the_video_type_filter_finds_them(client):
+    """Video Type -> "Advanced Video Demo" lists the collections only
+    (Liwei, 2026-11-29), and a stored Video Type still filters as before."""
+    c = make(client)
+    assert ids(client, type="video", depth="Advanced Video Demo") == [c["id"]]
+    facets = client.get("/api/taxonomy", headers=ANN, params={"type": "video"}).json()
+    assert [(f["value"], f["count"]) for f in facets["content_depths"]] == [("Advanced Video Demo", 1)]
+    import backend.repositories.json_repo as jr
+    assert jr._video_types({"content_depth": "Technical Overview"}) == ["Technical Overview"]
+    # A filter value only: never a Video Type an editor can pick.
+    from backend.models import VideoType
+    assert "Advanced Video Demo" not in {v.value for v in VideoType}
+
+
 def test_its_page_plays_each_video_and_counts_what_a_viewer_cannot_open(client, tmp_path):
     c = make(client)
     page = client.get(f"/api/collections/{c['id']}", headers=ANN).json()

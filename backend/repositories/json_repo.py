@@ -479,6 +479,18 @@ def _upload_people(records) -> dict[str, str]:
     return out
 
 
+def _video_types(record: dict) -> list[str]:
+    """What the Video Type filter matches a record by: its stored Video Type,
+    and "Advanced Video Demo" for a Hub collection (Liwei, 2026-11-29). The
+    collection label is a filter value only -- not a VideoType, so it never
+    shows up as a choice in the metadata editor or the Consensus overrides."""
+    out = [record["content_depth"]] if record.get("content_depth") else []
+    if record.get("collection"):
+        from backend.services.collections import LABEL
+        out.append(LABEL)
+    return out
+
+
 def _drivers(record: dict) -> list[str]:
     """The Value Driver filter's values: the record's own and its index's."""
     return list(dict.fromkeys([*(record.get("value_drivers") or []),
@@ -856,10 +868,11 @@ class JsonAssetRepository(AssetRepository):
                                   ("funnel_stage", query.funnel_stages),
                                   ("segment", query.segments),
                                   ("industry", query.industries),
-                                  ("language", query.languages),
-                                  ("content_depth", query.content_depths)):
+                                  ("language", query.languages)):
                 if wanted and record.get(field) not in wanted:
                     return False
+            if query.content_depths and not (set(_video_types(record)) & set(query.content_depths)):
+                return False
 
             for field, wanted in (("products", query.products),
                                   ("vi_processes", query.processes),
@@ -1548,7 +1561,8 @@ class JsonAssetRepository(AssetRepository):
             processes=multi("vi_processes", "processes"),
             capabilities=multi("vi_capabilities", "capabilities"),
             languages=scalar("language", "languages"),
-            content_depths=scalar("content_depth", "content_depths"),
+            content_depths=[FacetValue(value=v, count=n) for v, n in sorted(Counter(
+                t for r in rows_for("content_depths") for t in _video_types(r)).items())],
             sources=scalar("source", "sources"),
             tags=multi("tags", "tags"),
             product_families=[FacetValue(value=v, count=n)

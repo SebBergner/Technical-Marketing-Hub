@@ -25,7 +25,7 @@ credentials present and auth still disabled, **an anonymous visitor can create
 list items in SharePoint and upload files to the document library**.
 
 The app detects exactly this and says so — in the startup log, in
-`/api/auth/me` and in `/api/debug/backend` — but a warning is not a guard.
+`/api/auth/me` and on the Admin overview — but a warning is not a guard.
 Nothing refuses the request.
 
 There are two ways to turn it on. **1a is the plan of record** (2026-09-23);
@@ -223,8 +223,9 @@ and they are what sharing and thumbnails use.
 
 ## After the first deploy
 
-- `/api/debug/backend` — reports which repository, whether Graph and Consensus
-  are configured, and the security warnings. Read it first.
+- The Admin page (`/admin`, Overview) — shows the data folder and whether it is
+  durable, whether Graph and Consensus are configured, and the security
+  warnings. Read it first. (`/api/debug/backend` did this until 2026-11-29.)
 - `/api/auth/me` — confirms Easy Auth is actually in front of the app.
 - Run a sync from the UI. A fresh instance starts from whatever `DATA_DIR`
   holds.

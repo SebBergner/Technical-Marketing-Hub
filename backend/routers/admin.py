@@ -6,9 +6,9 @@ three session routes; a change needs its own permission on top -- Manage the
 Home page, Run sync, Manage users & groups. The shared Admin sign-in
 (backend/admin_auth.py) holds all of them while it still exists. The overview
 is a single call on purpose. The alternative — the page fanning
-out to /api/debug/backend, /api/auth/me, /api/consensus/oauth/status,
-/api/taxonomy and the repository — would have spread an admin view across
-five endpoints with five different audiences, some of them public. One
+out to /api/debug/backend (removed 2026-11-29), /api/auth/me,
+/api/consensus/oauth/status, /api/taxonomy and the repository — would have
+spread an admin view across five endpoints with five different audiences, some of them public. One
 endpoint keeps "what an admin may see" in one place, where it can be read.
 
 Nothing here writes to SharePoint. The sync buttons on the page call

@@ -330,7 +330,12 @@ def test_local_development_is_not_warned_about(disabled, monkeypatch):
 def test_warnings_are_exposed_on_the_diagnostics_endpoints(disabled, client, monkeypatch):
     monkeypatch.setenv(APP_SERVICE_MARKER, "technical-marketing-hub")
     assert client.get("/api/auth/me").json()["warnings"]
-    assert client.get("/api/debug/backend").json()["security_warnings"]
+
+
+def test_the_debug_backend_endpoint_is_gone(disabled, client):
+    """Removed 2026-11-29 (D7): its storage report lost its purpose with the
+    SQL layer (b4bd1ee); the Admin overview carries the rest of what it said."""
+    assert client.get("/api/debug/backend").status_code == 404
 
 
 def test_the_debug_page_is_gone(disabled, client):

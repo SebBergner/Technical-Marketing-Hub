@@ -10,7 +10,7 @@ from backend.auth import AuthMode
 from backend.config import settings
 from tests.test_auth import easyauth_headers
 
-CLOSED = [("get", "/api/debug/backend"), ("get", "/api/graph/status"),
+CLOSED = [("get", "/api/graph/status"),
           ("get", "/api/graph/verify"), ("get", "/api/graph/writeback/backlog"),
           ("get", "/api/consensus/status"), ("get", "/api/consensus/probe"),
           ("get", "/api/consensus/reconcile"), ("get", "/api/consensus/oauth/status"),
@@ -69,6 +69,20 @@ def test_overview_says_how_this_slot_is_set_and_never_who(client, monkeypatch):
     assert curators["warn"] is False and curators["value"].startswith("2 entries")
     assert "old@ptc.com" not in r.text
     assert rows["Permanent administrators (HUB_ADMIN_EMAILS)"]["value"] == "1"
+
+
+def test_overview_carries_what_the_debug_endpoint_said(client, monkeypatch):
+    """D7, 2026-11-29: /api/debug/backend is gone; its data folder, storage
+    durability, integration and auth-warning facts are all on the overview."""
+    from backend.routers import admin as admin_router
+    monkeypatch.setattr(admin_router, "security_warnings", lambda: ["weak"])
+    body = client.get("/api/admin/overview", headers=easyauth_headers("boss@ptc.com")).json()
+    assert {"data_dir", "storage_is_durable"} <= set(body["environment"])
+    assert body["integrations"]["auth"]["warnings"] == ["weak"]
+    assert "configured" in body["integrations"]["sharepoint"]
+    assert "v1_configured" in body["integrations"]["consensus"]
+    assert client.get("/api/debug/backend",
+                      headers=easyauth_headers("boss@ptc.com")).status_code == 404
 
 
 def test_sharing_through_consensus_needs_a_licence(client, tmp_path):

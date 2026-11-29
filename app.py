@@ -13,7 +13,7 @@ from backend.version import app_version
 from backend import admin_log, api_docs, csrf, oidc, static_delivery, view_as
 from backend.repositories import json_repo
 from backend.routers import (
-    admin, assets, auth, consensus, content_health, curation, debug, disclaimer, graph, me,
+    admin, assets, auth, consensus, content_health, curation, disclaimer, graph, me,
     migration,
     reports, requests, search_api, search_terms, segments, status, support, taxonomy, uploads, vms,
 )
@@ -133,7 +133,6 @@ app.include_router(uploads.router)
 app.include_router(consensus.router)
 app.include_router(curation.router)
 app.include_router(graph.router)
-app.include_router(debug.router)
 app.include_router(admin.router)
 app.include_router(migration.router)
 app.include_router(oidc.router)
@@ -289,7 +288,10 @@ async def migration_page(request: Request):
 # /debug, the plain data inspector, was removed 2026-09-28 for security at
 # Liwei's request: it was served to anyone, with buttons for sync and
 # SharePoint write-back. Its duties live on /admin, behind the admin sign-in.
-# /api/debug/backend (the read-only diagnostics) is unchanged.
+# /api/debug/backend, its read-only diagnostics, was removed 2026-11-29 (D7):
+# its storage report lost its purpose with the SQL layer (removed in b4bd1ee),
+# and everything else it said is on the Admin overview (environment,
+# integrations, auth warnings).
 #
 # Static files: `/static/v<build>/...` is immutable for a year, plain
 # `/static/...` is revalidated every time (it used to be RevalidatingStatic:

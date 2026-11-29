@@ -36,7 +36,7 @@ never configured must not grant anything.
 The remaining hazard is the opposite mistake: deploying to App Service and
 forgetting to set `AUTH_MODE`. `security_warnings()` detects exactly that (App
 Service always sets `WEBSITE_SITE_NAME`) and it is surfaced by
-`/api/auth/me`, `/api/debug/backend` and a startup log line, because a silent
+`/api/auth/me`, the Admin overview and a startup log line, because a silent
 "everyone is a curator" is the worst possible failure here.
 """
 from __future__ import annotations
@@ -430,7 +430,7 @@ async def require_curator(
 def security_warnings() -> list[str]:
     """Misconfigurations that would silently weaken access control.
 
-    Surfaced by /api/auth/me, /api/debug/backend and a startup log line. The
+    Surfaced by /api/auth/me, the Admin overview and a startup log line. The
     failure being guarded against is a deploy where AUTH_MODE was simply never
     set, which would make every caller a curator without anything looking wrong.
     """

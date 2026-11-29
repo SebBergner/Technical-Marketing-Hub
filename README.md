@@ -217,8 +217,8 @@ nothing.
 
 The opposite mistake is the dangerous one: deploying and forgetting to set
 `AUTH_MODE`, which would make every caller a curator. `GET /api/auth/me` and
-`GET /api/debug/backend` both return a `warnings` list that says so, and it is
-logged at startup. **Check that list after any deploy.**
+the Admin overview (`GET /api/admin/overview`) both return a `warnings` list
+that says so, and it is logged at startup. **Check that list after any deploy.**
 
 In Azure, on the `Technical-Marketing-Hub` App Service:
 

@@ -12,7 +12,7 @@ It is a bridge, not an answer, and the difference is attribution. One
 credential shared by everyone means no action can be traced to a person, so
 what it may unlock is bounded by what is safe to do anonymously:
 
-    allowed   reading diagnostics already exposed by /api/debug/backend
+    allowed   reading diagnostics (now the Admin overview)
     allowed   refreshing the mirror (a sync reads from SharePoint/Consensus
               and writes our own rebuildable cache; WouldShrinkMirror and
               WouldDowngrade already guard it, and it touches no upstream)

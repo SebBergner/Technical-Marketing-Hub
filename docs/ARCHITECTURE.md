@@ -154,7 +154,8 @@ under `owned/` **cannot be reconstructed from SharePoint**:
 - **before real users submit anything** — point `DATA_DIR` at an **Azure Files mount**. Pennies a
   month, not a database, and it survives redeploys and is shared across instances.
 
-`GET /api/debug/backend` reports `storage_is_durable` so this cannot be silently forgotten.
+The Admin overview (`GET /api/admin/overview`, `environment.storage_is_durable`) reports it so this
+cannot be silently forgotten. (It was `GET /api/debug/backend` until that was removed on 2026-11-29.)
 
 Second constraint, documented rather than solved: writes assume **one instance**. `os.replace` makes
 each write atomic so a file is never left corrupt, but two processes doing read-modify-write can lose
@@ -205,7 +206,7 @@ unconfigured machine grants nothing.
 The residual risk is the inverse — deploying to App Service and never setting
 `AUTH_MODE`, silently making every caller a curator. `security_warnings()`
 detects exactly that (App Service always sets `WEBSITE_SITE_NAME`) and it
-surfaces in `/api/auth/me`, `/api/debug/backend` and a startup log line. It is
+surfaces in `/api/auth/me`, the Admin overview and a startup log line. It is
 not allowed to be quiet.
 
 | Role | May |

@@ -14,7 +14,7 @@ Inside the code folder -- a local checkout -- neither exists before the
 first write, and that is fine; an `owned/` that exists but cannot be read
 still fails.
 
-`storage_durable` is reported the way /api/debug/backend works it out,
+`storage_durable` is reported the way the Admin overview works it out,
 for the platform's eyes; it does not fail the check. The answer names no
 path and holds no data: /health is open to everyone.
 """
@@ -27,7 +27,7 @@ from backend.config import BASE_DIR, settings
 
 def storage_durable(data_dir: str) -> bool:
     """Outside the code folder: App Service's own disk under the code does
-    not survive a redeploy (same rule as /api/debug/backend)."""
+    not survive a redeploy (same rule as the Admin overview's environment)."""
     return not os.path.abspath(data_dir).startswith(os.path.abspath(BASE_DIR))
 
 

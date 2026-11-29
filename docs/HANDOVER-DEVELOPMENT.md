@@ -610,7 +610,7 @@ GET  /api/curation/proposals
 POST /api/curation/proposals/{asset_id}/{field}/{decision}
 
 GET  /api/auth/me               read the "warnings" array — it names what is wrong
-GET  /api/debug/backend         which repo, which integrations, security warnings
+GET  /api/admin/overview        data folder, integrations, security warnings (View Admin)
 ```
 
 Interactive docs at `/docs` (FastAPI generates them).
@@ -901,7 +901,7 @@ green suite once because there were no router-level tests. There are now
 labelled dev principal with full rights. That is correct locally. Deployed with
 Graph credentials present and auth still disabled, **an anonymous visitor can
 create SharePoint list items and upload files**. `auth.py` detects exactly this
-and reports it in the startup log, `/api/auth/me` and `/api/debug/backend` —
+and reports it in the startup log, `/api/auth/me` and the Admin overview —
 but **a warning is not a guard. Nothing refuses the request.**
 
 The knock-on effect is the reason this is a blocker rather than a nicety.

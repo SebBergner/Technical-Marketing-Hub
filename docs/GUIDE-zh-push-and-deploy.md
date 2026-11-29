@@ -165,7 +165,7 @@ gh run list --limit 3
 | 网址 | 看什么 |
 |---|---|
 | `/health` | 活着没有。最基本 |
-| `/api/debug/backend` | 用的哪个仓储、凭据配了没有、有没有安全警告 |
+| `/admin` 的 Overview | 数据目录、凭据配了没有、有没有安全警告（原来的 `/api/debug/backend` 已于 2026-11-29 删除） |
 | `/api/auth/me` | 认证生效没有。`warnings` 应该是空数组 |
 | `/api/assets?limit=1` | 数据在不在。`total` 应该是 807 左右 |
 | `/` | 界面。左边导航应该是八个产品族，**不是** Elio 带 logo 的那个列表 |
@@ -341,7 +341,7 @@ git diff --cached --name-only
 
 `AUTH_MODE` 默认是 `disabled`，那个模式下代码给每个访问者一个开发身份，
 权限全开 —— 本地开发这样是对的，线上不是。App 会在启动日志、`/api/auth/me`
-和 `/api/debug/backend` 里报告这个状态，但**它只是警告，不会拦截请求**。
+和 Admin 的 Overview 里报告这个状态，但**它只是警告，不会拦截请求**。
 
 所以：**认证先开，Graph 凭据后配。** 顺序反了会开一个真的口子。
 
@@ -370,7 +370,7 @@ git diff --cached --name-only
 | 现象 | 先看 |
 |---|---|
 | 线上打不开 | Azure → Log stream；然后 `/health` |
-| 打开了但没数据 | `/api/debug/backend`，看仓储和凭据；再看 `/mnt/data` 有没有东西 |
+| 打开了但没数据 | `/admin` 的 Overview，看数据目录和凭据；再看 `/mnt/data` 有没有东西 |
 | 数据是旧的 | **`POST /api/graph/sync` 在线上现在会被拒绝**（2026-09-08 起）——没人有 curator 权限（`AUTH_CURATOR_GROUPS` 还是空的）。现在唯一的刷新方式是：本地跑 sync → 把 `data/runtime/mirror/*.json` 传到 Azure Files 的 `mirror/` 目录 → 重启 App Service。见 §3 |
 | 一闪而过 Elio 的 mock-up | `index.html` 顶部的 `<style>` 块被动了 |
 | 改了代码本地没生效 | 完全停掉服务器重启，不要靠 `--reload` |

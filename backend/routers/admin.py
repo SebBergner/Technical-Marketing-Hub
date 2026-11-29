@@ -29,7 +29,7 @@ from backend.access import ADMIN_SESSION_PERMS, Perm
 from backend.admin_auth import (
     clear_session, has_admin_session, issue_session, require_perm, verify_password,
 )
-from backend import auto_sync
+from backend import auto_sync, sync_notice
 from backend.auth import security_warnings
 from backend.config import settings
 from backend.deps import get_repo
@@ -263,6 +263,8 @@ def overview(repo: AssetRepository = Depends(get_repo)):
         "proposals": {"pending": _pending_proposals(repo)},
         "requests": {"unsynced": _unsynced_requests(repo)},
         "auto_sync": _auto_sync_view(),
+        # The notice at the top of the page (D4, backend/sync_notice.py).
+        "sync_alerts": sync_notice.current(repo),
     }
 
 

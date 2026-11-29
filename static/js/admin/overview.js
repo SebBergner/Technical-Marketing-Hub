@@ -8,6 +8,7 @@ import { $, card, localHour, openSheet, row, session, two } from "./util.js";
 import { when } from "../shared/dates.js";
 import { el } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
+import { showSyncNotice } from "../shared/sync-notice.js";
 
 /* Reload the whole page's figures after a sync: main.js listens, so this
  * file need not import main.js, which imports it (2026-11-11). */
@@ -427,7 +428,24 @@ function renderMigrations() {
   host.appendChild(c);
 }
 
+/* A failed sync, at the top of the page (D4, 2026-11-29): the link opens
+ * that source's Sync history, the sheet the Overview's own link opens. A
+ * SharePoint library that failed alone ("sharepoint/gxc_video") is in the
+ * SharePoint run's history. */
+function renderSyncNotice(alerts) {
+  showSyncNotice(document.querySelector("main.main"), alerts, function (alert) {
+    var source = alert.source.split("/")[0];
+    var a = el("a", null, "Sync history →");
+    a.href = "#";
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      openSourceSheet(source);
+    });
+    return a;
+  });
+}
+
 export {
   renderAutoSync, renderConfiguration, renderEnvironment, renderIntegrations, renderMigrations,
-  renderQueues
+  renderQueues, renderSyncNotice
 };

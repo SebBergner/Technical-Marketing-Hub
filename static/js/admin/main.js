@@ -11,7 +11,7 @@ import { $, closeSheet, session, show } from "./util.js";
 import { watchForExpiredSession } from "../shared/http.js";
 import {
   renderAutoSync, renderConfiguration, renderEnvironment, renderIntegrations, renderMigrations,
-  renderQueues
+  renderQueues, renderSyncNotice
 } from "./overview.js";
 import { loadUsage, renderDims, renderRanges } from "./usage.js";
 import { loadHubSettings, loadPromoted } from "./home.js";
@@ -77,6 +77,7 @@ function load() {
     })
     .then(function (d) {
       if (!d) return;
+      renderSyncNotice(d.sync_alerts);
       renderEnvironment(d.environment);
       renderIntegrations(d.integrations);
       renderAutoSync(d.auto_sync);

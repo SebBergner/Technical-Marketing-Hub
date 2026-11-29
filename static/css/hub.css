@@ -2013,3 +2013,19 @@ select.hub-rvw__select:not([multiple]), select.hub-edit__input:not([multiple]),
   .hub-sections .vp-files:has(> .hub-files-tabs) > .vp-card__head{justify-self:end;align-self:center;
     margin:0 0 2px;position:relative;z-index:1}
 }
+
+/* The sync-failure notice (D4, 2026-11-29; static/js/shared/sync-notice.js): one
+   slim line per failed source above the title. The same rules are in admin.css:
+   base.css holds only tokens and tool-page defaults (tests/test_base_css.py). */
+.sync-notice{display:flex;align-items:flex-start;gap:12px;padding:7px 12px 7px 16px;
+  background:var(--orion-warn-bg);border-bottom:1px solid var(--orion-warn-border);
+  color:var(--orion-text);font:13px/1.45 var(--orion-font)}
+.sync-notice__list{flex:1;min-width:0}
+.sync-notice__line{overflow-wrap:anywhere}
+.sync-notice__line strong{color:var(--orion-warn-ink);font-weight:600}
+.sync-notice__when{color:var(--orion-warn-ink)}
+.sync-notice__link{margin-left:10px;color:var(--orion-warn-ink);font-weight:600;white-space:nowrap}
+.sync-notice__close{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:var(--orion-radius-sm);
+  background:transparent;color:var(--orion-warn-ink);font-size:18px;line-height:26px;cursor:pointer}
+.sync-notice__close:hover{background:var(--orion-warn-border)}
+.sync-notice__close:focus-visible{outline:2px solid var(--orion-focus);outline-offset:1px}

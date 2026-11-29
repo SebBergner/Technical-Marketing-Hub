@@ -49,6 +49,8 @@
   .ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;
     stroke-linecap:round;stroke-linejoin:round}
   .main{min-width:0;padding:24px 32px 80px}
+  /* The sync-failure notice (base.css) runs edge to edge across the top. */
+  .main>.sync-notice{margin:-24px -32px 18px}
 
   /* the menu ------------------------------------------------------------- */
   .tabs{display:flex;flex-direction:column;gap:2px}
@@ -70,6 +72,7 @@
     .tab{width:auto;flex:none;padding:7px 10px}
     .side__foot{position:absolute;top:8px;right:16px;margin:0;padding:0;border:none}
     .main{padding:18px 16px 60px}
+    .main>.sync-notice{margin:-18px -16px 14px}
   }
 
   /* promoted on Home ----------------------------------------------------- */
@@ -277,3 +280,18 @@
   .st-acts{white-space:nowrap;text-align:right}
   .st-acts button{margin-left:4px;padding:4px 10px;font-size:12px}
   .st-edit{display:flex;flex-direction:column;gap:6px}
+
+/* The sync-failure notice (D4, 2026-11-29; static/js/shared/sync-notice.js). The
+   same rules are in hub.css: base.css holds only tokens and tool-page defaults. */
+.sync-notice{display:flex;align-items:flex-start;gap:12px;padding:7px 12px 7px 16px;
+  background:var(--orion-warn-bg);border-bottom:1px solid var(--orion-warn-border);
+  color:var(--orion-text);font:13px/1.45 var(--orion-font)}
+.sync-notice__list{flex:1;min-width:0}
+.sync-notice__line{overflow-wrap:anywhere}
+.sync-notice__line strong{color:var(--orion-warn-ink);font-weight:600}
+.sync-notice__when{color:var(--orion-warn-ink)}
+.sync-notice__link{margin-left:10px;color:var(--orion-warn-ink);font-weight:600;white-space:nowrap}
+.sync-notice__close{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:var(--orion-radius-sm);
+  background:transparent;color:var(--orion-warn-ink);font-size:18px;line-height:26px;cursor:pointer}
+.sync-notice__close:hover{background:var(--orion-warn-border)}
+.sync-notice__close:focus-visible{outline:2px solid var(--orion-focus);outline-offset:1px}

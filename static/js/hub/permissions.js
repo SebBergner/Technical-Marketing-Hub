@@ -14,8 +14,24 @@
  * request form is opened from one nav item. Nothing is hidden until the
  * answer arrives, and nothing at all if it never does.
  */
+import { el } from "../shared/dom.js";
+import { showSyncNotice } from "../shared/sync-notice.js";
+
 /* What this person may do, once known; [] if it never arrives. */
 var hubPermissions = Promise.resolve([]);
+
+/* A failed sync, at the top of the page (D4, 2026-11-29). The server sends
+ * `sync_alerts` only to View Admin and Maintain content; Admin's own page
+ * has the history, so the link is there only for those who can open it. */
+function syncNotice(d, granted) {
+  var toAdmin = granted.indexOf("view_admin") >= 0;
+  showSyncNotice(document.querySelector(".orion-workarea"), d.sync_alerts, function () {
+    if (!toAdmin) return null;
+    var a = el("a", null, "Sync history →");
+    a.href = "/admin";
+    return a;
+  });
+}
 
 function applyPermissions() {
   hubPermissions = fetch("/api/auth/me")
@@ -51,6 +67,7 @@ function applyPermissions() {
       // the Value Roadmap filters (2026-11-24, unreviewed AI output).
       document.documentElement.classList.toggle(
         "hub-can-view_value_roadmap", granted.indexOf("view_value_roadmap") >= 0);
+      syncNotice(d, granted);
       return granted;
     })
     .catch(function () { return []; });

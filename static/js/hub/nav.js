@@ -137,7 +137,14 @@ function exitOverlays() {
  * wireNav() finds items by the text on screen. */
 var RECENT_NAV_LABEL = "Recently published";
 
+/* Product family -> the umbrella it rolls into ("Mathcad" -> "Creo"), from
+ * the facets (taxonomy.py's mapping, not a copy of it). Lets a link filtered
+ * by the Product dropdown (/?family=Mathcad) light the umbrella it belongs to
+ * in Browse by Product -- Liwei, 2026-11-29. */
+var familyUmbrella = {};
+
 function wireNav(facets) {
+  familyUmbrella = facets.family_umbrellas || {};
   var families = {}, stages = {}, umbrellas = {};
   (facets.product_families || []).forEach(function (f) { families[f.value] = 1; });
   (facets.funnel_stages || []).forEach(function (f) { stages[f.value] = 1; });
@@ -345,7 +352,14 @@ function markNavActive() {
       on = target.sort ? navFilter.sort === target.sort : !anyOn;
     }
     else if (target && target.control === "umbrella") {
-      on = navFilter.umbrella === target.value;
+      // Chosen in the sidebar, or -- with no umbrella chosen -- implied by
+      // the Product dropdown: /?family=Creo or Mathcad lights Creo. The list
+      // stays the narrower one the link asked for; clicking the lit item
+      // opens the whole umbrella, as it always does.
+      var family = document.getElementById("hubFilterProduct");
+      on = navFilter.umbrella
+        ? navFilter.umbrella === target.value
+        : !!(family && family.value) && familyUmbrella[family.value] === target.value;
     }
     else if (target) {
       var el = document.getElementById(target.control);

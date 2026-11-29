@@ -743,6 +743,12 @@ class Facets(BaseModel):
     #: The eight umbrellas the navigation browses by, in the team's order,
     #: including any at zero. Drives Browse by Product.
     umbrella_families: list[FacetValue] = Field(default_factory=list)
+    #: Each product family in `product_families` -> the umbrella it rolls
+    #: into ("Mathcad" -> "Creo"), for those that have one. A link filtered
+    #: by product (/?family=Mathcad) lights that umbrella in Browse by
+    #: Product (Liwei, 2026-11-29); the mapping is taxonomy.py's, sent rather
+    #: than copied into the page.
+    family_umbrellas: dict[str, str] = Field(default_factory=dict)
     #: Consensus's hand-maintained labels. Kept as their own facet rather than
     #: folded into the others, because a tag can mean anything and pretending
     #: otherwise would put unrelated content behind a filter.

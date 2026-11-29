@@ -1551,6 +1551,8 @@ class JsonAssetRepository(AssetRepository):
             umbrella_families=[
                 FacetValue(value=f, count=umbrella_counts.get(f, 0))
                 for f in taxonomy.PRODUCT_FAMILIES],
+            family_umbrellas={f: u for f in sorted(family_counts)
+                              if (u := taxonomy.umbrella_of(f))},
             total=len(full),
         )
 

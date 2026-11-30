@@ -1092,8 +1092,12 @@ def consensus_link_form(asset_id: str, q: str | None = Query(default=None, max_l
     current = (asset.consensus_uuid or "").lower() or None
     demo = next((cl.demo_row(d, linked.get(current)) for d in demos
                  if (d.get("consensus_uuid") or "").lower() == current), None) if current else None
-    found = (cl.search(q, demos, linked) if (q or "").strip()
-             else cl.suggestions(asset.title, demos, linked))
+    # Offered: what the Hub lists (Liwei, 2026-11-30) -- a divested,
+    # retired or hidden demo only by its pasted uuid.
+    left_out = cl.left_out_demos(demos, repo._load("hidden") or {}, repo._load("identity") or {})
+    offered = [d for d in demos if d.get("id") not in left_out] if left_out else demos
+    found = ((cl.search(q, demos, linked) if cl.UUID.search(q) else cl.search(q, offered, linked))
+             if (q or "").strip() else cl.suggestions(asset.title, offered, linked))
     return {"current": current, "demo": demo, "query": q or None,
             "suggested": not (q or "").strip(), "demos": found}
 

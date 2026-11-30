@@ -377,7 +377,9 @@ def test_the_admin_tab_shows_every_link_and_the_progress(client, fake):
     assert d["counts"] == {"videos": 3, "videos_linked": 2, "videos_gxc": 0,
                            "videos_gxc_linked": 0, "videos_archived": 0,
                            "lists": 1, "lists_linked": 1,
-                           "demos": 3, "demos_linked": 2, "problems": 1}
+                           "demos": 3, "demos_linked": 2, "problems": 1,
+                           "videos_left_out": {"divested": 0, "retired": 0, "hidden": 0},
+                           "demos_left_out": {"divested": 0, "retired": 0, "hidden": 0}}
     v = {r["id"]: r for r in d["videos"]}
     assert v["video-streams"]["demo"]["id"] == "spotlight-streams"
     assert v["video-streams"]["problems"] == [], "every word of its title is in the demo's"
@@ -405,7 +407,8 @@ def test_links_that_look_wrong_are_flagged_and_suggestions_skip_linked_demos():
     d = cl.overview(rows, demos)
     v = {r["id"]: r for r in d["videos"]}
     assert set(v["v1"]["problems"]) == {"titles_differ", "shared"}
-    assert v["v1"]["shared_with"] == [{"id": "v2", "title": "Codebeamer Streams"}]
+    assert v["v1"]["shared_with"] == [{"id": "v2", "title": "Codebeamer Streams",
+                                       "left_out": None}]
     assert v["v2"]["problems"] == ["shared"]
     assert v["v3"]["problems"] == []
     assert v["v4"]["suggestion"]["id"] == "c-reqif2", "the closer c-reqif is linked already"
@@ -441,7 +444,62 @@ def test_the_consensus_side_counts_only_what_the_hub_lists(client, tmp_path):
                                                      encoding="utf-8")
     d = client.get("/api/admin/consensus-links", headers=BOSS).json()
     assert d["counts"]["demos"] == 3
-    assert {r["id"] for r in d["demos"]} == {"spotlight", "spotlight-streams", "reqif"}
+    assert {r["id"] for r in d["demos"] if not r["left_out"]} == {
+        "spotlight", "spotlight-streams", "reqif"}
+    # ...and still there to look at, marked (Liwei, 2026-11-30).
+    assert {r["id"]: r["left_out"] for r in d["demos"] if r["left_out"]} == {
+        "twx": "divested", "gone": "hidden"}
+    assert d["counts"]["demos_left_out"] == {"divested": 1, "retired": 0, "hidden": 1}
     v = {r["id"]: r for r in d["videos"]}
     assert v["video-ipe"]["suggestion"] is None, "the divested twin is never suggested"
     assert (v["video-ai"]["suggestion"] or {}).get("id") != "gone"
+    # The link picker offers neither, except by a pasted uuid.
+    pick = client.get("/api/assets/video-ipe/consensus-link", headers=EDITOR).json()
+    assert "twx" not in {x["id"] for x in pick["demos"]}
+    pick = client.get("/api/assets/video-ipe/consensus-link?q=windchill", headers=EDITOR).json()
+    assert pick["demos"] == []
+    pick = client.get("/api/assets/video-ipe/consensus-link",
+                      params={"q": "22222222-0000-0000-0000-000000000000"}, headers=EDITOR).json()
+    assert [x["id"] for x in pick["demos"]] == ["twx"]
+
+
+def test_left_out_sharepoint_videos_are_listed_marked_and_never_counted(client, tmp_path):
+    """Hidden, divested and retired videos come back to be looked at, with
+    why; the progress, the checks tile and the suggestions leave them out,
+    and a uuid one of them shares with a listed video is flagged."""
+    access.create_group("Admins", "", ["view_hub", "view_admin"], ["boss@ptc.com"], "test")
+    path = tmp_path / "mirror" / "demo_video.json"
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    rows += [video("video-twx", "ThingWorx Basics", "f-twx", ["ThingWorx"], 60),
+             video("video-hid", "Codebeamer Streams again", "f-hid", ["Codebeamer"], 60,
+                   consensus_uuid=STREAMS_UUID),
+             video("video-old", "Old video", "f-old", ["Codebeamer"], 60)]
+    path.write_text(json.dumps(rows), encoding="utf-8")
+    owned = tmp_path / "owned"
+    owned.mkdir(exist_ok=True)
+    (owned / "hidden.json").write_text(json.dumps({"video-hid": {"by": "x"}}), encoding="utf-8")
+    identity = json.loads((owned / "identity.json").read_text(encoding="utf-8")) \
+        if (owned / "identity.json").exists() else {}
+    identity["video-old"] = {"source_item_id": "f-old", "retired_at": "2026-11-01T00:00:00"}
+    (owned / "identity.json").write_text(json.dumps(identity), encoding="utf-8")
+    client.put("/api/assets/video-streams/consensus-link", headers=EDITOR,
+               json={"uuid": STREAMS_UUID})
+
+    d = client.get("/api/admin/consensus-links", headers=BOSS).json()
+    c = d["counts"]
+    assert (c["videos"], c["videos_linked"]) == (3, 1)
+    assert c["videos_left_out"] == {"divested": 1, "retired": 1, "hidden": 1}
+    v = {r["id"]: r for r in d["videos"]}
+    assert {i: v[i]["left_out"] for i in ("video-twx", "video-hid", "video-old")} == {
+        "video-twx": "divested", "video-hid": "hidden", "video-old": "retired"}
+    assert v["video-streams"]["left_out"] is None
+    assert all(v[i]["suggestion"] is None for i in ("video-twx", "video-hid", "video-old"))
+    assert v["video-hid"]["demo"]["id"] == "spotlight-streams", "its link is still checked"
+    assert v["video-streams"]["problems"] == ["shared"]
+    assert v["video-streams"]["shared_with"] == [
+        {"id": "video-hid", "title": "Codebeamer Streams again", "left_out": "hidden"}]
+    assert c["problems"] == 1, "only the listed video counts on the checks tile"
+    demos = {r["id"]: r for r in d["demos"]}
+    s = demos["spotlight-streams"]
+    assert [x["id"] for x in s["linked_by"]] == ["video-streams"]
+    assert [(x["id"], x["left_out"]) for x in s["left_out_links"]] == [("video-hid", "hidden")]

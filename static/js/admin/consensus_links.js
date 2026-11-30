@@ -9,6 +9,10 @@
  * tab), which needs Maintain content and writes SharePoint's ConsensusUUID
  * column at once. A suggestion is only shown; a person links it.
  *
+ * What the Hub leaves out -- divested products, retired, hidden -- is
+ * counted on the tiles and listed on request ("Show left-out", Liwei,
+ * 2026-11-30): marked with why, never in the progress, never linked here.
+ *
  * Part of the Admin page's script; static/js/admin/main.js loads it. */
 
 import { $, session } from "./util.js";
@@ -25,9 +29,18 @@ var bound = false;
 
 var STATUSES = {
   videos: [["all", "All videos"], ["linked", "Linked"], ["unlinked", "Not linked"],
-           ["suggested", "Not linked, with a suggestion"], ["check", "To check"]],
+           ["suggested", "Not linked, with a suggestion"], ["check", "To check"],
+           ["left", "Left out of the Hub"]],
   demos: [["all", "All Consensus demos"], ["linked", "With a Hub copy"],
-          ["unlinked", "Without a Hub copy"], ["check", "Linked twice"]]
+          ["unlinked", "Without a Hub copy"], ["check", "Linked twice"],
+          ["left", "Left out of the Hub"]]
+};
+
+/* Why the Hub does not list it -- the catalogue's own rules. */
+var LEFT_OUT = {
+  divested: ["Divested product", "A product PTC no longer sells: the Hub lists nothing of it."],
+  retired: ["Retired", "Gone from its source; the Hub keeps only its old link."],
+  hidden: ["Hidden", "Hidden from the Hub (Content health -> Content access)."]
 };
 
 var PROBLEMS = {
@@ -79,6 +92,16 @@ function length(seconds) {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 
+function leftPill(why, what) {
+  var def = LEFT_OUT[why] || [why, ""];
+  return pill("pill--warn", (what ? what + ": " : "") + def[0], def[1]);
+}
+
+/* A left-out item has no Hub page to open: its title, not a link. */
+function hubOrPlain(id, text, why) {
+  return why ? el("span", null, text || id) : hubLink(id, text);
+}
+
 function percent(score) {
   return score === null || score === undefined ? "" : Math.round(score * 100) + "%";
 }
@@ -103,6 +126,7 @@ function bind() {
   $("clFilter").addEventListener("input", render);
   $("clStatus").addEventListener("change", render);
   $("clLang").addEventListener("change", render);
+  $("clLeftOut").addEventListener("change", render);
 }
 
 /* `note` is the figure's detail; `scope` says what is counted, so nobody
@@ -118,6 +142,12 @@ function tile(n, of, label, note, scope) {
   return t;
 }
 
+function leftLine(n) {
+  var total = (n.divested || 0) + (n.retired || 0) + (n.hidden || 0);
+  return "Left out: " + (n.divested || 0) + " divested · " + (n.retired || 0) + " retired · "
+    + (n.hidden || 0) + " hidden" + (total ? " (tick Show left-out to list them)." : ".");
+}
+
 function renderTiles() {
   var c = data.counts, host = $("clTiles");
   host.innerHTML = "";
@@ -127,11 +157,11 @@ function renderTiles() {
       + c.videos_gxc + " (a GXC link hides nothing)",
     "Demo Video and GXC Video libraries" + (c.videos_archived
       ? ", " + c.videos_archived + " archived included" : ", archived included")
-      + "; hidden and divested left out."));
+      + ". " + leftLine(c.videos_left_out || {})));
   host.appendChild(tile(c.demos_linked, c.demos, "Consensus demos with a Hub copy",
     share(c.demos_linked, c.demos),
-    "Public, published Consensus demos the Hub lists, every language; divested "
-      + "products, retired and hidden left out."));
+    "Public, published Consensus demos the Hub lists, every language. "
+      + leftLine(c.demos_left_out || {})));
   host.appendChild(tile(c.lists_linked, c.lists, LIST_LABEL + "s for a playlist", "",
     "Lists whose Consensus playlist is set; the playlist then leaves the Hub's lists."));
   var check = tile(c.problems, null, "Links to check", c.problems ? "Click to list them" : "None",
@@ -187,8 +217,13 @@ function render() {
   if (!data) return;
   var words = $("clFilter").value.toLowerCase().split(/\s+/).filter(Boolean);
   var status = $("clStatus").value || "all";
-  var all = view === "videos" ? data.videos : data.demos;
+  var withLeft = $("clLeftOut").checked || status === "left";
+  var all = (view === "videos" ? data.videos : data.demos).filter(function (r) {
+    return withLeft || !r.left_out;
+  });
   var shown = all.filter(function (r) {
+    if (status === "left") return !!r.left_out && matches(words, [r.title, r.id, r.uuid,
+      r.consensus_uuid]);
     if (view === "videos") {
       if (status === "linked" && !r.consensus_uuid) return false;
       if (status === "unlinked" && r.consensus_uuid) return false;
@@ -231,10 +266,11 @@ function render() {
 }
 
 function videoRow(r) {
-  var tr = el("tr");
+  var tr = el("tr", r.left_out ? "cl-row--out" : null);
   var who = el("td", "cl-title");
-  who.appendChild(hubLink(r.id, r.title));
+  who.appendChild(hubOrPlain(r.id, r.title, r.left_out));
   var meta = el("div", "cl-meta");
+  if (r.left_out) meta.appendChild(leftPill(r.left_out));
   if (r.kind !== "SharePoint video") meta.appendChild(pill("pill--off", r.kind));
   if (r.archived) meta.appendChild(pill("pill--off", "Archived"));
   if (r.duration_seconds) meta.appendChild(el("span", "faint", length(r.duration_seconds)));
@@ -248,6 +284,7 @@ function videoRow(r) {
     var sub = el("div", "cl-meta faint", r.consensus_uuid);
     if (r.demo.duration_seconds) sub.textContent += " · " + length(r.demo.duration_seconds);
     demo.appendChild(sub);
+    if (r.demo.left_out) demo.appendChild(leftPill(r.demo.left_out, "Consensus demo"));
   } else if (r.consensus_uuid) {
     demo.appendChild(el("span", "cl-uuid", r.consensus_uuid));
   } else if (r.suggestion) {
@@ -272,7 +309,8 @@ function videoRow(r) {
     also.appendChild(document.createTextNode("Also: "));
     r.shared_with.forEach(function (o, i) {
       if (i) also.appendChild(document.createTextNode(", "));
-      also.appendChild(hubLink(o.id, o.title));
+      also.appendChild(hubOrPlain(o.id, o.title, o.left_out));
+      if (o.left_out) also.appendChild(leftPill(o.left_out));
     });
     check.appendChild(also);
   }
@@ -288,7 +326,9 @@ function videoRow(r) {
   tr.appendChild(check);
 
   var acts = el("td", "cl-acts");
-  if (r.kind === LIST_LABEL) {
+  if (r.left_out) {
+    acts.appendChild(el("span", "faint cl-meta", "Not in the Hub"));
+  } else if (r.kind === LIST_LABEL) {
     var edit = el("a", null, "Set in " + LIST_LABEL + "s");
     edit.href = "#collections";
     acts.appendChild(edit);
@@ -321,17 +361,23 @@ function videoRow(r) {
 }
 
 function demoRow(d) {
-  var tr = el("tr");
+  var tr = el("tr", d.left_out ? "cl-row--out" : null);
   var who = el("td", "cl-title");
   who.appendChild(d.url ? link(d.url, d.title || d.uuid, true) : el("span", null, d.title || d.uuid));
   var sub = el("div", "cl-meta faint", (d.internal_title && d.internal_title !== d.title
     ? d.internal_title + " · " : "") + d.uuid);
   who.appendChild(sub);
+  if (d.left_out) {
+    var why = el("div", "cl-meta");
+    why.appendChild(leftPill(d.left_out));
+    who.appendChild(why);
+  }
   tr.appendChild(who);
   tr.appendChild(el("td", null, d.language || "en"));
   tr.appendChild(el("td", "num", length(d.duration_seconds)));
   var copy = el("td", "cl-demo");
-  if (!d.linked_by.length) copy.appendChild(el("span", "faint", "—"));
+  var others = d.left_out_links || [];
+  if (!d.linked_by.length && !others.length) copy.appendChild(el("span", "faint", "—"));
   d.linked_by.forEach(function (v) {
     var line = el("div");
     line.appendChild(hubLink(v.id, v.title));
@@ -339,6 +385,13 @@ function demoRow(d) {
       line.appendChild(document.createTextNode(" "));
       line.appendChild(pill("pill--off", v.kind));
     }
+    copy.appendChild(line);
+  });
+  others.forEach(function (v) {
+    var line = el("div");
+    line.appendChild(el("span", null, v.title || v.id));
+    line.appendChild(document.createTextNode(" "));
+    line.appendChild(leftPill(v.left_out, "video"));
     copy.appendChild(line);
   });
   if (d.linked_by.length > 1) copy.appendChild(pill("pill--bad", "Linked twice", PROBLEMS.shared[2]));

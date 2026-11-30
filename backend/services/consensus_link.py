@@ -210,7 +210,37 @@ def _closest(title: str, demos: list[dict]) -> list[dict]:
     return top
 
 
-def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None) -> dict:
+#: Why a record the sync found is not in the Hub's lists, in the order
+#: they are named when more than one applies (Liwei, 2026-11-30).
+LEFT_OUT = ("divested", "retired", "hidden")
+
+
+def left_out_reason(record: dict, hidden: dict, identity: dict) -> str | None:
+    """"divested", "retired" or "hidden" -- the catalogue funnel's own rules
+    (json_repo._build_mirror) -- or None for a record the Hub lists."""
+    from backend.services import taxonomy
+    if taxonomy.is_excluded(record.get("products")):
+        return "divested"
+    if (identity.get(record.get("id")) or {}).get("retired_at"):
+        return "retired"
+    if record.get("id") in hidden:
+        return "hidden"
+    return None
+
+
+def left_out_demos(demos: list[dict], hidden: dict, identity: dict) -> dict[str, str]:
+    """Consensus demo id -> why the Hub does not list it."""
+    out = {}
+    for d in demos:
+        why = left_out_reason(d, hidden, identity)
+        if why:
+            out[d["id"]] = why
+    return out
+
+
+def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None,
+             left_out: list[dict] | None = None,
+             demo_left_out: dict[str, str] | None = None) -> dict:
     """Every SharePoint video and Advanced Video Demo with its link, every
     Consensus demo with the Hub copies that link it, and the counts.
 
@@ -232,29 +262,45 @@ def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None
 
     An unlinked video gets the closest Consensus demo nobody links yet as a
     suggestion, for a person to check -- never a link by itself.
+
+    Left out, to be looked at (Liwei, 2026-11-30, "so nothing slips
+    through"): `left_out` holds the SharePoint videos the catalogue drops,
+    each with its ``left_out`` reason, and `demo_left_out` the reason for
+    each Consensus demo outside `listed`. Both come back marked, never
+    counted in the progress, never suggested; a left-out video's link is
+    still checked, and one uuid on a listed and a left-out video is
+    ``shared``.
     """
     videos = [r for r in rows if r.get("type") == "video"
               and r.get("source") in ("sharepoint", "hub")
               and not str(r.get("id", "")).startswith("page-")]
+    shown_ids = {v["id"] for v in videos}
+    dropped = [v for v in (left_out or []) if v["id"] not in shown_ids]
     by_uuid = {(d.get("consensus_uuid") or "").lower(): d for d in demos
                if d.get("consensus_uuid")}
+    # `claimed`: the links the Hub acts on (a left-out video hides nothing);
+    # `everyone`: every video carrying the uuid, for the checks.
     claimed: dict[str, list[dict]] = {}
-    for v in videos:
+    everyone: dict[str, list[dict]] = {}
+    for v in videos + dropped:
         uuid = (v.get("consensus_uuid") or "").lower()
         if uuid:
-            claimed.setdefault(uuid, []).append(v)
+            everyone.setdefault(uuid, []).append(v)
+            if not v.get("left_out"):
+                claimed.setdefault(uuid, []).append(v)
+    demo_left_out = demo_left_out or {}
     if listed is None:
-        listed = {d.get("id") for d in demos}
+        listed = {d.get("id") for d in demos if d.get("id") not in demo_left_out}
     free = [d for u, d in by_uuid.items() if u not in claimed and d.get("id") in listed]
 
     out_videos = []
-    for v in videos:
+    for v in videos + dropped:
         uuid = (v.get("consensus_uuid") or "").lower() or None
         row = {"id": v["id"], "title": v.get("title"), "kind": _kind(v),
                "gxc": bool(v.get("gxc")), "archived": bool(v.get("archived")),
                "duration_seconds": v.get("duration_seconds"),
                "consensus_uuid": uuid, "demo": None, "score": None,
-               "problems": [], "suggestion": None}
+               "problems": [], "suggestion": None, "left_out": v.get("left_out")}
         if uuid:
             demo = by_uuid.get(uuid)
             if demo is None:
@@ -262,14 +308,16 @@ def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None
             else:
                 value = score(v.get("title") or "", demo.get("title") or "")
                 row["demo"] = demo_row(demo, score=value)
+                row["demo"]["left_out"] = demo_left_out.get(demo.get("id"))
                 row["score"] = round(value, 2)
                 if _differs(value):
                     row["problems"].append("titles_differ")
-            if len(claimed[uuid]) > 1:
+            if len(everyone[uuid]) > 1:
                 row["problems"].append("shared")
-                row["shared_with"] = [{"id": o["id"], "title": o.get("title")}
-                                      for o in claimed[uuid] if o["id"] != v["id"]]
-        elif v.get("source") == "sharepoint":
+                row["shared_with"] = [{"id": o["id"], "title": o.get("title"),
+                                       "left_out": o.get("left_out")}
+                                      for o in everyone[uuid] if o["id"] != v["id"]]
+        elif v.get("source") == "sharepoint" and not v.get("left_out"):
             title = v.get("title") or ""
             top = _closest(title, demos)
             best = next((d for d in top if (d["uuid"] or "").lower() not in claimed
@@ -282,17 +330,29 @@ def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None
 
     out_demos = []
     for uuid, d in by_uuid.items():
-        if d.get("id") not in listed:
+        why = None if d.get("id") in listed else demo_left_out.get(d.get("id"))
+        if d.get("id") not in listed and why is None:
             continue
         row = demo_row(d)
+        row["left_out"] = why
+        # A Hub copy is a link the Hub acts on; a left-out video carrying
+        # the uuid is listed beside it, marked.
         row["linked_by"] = [{"id": v["id"], "title": v.get("title"), "kind": _kind(v)}
                             for v in claimed.get(uuid, [])]
+        row["left_out_links"] = [{"id": v["id"], "title": v.get("title"), "kind": _kind(v),
+                                  "left_out": v["left_out"]}
+                                 for v in everyone.get(uuid, []) if v.get("left_out")]
         out_demos.append(row)
     out_videos.sort(key=lambda r: (r["title"] or "").lower())
     out_demos.sort(key=lambda r: (r["title"] or "").lower())
 
-    sp = [r for r in out_videos if r["kind"] != "Advanced Video Demo"]
-    lists = [r for r in out_videos if r["kind"] == "Advanced Video Demo"]
+    def tally(found: list[dict]) -> dict[str, int]:
+        return {why: sum(1 for r in found if r["left_out"] == why) for why in LEFT_OUT}
+
+    kept = [r for r in out_videos if not r["left_out"]]
+    sp = [r for r in kept if r["kind"] != "Advanced Video Demo"]
+    lists = [r for r in kept if r["kind"] == "Advanced Video Demo"]
+    listed_demos = [r for r in out_demos if not r["left_out"]]
     return {
         "counts": {
             "videos": len(sp), "videos_linked": sum(1 for r in sp if r["consensus_uuid"]),
@@ -300,9 +360,11 @@ def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None
             "videos_gxc_linked": sum(1 for r in sp if r["gxc"] and r["consensus_uuid"]),
             "videos_archived": sum(1 for r in sp if r["archived"]),
             "lists": len(lists), "lists_linked": sum(1 for r in lists if r["consensus_uuid"]),
-            "demos": len(out_demos),
-            "demos_linked": sum(1 for r in out_demos if r["linked_by"]),
-            "problems": sum(1 for r in out_videos if r["problems"]),
+            "demos": len(listed_demos),
+            "demos_linked": sum(1 for r in listed_demos if r["linked_by"]),
+            "problems": sum(1 for r in kept if r["problems"]),
+            "videos_left_out": tally([r for r in out_videos if r["left_out"]]),
+            "demos_left_out": tally([r for r in out_demos if r["left_out"]]),
         },
         "videos": out_videos,
         "demos": out_demos,

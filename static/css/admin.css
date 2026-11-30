@@ -319,6 +319,9 @@
   .cl-of{font-size:15px;font-weight:600;color:var(--muted)}
   .cl-tile--warn .tile__n{color:var(--amber)}
   .cl-scope{line-height:1.35}
+  .cl-left{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;cursor:pointer}
+  .cl-row--out td{background:var(--surface-2)}
+  .cl-row--out .cl-title{font-weight:500}
   .cl-table td{vertical-align:top}
   .cl-title{font-weight:600;max-width:320px;overflow-wrap:anywhere}
   .cl-demo{font-size:13px;max-width:320px;overflow-wrap:anywhere}

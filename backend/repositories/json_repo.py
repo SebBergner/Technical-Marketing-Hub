@@ -1149,6 +1149,42 @@ class JsonAssetRepository(AssetRepository):
             out = apply_edits(out, edits, {s: self._synced_at(s) for s in DIVESTED_SOURCES})
         return out
 
+    def _left_out_videos(self) -> list[dict]:
+        """The SharePoint videos the funnel leaves out -- a divested product,
+        retired, or hidden on the Admin page -- each with its `left_out`
+        reason, for Admin -> Consensus links to show on request (Liwei,
+        2026-11-30). Never catalogue rows. GXC ones only for whoever may
+        see GXC videos."""
+        from backend.services.consensus_link import left_out_reason
+        identity = self._load("identity") or {}
+        hidden = self._load("hidden") or {}
+        archive = self._load("archived") or {}
+        sources = ("sharepoint", "demo_video",
+                   *(sorted(GXC_SOURCES) if self.gxc else ()))
+        out = []
+        for source in sources:
+            path = self._mirror_path(source)
+            if not os.path.exists(path):
+                continue
+            for r in self._mirror_file(path):
+                if (r.get("type") != "video" or r.get("source") != "sharepoint"
+                        or str(r.get("id", "")).startswith("page-")):
+                    continue
+                why = left_out_reason(r, hidden, identity)
+                if not why:
+                    continue
+                row = {**r, "left_out": why,
+                       "archived": bool(r["id"] in archive or r.get("sharepoint_archived"))}
+                if source in GXC_SOURCES:
+                    row["gxc"] = True
+                out.append(row)
+        edits = self._load("metadata_edits")
+        if edits and out:
+            # A link set a moment ago and not synced yet: shown so now.
+            from backend.services.metadata_edit import apply_edits
+            out = apply_edits(out, edits, {s: self._synced_at(s) for s in sources})
+        return out
+
     def divested(self) -> list[dict]:
         """Demos no longer sold that are still in their library (not in
         _Archive), by title: what the Content review tab offers to archive."""

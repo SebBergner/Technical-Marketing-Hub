@@ -66,6 +66,7 @@
     <symbol id="a-flag" viewBox="0 0 16 16"><path d="M3.5 14V2.5M3.5 3h8l-1.6 3 1.6 3h-8"/></symbol>
     <symbol id="a-terms" viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4"/><path d="M9.5 9.5L14 14M4.8 6.5h3.4"/></symbol>
     <symbol id="a-playlist" viewBox="0 0 16 16"><path d="M2 4h8M2 8h5M2 12h5"/><path d="M10 7.5v5l4-2.5z"/></symbol>
+    <symbol id="a-link" viewBox="0 0 16 16"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.3-2.3a2.6 2.6 0 0 0-3.7-3.7l-.9.9"/><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.2 9.1a2.6 2.6 0 0 0 3.7 3.7l.9-.9"/></symbol>
     <symbol id="a-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
     <symbol id="a-usage" viewBox="0 0 16 16"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></symbol>
     <symbol id="a-users" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.3"/><path d="M1.8 13.5c.4-2.4 2.1-3.8 4.2-3.8s3.8 1.4 4.2 3.8M10.6 3.4a2.2 2.2 0 0 1 0 4.2M12.2 9.9c1.1.5 1.8 1.7 2 3.6"/></symbol>
@@ -92,6 +93,7 @@
       <button type="button" class="tab" role="tab" data-tab="reports" aria-selected="false"><svg class="ico"><use href="#a-flag"/></svg><span>Report owners</span></button>
       <button type="button" class="tab" role="tab" data-tab="terms" aria-selected="false"><svg class="ico"><use href="#a-terms"/></svg><span>Search terms</span></button>
       <button type="button" class="tab" role="tab" data-tab="collections" aria-selected="false"><svg class="ico"><use href="#a-playlist"/></svg><span>Advanced Video Demos</span></button>
+      <button type="button" class="tab" role="tab" data-tab="links" aria-selected="false"><svg class="ico"><use href="#a-link"/></svg><span>Consensus links</span></button>
       <div class="side__group">People &amp; usage</div>
       <button type="button" class="tab" role="tab" data-tab="usage" aria-selected="false"><svg class="ico"><use href="#a-usage"/></svg><span>Hub usage</span></button>
       <button type="button" class="tab" role="tab" data-tab="access" aria-selected="false"><svg class="ico"><use href="#a-users"/></svg><span>Users &amp; groups</span></button>
@@ -208,6 +210,33 @@
     <section id="avChangesSection">
       <div class="section-head"><h2>Recent changes</h2></div>
       <div class="card tablewrap" id="avChanges"></div>
+    </section>
+  </div>
+
+  <!-- Consensus links (Liwei, 2026-11-29): static/js/admin/consensus_links.js. -->
+  <div id="tabLinks" role="tabpanel" hidden>
+    <section>
+      <div class="section-head"><h2>Consensus links</h2></div>
+      <p class="muted" style="margin:-6px 0 14px">Which SharePoint video is which Consensus demo,
+        as written in the video folder's <b>ConsensusUUID</b> column. A linked Consensus demo leaves
+        the Hub's lists and the SharePoint video stands for it (a GXC video hides nothing).
+        Linking, changing and unlinking write SharePoint at once and need <b>Maintain content</b>;
+        an Advanced Video Demo's Consensus playlist is set in its own tab.</p>
+      <div class="tiles" id="clTiles"></div>
+      <div class="card" style="margin-top:12px">
+        <div class="st-tools cl-tools">
+          <div class="ranges" id="clView"></div>
+          <select id="clStatus" aria-label="Show"></select>
+          <select id="clLang" aria-label="Language" hidden></select>
+          <input id="clFilter" type="search" placeholder="Filter by title or id" autocomplete="off">
+          <span class="faint" id="clCount"></span>
+        </div>
+        <div class="tablewrap" id="clBody">Loading…</div>
+      </div>
+    </section>
+    <section id="clChangesSection">
+      <div class="section-head"><h2>Recent changes</h2></div>
+      <div class="card tablewrap" id="clChanges"></div>
     </section>
   </div>
 

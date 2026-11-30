@@ -314,6 +314,29 @@
   .av-hit:first-child{border-top:none}
   .av-ed__bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border)}
   .av-ed__bar .st-msg{margin-left:4px}
+  /* Admin -> Consensus links (2026-11-29). */
+  .cl-tools select{padding:5px 8px;font-size:13px}
+  .cl-of{font-size:15px;font-weight:600;color:var(--muted)}
+  .cl-tile--warn .tile__n{color:var(--amber)}
+  .cl-table td{vertical-align:top}
+  .cl-title{font-weight:600;max-width:320px;overflow-wrap:anywhere}
+  .cl-demo{font-size:13px;max-width:320px;overflow-wrap:anywhere}
+  .cl-meta{font-size:12px;font-weight:400;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .cl-uuid{font-size:12.5px;font-family:var(--orion-font-mono,monospace)}
+  .cl-check{font-size:12.5px}
+  .cl-check .pill{display:inline-block;margin:0 4px 4px 0}
+  .cl-acts{white-space:nowrap;text-align:right}
+  .cl-acts button,.cl-hit button,.cl-pickbar button{margin-left:4px;padding:4px 10px;font-size:12px}
+  .cl-acts a{font-size:12.5px}
+  .cl-pick td{background:var(--surface-2)}
+  .cl-pickbox{display:flex;flex-direction:column;gap:6px}
+  .cl-pickbar{display:flex;gap:6px}
+  .cl-pickbar input{flex:1 1 auto;padding:6px 10px;min-width:0}
+  .cl-hits{display:flex;flex-direction:column}
+  .cl-hit{display:flex;align-items:center;gap:10px;padding:6px 2px;border-top:1px solid var(--border)}
+  .cl-hit:first-child{border-top:none}
+  .cl-hit__info{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+  @media (max-width:640px){.cl-acts{white-space:normal}.cl-acts button{margin:0 4px 4px 0}}
 
 /* The sync-failure notice (D4, 2026-11-29; static/js/shared/sync-notice.js). The
    same rules are in hub.css: base.css holds only tokens and tool-page defaults. */

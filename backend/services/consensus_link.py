@@ -29,6 +29,8 @@ reading the column changes nothing until someone links a video.
 from __future__ import annotations
 
 import re
+from collections import Counter
+from functools import lru_cache
 
 UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 #: The SharePoint column the link is written to (all three libraries have
@@ -111,14 +113,46 @@ def score(title: str, other: str) -> float:
     return max(similarity(title, other), 0.9 * contained)
 
 
+@lru_cache(maxsize=16384)
+def _shape(title: str) -> tuple[frozenset, Counter, int]:
+    """A title's words, letters and length after the matcher's normalising."""
+    from backend.services.consensus_match import normalise
+    text = normalise(title)
+    return frozenset(text.split()), Counter(text), len(text)
+
+
+def _could_reach(title: str, other: str, floor: float) -> bool:
+    """False only when `score` cannot reach `floor`: every part of it is at
+    most its value here (word overlap, the letter-count bound on the
+    sequence ratio, containment), so skipping saves the slow comparison and
+    changes no result. Measured 2026-11-29: Admin -> Consensus links for 471
+    videos x 498 demos took 20 s without it."""
+    from backend.services.consensus_match import _SEQUENCE_WEIGHT
+    words, letters, size = _shape(title)
+    words2, letters2, size2 = _shape(other)
+    if not words or not words2:
+        return False
+    shared = len(words & words2)
+    if max(shared / len(words | words2), 0.9 * shared / len(words)) >= floor:
+        return True
+    # The sequence ratio is at most 2*min/(sum) of the lengths, and at most
+    # the share of letters the two have in common: cheapest first.
+    need = floor / _SEQUENCE_WEIGHT * (size + size2) / 2.0
+    if min(size, size2) < need:
+        return False
+    common = sum(min(n, letters2.get(ch, 0)) for ch, n in letters.items())
+    return common >= need
+
+
 def suggestions(title: str, demos: list[dict], linked: dict[str, str],
                 limit: int = SUGGESTIONS) -> list[dict]:
     """The Consensus demos whose titles are closest to this one, best
     first: suggestions for a person to check, never a link by themselves."""
     from backend.services.consensus_match import MATCH_THRESHOLD
+    floor = MATCH_THRESHOLD * 0.8
     scored = [(score(title, d.get("title") or ""), d) for d in demos
-              if d.get("consensus_uuid")]
-    scored = [s for s in scored if s[0] >= MATCH_THRESHOLD * 0.8]
+              if d.get("consensus_uuid") and _could_reach(title, d.get("title") or "", floor)]
+    scored = [s for s in scored if s[0] >= floor]
     scored.sort(key=lambda s: -s[0])
     return [demo_row(d, linked.get(d["consensus_uuid"].lower()), score)
             for score, d in scored[:limit]]
@@ -144,3 +178,119 @@ def search(text: str, demos: list[dict], linked: dict[str, str], limit: int = 20
             if len(out) >= limit:
                 break
     return out
+
+
+# ── Admin -> Consensus links: every link at once (Liwei, 2026-11-29) ────────
+#: Below this a linked demo's title is not even one the picker would suggest
+#: (`suggestions`), so the page asks a person to look again.
+def _differs(value: float) -> bool:
+    from backend.services.consensus_match import MATCH_THRESHOLD
+    return value < MATCH_THRESHOLD * 0.8
+
+
+def _kind(record: dict) -> str:
+    if record.get("source") == "hub":
+        return "Advanced Video Demo"
+    return "GXC video" if record.get("gxc") else "SharePoint video"
+
+
+#: A title's closest Consensus demos, linked or not, kept while the Consensus
+#: list is the same object (json_repo caches a mirror file until it changes):
+#: the page's first load compares every video with every demo, ~2 s for
+#: 471 x 498 measured 2026-11-29; later loads only look the answers up.
+_CLOSEST: dict = {"demos": None, "top": {}}
+
+
+def _closest(title: str, demos: list[dict]) -> list[dict]:
+    if _CLOSEST["demos"] is not demos:
+        _CLOSEST.update(demos=demos, top={})
+    top = _CLOSEST["top"].get(title)
+    if top is None:
+        top = _CLOSEST["top"][title] = suggestions(title, demos, {})
+    return top
+
+
+def overview(rows: list[dict], demos: list[dict]) -> dict:
+    """Every SharePoint video and Advanced Video Demo with its link, every
+    Consensus demo with the Hub copies that link it, and the counts.
+
+    `rows` is the catalogue as the person sees it (linked Consensus demos
+    already taken out); `demos` every Consensus demo the last sync found.
+    Each link is checked three ways -- nothing here changes one:
+
+    * ``unknown``: no Consensus demo the Hub has carries that uuid
+      (unpublished, private, mistyped, or a video's uuid, not a demo's);
+    * ``titles_differ``: the titles are further apart than any the picker
+      suggests;
+    * ``shared``: more than one video or list carries the same uuid (the Hub
+      refuses that, but SharePoint's column can be typed into directly).
+
+    An unlinked video gets the closest Consensus demo nobody links yet as a
+    suggestion, for a person to check -- never a link by itself.
+    """
+    videos = [r for r in rows if r.get("type") == "video"
+              and r.get("source") in ("sharepoint", "hub")
+              and not str(r.get("id", "")).startswith("page-")]
+    by_uuid = {(d.get("consensus_uuid") or "").lower(): d for d in demos
+               if d.get("consensus_uuid")}
+    claimed: dict[str, list[dict]] = {}
+    for v in videos:
+        uuid = (v.get("consensus_uuid") or "").lower()
+        if uuid:
+            claimed.setdefault(uuid, []).append(v)
+    free = [d for u, d in by_uuid.items() if u not in claimed]
+
+    out_videos = []
+    for v in videos:
+        uuid = (v.get("consensus_uuid") or "").lower() or None
+        row = {"id": v["id"], "title": v.get("title"), "kind": _kind(v),
+               "gxc": bool(v.get("gxc")), "archived": bool(v.get("archived")),
+               "duration_seconds": v.get("duration_seconds"),
+               "consensus_uuid": uuid, "demo": None, "score": None,
+               "problems": [], "suggestion": None}
+        if uuid:
+            demo = by_uuid.get(uuid)
+            if demo is None:
+                row["problems"].append("unknown")
+            else:
+                value = score(v.get("title") or "", demo.get("title") or "")
+                row["demo"] = demo_row(demo, score=value)
+                row["score"] = round(value, 2)
+                if _differs(value):
+                    row["problems"].append("titles_differ")
+            if len(claimed[uuid]) > 1:
+                row["problems"].append("shared")
+                row["shared_with"] = [{"id": o["id"], "title": o.get("title")}
+                                      for o in claimed[uuid] if o["id"] != v["id"]]
+        elif v.get("source") == "sharepoint":
+            title = v.get("title") or ""
+            top = _closest(title, demos)
+            best = next((d for d in top if (d["uuid"] or "").lower() not in claimed), None)
+            if best is None and len(top) == SUGGESTIONS:
+                found = suggestions(title, free, {}, limit=1)
+                best = found[0] if found else None
+            row["suggestion"] = best
+        out_videos.append(row)
+
+    out_demos = []
+    for uuid, d in by_uuid.items():
+        row = demo_row(d)
+        row["linked_by"] = [{"id": v["id"], "title": v.get("title"), "kind": _kind(v)}
+                            for v in claimed.get(uuid, [])]
+        out_demos.append(row)
+    out_videos.sort(key=lambda r: (r["title"] or "").lower())
+    out_demos.sort(key=lambda r: (r["title"] or "").lower())
+
+    sp = [r for r in out_videos if r["kind"] != "Advanced Video Demo"]
+    lists = [r for r in out_videos if r["kind"] == "Advanced Video Demo"]
+    return {
+        "counts": {
+            "videos": len(sp), "videos_linked": sum(1 for r in sp if r["consensus_uuid"]),
+            "lists": len(lists), "lists_linked": sum(1 for r in lists if r["consensus_uuid"]),
+            "demos": len(out_demos),
+            "demos_linked": sum(1 for r in out_demos if r["linked_by"]),
+            "problems": sum(1 for r in out_videos if r["problems"]),
+        },
+        "videos": out_videos,
+        "demos": out_demos,
+    }

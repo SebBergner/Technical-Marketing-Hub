@@ -18,6 +18,7 @@ import { loadHubSettings, loadPromoted } from "./home.js";
 import { loadOwners } from "./owners.js";
 import { loadTerms } from "./terms.js";
 import { loadCollections } from "./collections.js";
+import { loadLinks } from "./consensus_links.js";
 import { loadGxcTab } from "./access.js";
 import { loadAccess, loadDisclaimer, loadLicences, loadTokens } from "./users.js";
 import { loadActivity, renderActRanges } from "./signins.js";
@@ -31,7 +32,7 @@ watchForExpiredSession();
  * address (#usage, #access), so a refresh or a shared link opens the
  * same one. */
 var PANELS = { overview: "tabOverview", home: "tabHome",
-               reports: "tabReports", terms: "tabTerms", collections: "tabCollections",
+               reports: "tabReports", terms: "tabTerms", collections: "tabCollections", links: "tabLinks",
                internal: "tabInternal", usage: "tabUsage",
                access: "tabAccess", activity: "tabActivity" };
 
@@ -70,6 +71,7 @@ function showTab(name) {
   if (name === "reports") loadOwners();
   if (name === "terms") loadTerms();
   if (name === "collections") loadCollections();
+  if (name === "links") loadLinks();
   if (name === "activity") { renderActRanges(); loadActivity(); }
   if (name === "usage") loadUsage();
 }

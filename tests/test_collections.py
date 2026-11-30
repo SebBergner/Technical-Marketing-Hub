@@ -281,7 +281,7 @@ def test_changes_are_in_the_admin_log(client):
                          ("PUT", "/api/assets/video-ai/consensus-link")):
         assert admin_log.WATCHED.search(path), path
     assert admin_log.category_of("/api/collections/collection-x") == "Advanced Video Demos"
-    assert admin_log.category_of("/api/assets/video-ai/consensus-link") == "Metadata"
+    assert admin_log.category_of("/api/assets/video-ai/consensus-link") == "Consensus links"
 
 
 def test_lists_have_their_own_permission(client, fake):
@@ -355,3 +355,68 @@ def test_the_demo_video_sync_reads_the_consensus_column():
                                       "ConsensusUUID": STREAMS_UUID.upper()}}}]
     assets, _ = build_assets(items)
     assert assets[0].consensus_uuid == STREAMS_UUID
+
+
+# ─────────────────────────────────── Admin -> Consensus links (2026-11-29)
+BOSS = easyauth_headers("boss@ptc.com")
+
+
+def test_the_admin_tab_shows_every_link_and_the_progress(client, fake):
+    access.create_group("Admins", "", ["view_hub", "view_admin"], ["boss@ptc.com"], "test")
+    for who in (ANN, CURATOR, METADATA):
+        assert client.get("/api/admin/consensus-links", headers=who).status_code == 403
+    client.put("/api/assets/video-streams/consensus-link", headers=EDITOR,
+               json={"uuid": STREAMS_UUID})
+    unknown = "11111111-2222-3333-4444-555555555555"
+    r = client.put("/api/assets/video-ai/consensus-link", headers=EDITOR,
+                   json={"uuid": unknown, "force": True})
+    assert r.status_code == 200, r.text
+    make(client, consensus_uuid=PLAYLIST_UUID)
+
+    d = client.get("/api/admin/consensus-links", headers=BOSS).json()
+    assert d["counts"] == {"videos": 3, "videos_linked": 2, "lists": 1, "lists_linked": 1,
+                           "demos": 3, "demos_linked": 2, "problems": 1}
+    v = {r["id"]: r for r in d["videos"]}
+    assert v["video-streams"]["demo"]["id"] == "spotlight-streams"
+    assert v["video-streams"]["problems"] == [], "every word of its title is in the demo's"
+    assert v["video-ai"]["problems"] == ["unknown"] and v["video-ai"]["demo"] is None
+    assert v["video-ipe"]["consensus_uuid"] is None
+    lists = [r for r in d["videos"] if r["kind"] == "Advanced Video Demo"]
+    assert lists[0]["demo"]["id"] == "spotlight"
+    demos = {r["id"]: r for r in d["demos"]}
+    assert [x["id"] for x in demos["spotlight-streams"]["linked_by"]] == ["video-streams"]
+    assert demos["reqif"]["linked_by"] == []
+
+
+def test_links_that_look_wrong_are_flagged_and_suggestions_skip_linked_demos():
+    def uuid(ch):
+        return ch * 8 + "-0000-0000-0000-" + "0" * 12
+    demos = [{"id": "c-streams", "title": "Codebeamer Streams", "consensus_uuid": uuid("a")},
+             {"id": "c-reqif", "title": "Codebeamer REQIF Import", "consensus_uuid": uuid("b")},
+             {"id": "c-reqif2", "title": "Codebeamer REQIF Import and Export",
+              "consensus_uuid": uuid("c")}]
+    a, b = demos[0]["consensus_uuid"], demos[1]["consensus_uuid"]
+    rows = [video("v1", "Creo Generative Design", "f1", [], 60, consensus_uuid=a),
+            video("v2", "Codebeamer Streams", "f2", [], 60, consensus_uuid=a),
+            video("v3", "Codebeamer REQIF Import", "f3", [], 60, consensus_uuid=b),
+            video("v4", "Codebeamer REQIF Import", "f4", [], 60)]
+    d = cl.overview(rows, demos)
+    v = {r["id"]: r for r in d["videos"]}
+    assert set(v["v1"]["problems"]) == {"titles_differ", "shared"}
+    assert v["v1"]["shared_with"] == [{"id": "v2", "title": "Codebeamer Streams"}]
+    assert v["v2"]["problems"] == ["shared"]
+    assert v["v3"]["problems"] == []
+    assert v["v4"]["suggestion"]["id"] == "c-reqif2", "the closer c-reqif is linked already"
+    assert d["counts"]["demos_linked"] == 2 and d["counts"]["problems"] == 2
+
+
+def test_the_quick_filter_never_drops_a_suggestion(monkeypatch):
+    titles = ["Codebeamer Streams", "Creo 11 Part 1", "Creo 13 Part 1", "Windchill+ AI",
+              "Tech Walkthrough No Audio - Engineering", "Tech Walkthrough Audio - Engineering",
+              "PTC NEXT - Spring 2026 - Codebeamer Demonstration Spotlight Streams",
+              "Onshape CAD Basics", "Onshap CAD Basic", "ServiceMax Field Service", "Vuforia Studio"]
+    demos = [{"id": str(i), "title": t, "consensus_uuid": f"{i:08d}-0000-0000-0000-000000000000"}
+             for i, t in enumerate(titles)]
+    filtered = [cl.suggestions(t, demos, {}) for t in titles]
+    monkeypatch.setattr(cl, "_could_reach", lambda *a: True)
+    assert filtered == [cl.suggestions(t, demos, {}) for t in titles]

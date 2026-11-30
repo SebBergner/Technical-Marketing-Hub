@@ -130,9 +130,9 @@ CATEGORIES: list[tuple[str, re.Pattern]] = [
     ("Home page", re.compile(r"^/api/admin/(promoted|hub-settings)$")),
     ("Sync", re.compile(r"^/api/(graph/sync|consensus/(sync|oauth)|admin/auto-sync)")),
     ("Advanced Video Demos", re.compile(r"^/api/collections(/|$)")),
+    ("Consensus links", re.compile(r"^/api/assets/[^/]+/consensus-link$")),
     ("Metadata", re.compile(r"^/api/(graph/writeback|curation/)"
-                            r"|^/api/assets/[^/]+/(metadata|consensus-metadata|consensus-link"
-                            r"|preview-video|thumbnail)$"
+                            r"|^/api/assets/[^/]+/(metadata|consensus-metadata|preview-video|thumbnail)$"
                             r"|^/api/content-health/products$"
                             r"|^/api/assets/[^/]+/(related|not-related)/[^/]+$")),
     ("Migration", re.compile(r"^/api/migration/")),

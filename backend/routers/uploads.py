@@ -24,6 +24,7 @@ Metadata is required before anything is created (services/upload_targets.py).
 from __future__ import annotations
 
 import logging
+import re
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -169,6 +170,25 @@ class UploadIn(BaseModel):
     #: An API upload: the PTC person it is for, when one token serves several
     #: people (Seb, 2026-10-20). Optional; without it, every answer warns.
     submitted_by: str | None = None
+    #: Who to ask about the demo (DemoOwner), a PTC address: the sheet's
+    #: "Demo owner" column on a multi-video upload (Liwei, 2026-11-29).
+    demo_owner: str | None = None
+    #: One of a multi-video upload. Its videos are not necessarily the
+    #: uploader's, so without a demo_owner it gets none, and its segment's
+    #: owners (Admin -> Report owners) answer for it.
+    batch: bool = False
+
+
+def _demo_owner(body: UploadIn) -> str | None:
+    """The DemoOwner to write: the address given; "" for none (a batch row
+    without one); None for the default, the uploader (one-demo uploads)."""
+    value = (body.demo_owner or "").strip().lower()
+    if not value:
+        return "" if body.batch else None
+    from backend.access import _is_internal_address
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value) or not _is_internal_address(value):
+        raise HTTPException(status_code=422, detail="Demo owner: a PTC email address.")
+    return value
 
 
 def _prepare(client, body: UploadIn, user: CurrentUser):
@@ -178,6 +198,7 @@ def _prepare(client, body: UploadIn, user: CurrentUser):
     from backend.integrations.graph import upload_writer as uw
     from backend.integrations.graph.migration_writer import safe_folder_name
     from backend.services import taxonomy
+    _demo_owner(body)                            # refused here, so /check says so
     divested = [p for p in (body.values.get("products") or [])
                 if isinstance(p, str) and taxonomy.is_excluded([p])]
     if divested:
@@ -272,7 +293,8 @@ def start(body: UploadIn, repo: AssetRepository = Depends(get_repo),
                             web_url=folder.get("webUrl"), actor=actor, preview=preview,
                             submitted_by=submitted_by,
                             person=submitted_by or (user.token_owner if user.token_name
-                                                    else user.email))
+                                                    else user.email),
+                            owner=_demo_owner(body))
     log.info("upload %s started by %s: %s/%s", record["id"], actor, spec.library, name)
     return _view(record, user, repo)
 
@@ -353,8 +375,12 @@ def _write_and_submit(repo, record: dict, actor: str, values: dict,
         # Who to ask about it (A4): the person it counts as made by -- the
         # uploader on the page; through the API submitted_by, else the
         # token's responsible person. Editable later on the Details card.
-        if record.get("person") and target.has_demo_owner:
-            fields[ut.OWNER_COLUMN] = record["person"]
+        # A multi-video upload names its owner per row, or none: then the
+        # segment's owners answer for it (Liwei, 2026-11-29).
+        owner = record.get("owner")
+        owner = record.get("person") if owner is None else owner
+        if owner and target.has_demo_owner:
+            fields[ut.OWNER_COLUMN] = owner
         uw.write_metadata(client, target, record["folder_id"], fields, note)
         if preview_item:
             uw.mark_preview(client, target, preview_item)

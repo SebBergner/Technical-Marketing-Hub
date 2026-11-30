@@ -20,6 +20,11 @@
  *      finish), two at a time; a failed row can be tried again, the others
  *      are not held up.
  *
+ * Demo owner (Liwei, 2026-11-29): a batch's videos are not necessarily the
+ * uploader's. A row names its owner (the sheet's "Demo owner" column, or
+ * under "Details"), or has none: its segment's owners (Admin -> Report
+ * owners) answer for it, and the detail page shows no Demo owner.
+ *
  * Videos only for now; a kit per dropped folder is the obvious next target.
  * Part of the Hub page's script; upload.js draws it. */
 
@@ -114,7 +119,7 @@ function addVideos(files) {
     if (row && row.state === "done") return;
     if (!row) {
       row = { id: nextId++, name: file.name, own: { title: titleFromFile(file.name) },
-              internal: null, problems: null, state: "", record: null, error: "", open: false };
+              internal: null, owner: "", problems: null, state: "", record: null, error: "", open: false };
       if (products && !sharedValue(products).length) {
         var guess = productFromFile(file.name, products.choices);
         if (guess.length) row.own.products = guess;
@@ -158,11 +163,13 @@ function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""
 
 var FILE_NAMES = { file: 1, filename: 1, video: 1, videofile: 1 };
 var INTERNAL_NAMES = { ptconly: 1, internal: 1 };
+var OWNER_NAMES = { demoowner: 1, demoowneremail: 1, owner: 1 };
 
 function columnKey(header) {
   var n = norm(header);
   if (FILE_NAMES[n]) return "@file";
   if (INTERNAL_NAMES[n]) return "@internal";
+  if (OWNER_NAMES[n]) return "@owner";
   var f = up.target.fields.filter(function (x) {
     return norm(x.key) === n || norm(x.label) === n;
   })[0];
@@ -222,7 +229,7 @@ function applySheet(text) {
       })[0];
       if (!row) {
         row = { id: nextId++, name: name.split(/[\\/]/).pop(), file: null, size: 0, own: {},
-                internal: null, problems: null, state: "", record: null, error: "", open: false };
+                internal: null, owner: "", problems: null, state: "", record: null, error: "", open: false };
         b.rows.push(row);
         waiting++;
       }
@@ -232,6 +239,7 @@ function applySheet(text) {
       var raw = cells[i];
       if (!k || k === "@file" || raw == null || !String(raw).trim()) return;
       if (k === "@internal") { var y = yesNo(raw.trim()); if (y === true || y === false) row.internal = y; return; }
+      if (k === "@owner") { row.owner = String(raw).trim(); return; }
       row.own[k] = cellValue(field(k), String(raw));
     });
     filled++;
@@ -252,7 +260,7 @@ function csvCell(v) {
    there are none. Opens in Excel (UTF-8 with BOM). */
 function downloadSheet() {
   var fields = up.target.fields;
-  var head = ["File"].concat(fields.map(function (f) { return f.label; }), ["PTC Only"]);
+  var head = ["File"].concat(fields.map(function (f) { return f.label; }), ["PTC Only", "Demo owner"]);
   var lines = [head.map(csvCell).join(",")];
   bulk().rows.forEach(function (row) {
     var v = effective(row);
@@ -260,7 +268,7 @@ function downloadSheet() {
       var x = v[f.key];
       if (Array.isArray(x)) return x.join("; ");
       return x === true ? "Yes" : x === false ? "No" : x;
-    }), [rowInternal(row) ? "Yes" : "No"]).map(csvCell).join(","));
+    }), [rowInternal(row) ? "Yes" : "No", row.owner || ""]).map(csvCell).join(","));
   });
   var blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
   var a = el("a");
@@ -321,7 +329,9 @@ function sheetTools() {
   steps.appendChild(one);
 
   steps.appendChild(el("li", null, "Fill it in, in Excel. A value that is the same for every "
-    + "video: type it once and drag it down. Several products: separate them with ;"));
+    + "video: type it once and drag it down. Several products: separate them with ;"
+    + " Demo owner: the PTC email address of who to ask about the video; left empty, "
+    + "the video has no owner and its segment's owners answer for it."));
 
   var three = el("li");
   var csvIn = el("input");
@@ -449,12 +459,24 @@ function details(row, prod) {
   internal.appendChild(tick);
   internal.appendChild(document.createTextNode(" PTC Only"));
   box.appendChild(internal);
+  var owner = el("label", "hub-bulk__owner");
+  owner.appendChild(el("span", "hub-up__label", "Demo owner"));
+  var mail = el("input", "hub-bulk__in");
+  mail.type = "email";
+  mail.placeholder = "name@ptc.com";
+  mail.value = row.owner || "";
+  mail.addEventListener("input", function () { row.owner = mail.value.trim(); stale(); });
+  owner.appendChild(mail);
+  owner.appendChild(el("span", "hub-up__muted",
+                       "Empty: no owner; the video's segment owners answer for it."));
+  box.appendChild(owner);
   return box;
 }
 
 function itemOf(row) {
   return { target: up.target.key, kind: up.kind, values: effective(row),
            internal: rowInternal(row), preview: null,
+           batch: true, demo_owner: row.owner || null,
            files: [{ path: row.name, size: row.size || 0 }] };
 }
 

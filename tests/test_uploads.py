@@ -474,3 +474,48 @@ def test_checking_a_batch_needs_upload_permission(client, sp):
     assert client.post("/api/uploads/check", headers=ANN,
                        json={"items": [item("x")]}).status_code == 403
     assert client.post("/api/uploads/check", headers=MAKER, json={"items": []}).status_code == 422
+
+
+# ───────────────────── a multi-video upload's Demo owner (Liwei, 2026-11-29)
+@pytest.fixture
+def owner_column(monkeypatch, sp):
+    """The library has DemoOwner, as Demo Video does."""
+    from dataclasses import replace
+    real = uw.resolve
+    monkeypatch.setattr(uw, "resolve", lambda c, spec, fresh=False:
+                        replace(real(c, spec, fresh), has_demo_owner=True))
+
+
+def created_owner(client, sp, body):
+    """Create one video end to end; the DemoOwner written, or None."""
+    from backend.services import upload_targets as ut
+    r = client.post("/api/uploads", json=body, headers=MAKER)
+    assert r.status_code == 201, r.text
+    upload_all(client, sp, r.json())
+    assert client.post(f"/api/uploads/{r.json()['id']}/finish", headers=MAKER).status_code == 200
+    return sp.written[-1][1].get(ut.OWNER_COLUMN)
+
+
+def test_a_batch_row_with_a_demo_owner_gets_that_owner(client, sp, owner_column):
+    body = {**item("Clip one"), "batch": True, "demo_owner": " Seb.Bergner@PTC.com "}
+    assert created_owner(client, sp, body) == "seb.bergner@ptc.com"
+
+
+def test_a_batch_row_without_one_has_no_owner_not_the_uploader(client, sp, owner_column):
+    """Its segment's owners answer for it (Admin -> Report owners)."""
+    assert created_owner(client, sp, {**item("Clip two"), "batch": True}) is None
+
+
+def test_a_single_upload_is_still_the_uploaders(client, sp, owner_column):
+    assert created_owner(client, sp, item("Clip three")) == "maker@ptc.com"
+
+
+def test_a_demo_owner_outside_ptc_is_refused_by_the_check(client, sp):
+    r = client.post("/api/uploads/check", headers=MAKER, json={"items": [
+        {**item("Clip four"), "batch": True, "demo_owner": "someone@partner.it"},
+        {**item("Clip five"), "batch": True, "demo_owner": "not an address"},
+        {**item("Clip six"), "batch": True, "demo_owner": "jane.doe@ptc.com"}]})
+    rows = r.json()["items"]
+    assert [x["ok"] for x in rows] == [False, False, True]
+    assert "Demo owner: a PTC email address." in rows[0]["problems"][0]
+    assert sp.created == []

@@ -1321,6 +1321,7 @@ a.hub-up__title:hover{text-decoration:underline}
 .hub-bulk__acts{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
 .hub-bulk__prod{max-width:180px;text-align:right}
 .hub-bulk__why{margin:4px 0 0 38px}
+.hub-bulk__owner{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-width:420px}
 .hub-bulk__details{margin:10px 0 4px 38px;padding:12px 14px;border:1px solid var(--orion-border-md);border-radius:10px;background:var(--orion-surface)}
 .hub-bulk__crow{padding:8px 0;border-bottom:1px solid var(--orion-border)}
 .hub-bulk__chead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:4px}

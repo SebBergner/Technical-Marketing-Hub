@@ -374,7 +374,9 @@ def test_the_admin_tab_shows_every_link_and_the_progress(client, fake):
     make(client, consensus_uuid=PLAYLIST_UUID)
 
     d = client.get("/api/admin/consensus-links", headers=BOSS).json()
-    assert d["counts"] == {"videos": 3, "videos_linked": 2, "lists": 1, "lists_linked": 1,
+    assert d["counts"] == {"videos": 3, "videos_linked": 2, "videos_gxc": 0,
+                           "videos_gxc_linked": 0, "videos_archived": 0,
+                           "lists": 1, "lists_linked": 1,
                            "demos": 3, "demos_linked": 2, "problems": 1}
     v = {r["id"]: r for r in d["videos"]}
     assert v["video-streams"]["demo"]["id"] == "spotlight-streams"
@@ -420,3 +422,26 @@ def test_the_quick_filter_never_drops_a_suggestion(monkeypatch):
     filtered = [cl.suggestions(t, demos, {}) for t in titles]
     monkeypatch.setattr(cl, "_could_reach", lambda *a: True)
     assert filtered == [cl.suggestions(t, demos, {}) for t in titles]
+
+
+def test_the_consensus_side_counts_only_what_the_hub_lists(client, tmp_path):
+    """Divested, retired and hidden Consensus demos never move to SharePoint:
+    out of the progress and the suggestions (Liwei, 2026-11-30)."""
+    access.create_group("Admins", "", ["view_hub", "view_admin"], ["boss@ptc.com"], "test")
+    path = tmp_path / "mirror" / "consensus.json"
+    demos = json.loads(path.read_text(encoding="utf-8"))
+    demos += [{"id": "twx", "type": "video", "source": "consensus", "products": ["ThingWorx"],
+               "title": "Windchill Integrated Product Engineering",
+               "consensus_uuid": "22222222-0000-0000-0000-000000000000"},
+              {"id": "gone", "type": "video", "source": "consensus", "title": "Codebeamer AI",
+               "consensus_uuid": "33333333-0000-0000-0000-000000000000"}]
+    path.write_text(json.dumps(demos), encoding="utf-8")
+    (tmp_path / "owned").mkdir(exist_ok=True)
+    (tmp_path / "owned" / "hidden.json").write_text(json.dumps({"gone": {"by": "x"}}),
+                                                     encoding="utf-8")
+    d = client.get("/api/admin/consensus-links", headers=BOSS).json()
+    assert d["counts"]["demos"] == 3
+    assert {r["id"] for r in d["demos"]} == {"spotlight", "spotlight-streams", "reqif"}
+    v = {r["id"]: r for r in d["videos"]}
+    assert v["video-ipe"]["suggestion"] is None, "the divested twin is never suggested"
+    assert (v["video-ai"]["suggestion"] or {}).get("id") != "gone"

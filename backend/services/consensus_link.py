@@ -210,12 +210,17 @@ def _closest(title: str, demos: list[dict]) -> list[dict]:
     return top
 
 
-def overview(rows: list[dict], demos: list[dict]) -> dict:
+def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None) -> dict:
     """Every SharePoint video and Advanced Video Demo with its link, every
     Consensus demo with the Hub copies that link it, and the counts.
 
     `rows` is the catalogue as the person sees it (linked Consensus demos
-    already taken out); `demos` every Consensus demo the last sync found.
+    already taken out); `demos` every Consensus demo the last sync found
+    (public, published, not archived in Consensus); `listed` the ids of
+    those the Hub would list -- not a divested product, retired or hidden
+    (Liwei, 2026-11-30: the progress counts only what can move). A link to
+    one outside it still shows its demo; it is only left out of the Consensus
+    side and the suggestions.
     Each link is checked three ways -- nothing here changes one:
 
     * ``unknown``: no Consensus demo the Hub has carries that uuid
@@ -238,7 +243,9 @@ def overview(rows: list[dict], demos: list[dict]) -> dict:
         uuid = (v.get("consensus_uuid") or "").lower()
         if uuid:
             claimed.setdefault(uuid, []).append(v)
-    free = [d for u, d in by_uuid.items() if u not in claimed]
+    if listed is None:
+        listed = {d.get("id") for d in demos}
+    free = [d for u, d in by_uuid.items() if u not in claimed and d.get("id") in listed]
 
     out_videos = []
     for v in videos:
@@ -265,7 +272,8 @@ def overview(rows: list[dict], demos: list[dict]) -> dict:
         elif v.get("source") == "sharepoint":
             title = v.get("title") or ""
             top = _closest(title, demos)
-            best = next((d for d in top if (d["uuid"] or "").lower() not in claimed), None)
+            best = next((d for d in top if (d["uuid"] or "").lower() not in claimed
+                         and d["id"] in listed), None)
             if best is None and len(top) == SUGGESTIONS:
                 found = suggestions(title, free, {}, limit=1)
                 best = found[0] if found else None
@@ -274,6 +282,8 @@ def overview(rows: list[dict], demos: list[dict]) -> dict:
 
     out_demos = []
     for uuid, d in by_uuid.items():
+        if d.get("id") not in listed:
+            continue
         row = demo_row(d)
         row["linked_by"] = [{"id": v["id"], "title": v.get("title"), "kind": _kind(v)}
                             for v in claimed.get(uuid, [])]
@@ -286,6 +296,9 @@ def overview(rows: list[dict], demos: list[dict]) -> dict:
     return {
         "counts": {
             "videos": len(sp), "videos_linked": sum(1 for r in sp if r["consensus_uuid"]),
+            "videos_gxc": sum(1 for r in sp if r["gxc"]),
+            "videos_gxc_linked": sum(1 for r in sp if r["gxc"] and r["consensus_uuid"]),
+            "videos_archived": sum(1 for r in sp if r["archived"]),
             "lists": len(lists), "lists_linked": sum(1 for r in lists if r["consensus_uuid"]),
             "demos": len(out_demos),
             "demos_linked": sum(1 for r in out_demos if r["linked_by"]),

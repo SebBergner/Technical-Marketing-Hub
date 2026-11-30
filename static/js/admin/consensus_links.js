@@ -105,26 +105,37 @@ function bind() {
   $("clLang").addEventListener("change", render);
 }
 
-function tile(n, of, label, note) {
+/* `note` is the figure's detail; `scope` says what is counted, so nobody
+ * has to guess (Liwei, 2026-11-30). */
+function tile(n, of, label, note, scope) {
   var t = el("div", "tile");
   var big = el("div", "tile__n", String(n));
   if (of !== null) big.appendChild(el("span", "cl-of", " / " + of));
   t.appendChild(big);
   t.appendChild(el("div", "tile__l", label));
   if (note) t.appendChild(el("div", "tile__note", note));
+  if (scope) t.appendChild(el("div", "tile__note cl-scope", scope));
   return t;
 }
 
 function renderTiles() {
   var c = data.counts, host = $("clTiles");
   host.innerHTML = "";
-  var share = function (n, of) { return of ? Math.round(100 * n / of) + "%" : ""; };
+  var share = function (n, of) { return of ? Math.round(100 * n / of) + "%" : "0%"; };
   host.appendChild(tile(c.videos_linked, c.videos, "SharePoint videos linked",
-                        share(c.videos_linked, c.videos)));
+    share(c.videos_linked, c.videos) + " · of them GXC: " + c.videos_gxc_linked + " / "
+      + c.videos_gxc + " (a GXC link hides nothing)",
+    "Demo Video and GXC Video libraries" + (c.videos_archived
+      ? ", " + c.videos_archived + " archived included" : ", archived included")
+      + "; hidden and divested left out."));
   host.appendChild(tile(c.demos_linked, c.demos, "Consensus demos with a Hub copy",
-                        share(c.demos_linked, c.demos)));
-  host.appendChild(tile(c.lists_linked, c.lists, LIST_LABEL + "s for a playlist", ""));
-  var check = tile(c.problems, null, "Links to check", c.problems ? "Click to list them" : "None");
+    share(c.demos_linked, c.demos),
+    "Public, published Consensus demos the Hub lists, every language; divested "
+      + "products, retired and hidden left out."));
+  host.appendChild(tile(c.lists_linked, c.lists, LIST_LABEL + "s for a playlist", "",
+    "Lists whose Consensus playlist is set; the playlist then leaves the Hub's lists."));
+  var check = tile(c.problems, null, "Links to check", c.problems ? "Click to list them" : "None",
+    "Unknown uuid, titles far apart, or one uuid on two videos.");
   if (c.problems) {
     check.classList.add("cl-tile--warn");
     check.style.cursor = "pointer";

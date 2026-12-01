@@ -69,6 +69,16 @@ class Target:
     has_thumbnail_flag: bool = False
     #: ...and ConsensusUUID, the link to a Consensus demo (2026-11-29).
     has_consensus_uuid: bool = False
+    #: A term-product library's choice column of the products the terms
+    #: lack (the Demo Catalog's HubProducts, 2026-12-01): there, and its
+    #: options.
+    has_product_extras: bool = False
+    product_extras: tuple = ()
+
+    def is_extra(self, product: str) -> bool:
+        """A product stored in the choice column, not as a term."""
+        return (self.spec.product_terms and product in self.product_extras
+                and (self.terms is None or self.terms.get(product) is None))
 
 
 def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) -> Target:
@@ -100,7 +110,12 @@ def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) ->
     missing = [f.column for f in spec.fields if f.column and f.column not in columns]
     if spec.publish_date_column and spec.publish_date_column not in columns:
         missing.append(spec.publish_date_column)
-    if spec.product_choice_column and spec.product_choice_column not in columns:
+    # Required where it is the products' only column (Demo Video); beside
+    # the terms (Demo Catalog) it is optional.
+    has_extras = bool(spec.product_terms and spec.product_choice_column
+                      and spec.product_choice_column in columns)
+    if (spec.product_choice_column and not spec.product_terms
+            and spec.product_choice_column not in columns):
         missing.append(spec.product_choice_column)
     if spec.product_terms and note is None:
         missing.append("Product's note field (Product_0)")
@@ -136,6 +151,7 @@ def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) ->
     if absent:
         raise TargetUnavailable(f"{spec.library!r} Demo Type has no {', '.join(absent)}")
     terms = None
+    extras: tuple = ()
     if spec.product_terms:
         # The term store is closed to this app (Sites.Selected: 404, measured
         # 2026-10-15), so the products on offer are the terms the library's
@@ -144,7 +160,12 @@ def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) ->
         terms = w.TermIndex.load(client, site_id, settings.migration_product_term_set)
         if not len(terms):
             terms = saved_terms() or harvest_terms(client, drive.drive_id)
-        choices["products"] = terms.labels()
+        # ...and the products no term names, from the library's own choice
+        # column (2026-12-01): PTC Jetstream, PTC Orbit...
+        if has_extras:
+            extras = tuple(o for o in options(spec.product_choice_column)
+                           if terms.get(o) is None)
+        choices["products"] = sorted({*terms.labels(), *extras}, key=str.lower)
     else:
         # The library's own list, or -- a test library with an empty column --
         # the Hub's product list from Demo Video.
@@ -164,7 +185,8 @@ def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) ->
                     has_demo_owner=ut.OWNER_COLUMN in columns,
                     has_demo_owner_name=ut.OWNER_NAME_COLUMN in columns,
                     has_thumbnail_flag=ut.THUMBNAIL_COLUMN in columns,
-                    has_consensus_uuid="ConsensusUUID" in columns)
+                    has_consensus_uuid="ConsensusUUID" in columns,
+                    has_product_extras=has_extras, product_extras=extras)
     with _lock:
         _cache[spec.key] = (now, target)
     return target
@@ -323,22 +345,31 @@ def metadata_fields(target: Target, kind: ut.KindSpec, values: dict) -> tuple[di
         fields[spec.publish_date_column] = values["original_publish_date"] + "T00:00:00Z"
     products = values.get("products") or []
     # Written when given, empty included: an edit may clear them (2026-11-05).
-    if (spec.product_choice_column and "products" in values
+    if spec.product_terms:
+        # Beside the terms, the column holds only what no term names.
+        if "products" in values and target.has_product_extras:
+            fields[f"{spec.product_choice_column}@odata.type"] = "Collection(Edm.String)"
+            fields[spec.product_choice_column] = [p for p in products if target.is_extra(p)]
+    elif (spec.product_choice_column and "products" in values
             and spec.product_choice_column not in target.skipped):
         fields[f"{spec.product_choice_column}@odata.type"] = "Collection(Edm.String)"
         fields[spec.product_choice_column] = products
     note = {}
-    if spec.product_terms and target.product_note_field and products and target.terms:
-        found = [target.terms.get(p) for p in products]
-        note = {target.product_note_field: w.note_value([t for t in found if t])}
+    if spec.product_terms and target.product_note_field and target.terms:
+        found = [t for t in (target.terms.get(p) for p in products) if t]
+        # Never an empty note: clearing a managed-metadata column through
+        # Graph is untested (2026-11-05), so it is never written empty.
+        if found:
+            note = {target.product_note_field: w.note_value(found)}
     return fields, note
 
 
 def unknown_products(target: Target, products: list[str]) -> list[str]:
-    """Products the managed-metadata column could not store."""
+    """Products neither the managed-metadata column nor the choice column
+    beside it could store."""
     if not target.spec.product_terms or target.terms is None:
         return []
-    return [p for p in products if target.terms.get(p) is None]
+    return [p for p in products if target.terms.get(p) is None and not target.is_extra(p)]
 
 
 def mark_preview(client: GraphClient, target: Target, item_id: str) -> None:

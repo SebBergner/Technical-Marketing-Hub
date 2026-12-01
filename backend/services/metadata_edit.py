@@ -111,13 +111,15 @@ def values_of(spec: ut.TargetSpec, fields: dict) -> dict:
     out: dict = {}
     for f in edit_fields(spec):
         if f.key == "products":
+            products = []
+            if spec.product_terms:
+                products += [v.get("Label") for v in fields.get("Product") or []
+                             if isinstance(v, dict) and v.get("Label")]
             if spec.product_choice_column:
-                raw = fields.get(spec.product_choice_column) or []
-                out["products"] = [p for p in raw if isinstance(p, str)]
-            else:
-                raw = fields.get("Product") or []
-                out["products"] = [v.get("Label") for v in raw
-                                   if isinstance(v, dict) and v.get("Label")]
+                # Beside the terms, the products no term names (2026-12-01).
+                products += [p for p in fields.get(spec.product_choice_column) or []
+                             if isinstance(p, str)]
+            out["products"] = list(dict.fromkeys(products))
             continue
         if f.key == "original_publish_date":
             when = fields.get(spec.publish_date_column or "") or ""
@@ -197,12 +199,16 @@ def changes(spec: ut.TargetSpec, target: uw.Target, sent: dict, current: dict) -
     if "original_publish_date" in out and not out["original_publish_date"]:
         # Graph cannot clear a date column (null is ignored).
         raise ut.UploadInvalid("Original publish date cannot be removed, only changed.")
-    if "products" in out and not out["products"] and spec.product_terms:
+    if "products" in out and spec.product_terms:
         # A managed-metadata column: clearing it through Graph is untested
         # (2026-11-05), so it is done in SharePoint. Choice columns
-        # (Demo Video, GXC Video) clear here.
-        raise ut.UploadInvalid("Products of a demo kit cannot be emptied here; "
-                               "clear them in SharePoint.")
+        # (Demo Video, GXC Video, the Demo Catalog's HubProducts) clear here.
+        def termed(products):
+            return [p for p in products or [] if not target.is_extra(p)]
+        if termed(current.get("products")) and not termed(out["products"]):
+            raise ut.UploadInvalid(
+                "A demo kit's SharePoint Product terms cannot all be removed here "
+                f"({', '.join(termed(current.get('products')))}); clear them in SharePoint.")
     unknown = uw.unknown_products(target, out.get("products") or [])
     if unknown:
         raise ut.UploadInvalid("Not in SharePoint's Product list: " + ", ".join(unknown)

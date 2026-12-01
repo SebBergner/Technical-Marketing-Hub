@@ -80,6 +80,9 @@ class TargetSpec:
     #: field), offered from the terms the library already uses.
     product_terms: bool = True
     #: Products also as a plain choice column (Demo Video's HubProducts).
+    #: With product_terms too (the Demo Catalog, 2026-12-01) it holds only
+    #: the products the term list lacks: the form offers both, a term goes
+    #: to Product and anything else to this column.
     product_choice_column: str | None = None
     #: The column the stated publish date goes to; None: kept by the Hub
     #: (owned/publish_dates.json) because the library has none.
@@ -133,6 +136,12 @@ DEMO_CATALOG = TargetSpec(
     ]),
     # Added by Liwei 2026-10-15 (indexed); the sync reads it first.
     publish_date_column="OriginalPublishDate",
+    # PTC Jetstream, Orbit, Ignition... are not in PTC's term set, and the
+    # app cannot add terms, so Scott could not tag his Jetstream LDK and VDK
+    # (2026-12-01). "Hub Products" was added to the Demo Catalog that day
+    # with the 11 Hub products no term's family covers. Optional: a library
+    # without it offers the terms alone.
+    product_choice_column="HubProducts",
 )
 
 DEMO_VIDEO = TargetSpec(

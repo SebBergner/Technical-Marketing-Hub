@@ -53,6 +53,8 @@ COLUMNS = {
     "segment": ("Segment",),
     "language": ("Language", "Language0"),
     "product": ("Product", "Product0"),
+    # The Demo Catalog's products that no term names (upload_targets, 2026-12-01).
+    "hub_products": ("HubProducts",),
     "product_version": ("ProductVersion", "Product_x0020_Version"),
     # DocumentSetDescription first: it is the field the library actually uses
     # (426/455 populated) while `Description` is read-only and thinner (369),
@@ -282,7 +284,10 @@ def build_assets(items: list[dict]) -> tuple[list[Asset], SyncResult]:
             asset = m.blank_asset(m.slugify(name, taken), name, m.TYPE_MAP[demo_type])
             asset.update(
                 description=m.clean_text(_field(fields, "description")),
-                products=m.parse_lookup(_field(fields, "product")),
+                # The terms, then the products no term names (HubProducts,
+                # 2026-12-01: PTC Jetstream, PTC Orbit...).
+                products=list(dict.fromkeys(m.parse_lookup(_field(fields, "product"))
+                                            + m.parse_lookup(_field(fields, "hub_products")))),
                 language=m.parse_language(_field(fields, "language")),
                 segment=segment,
                 rails=all_segments[1:],

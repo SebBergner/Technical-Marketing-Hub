@@ -469,7 +469,9 @@ function closeCollection() {
 function renderPartOf(host, asset) {
   host.innerHTML = "";
   var list = (asset && asset.in_collections) || [];
-  host.style.display = list.length ? "" : "none";
+  var inConsensus = consensusParts(asset);
+  host.style.display = list.length || inConsensus ? "" : "none";
+  if (inConsensus) host.appendChild(inConsensus);
   if (!list.length) return;
   host.appendChild(el("span", "hub-col__partof-label", "Part of"));
   var SHOWN = 2;
@@ -488,6 +490,51 @@ function renderPartOf(host, asset) {
     });
     host.appendChild(more);
   }
+}
+
+/* Consensus playlists and SharePoint (2026-12-01,
+ * docs/consensus-playlist-links-plan-2026-12-01.md). On a SharePoint video
+ * linked to a playlist's chapter: "Video 2 of 5 in <playlist>", to the
+ * playlist's Hub page while it is listed, else to Consensus. On a playlist
+ * partly on SharePoint: "3 of 5 videos on SharePoint" and each chapter,
+ * opening its SharePoint video or saying it is not there yet. */
+function consensusParts(asset) {
+  if (!asset) return null;
+  var box = el("div", "hub-col__consensus");
+  var chapters = (asset.consensus_demos || []).filter(function (d) { return d.position; });
+  chapters.forEach(function (d) {
+    var label = "Video " + d.position + " of " + d.of + " in " + d.title;
+    var a = el("a", "hub-col__chip", label);
+    if (!d.hidden) {
+      a.href = "#/asset/" + encodeURIComponent(d.id);
+      a.title = "Open the playlist on the Hub";
+    } else if (d.url) {
+      a.href = d.url; a.target = "_blank"; a.rel = "noopener";
+      a.title = "Every video of this Consensus playlist is on SharePoint; it opens in Consensus";
+    }
+    box.appendChild(a);
+  });
+  var shown = asset.sharepoint_progress;
+  if (shown) {
+    box.appendChild(el("div", "hub-col__partof-label",
+      shown.linked + " of " + shown.total + " videos on SharePoint"));
+    var ol = el("ol", "hub-col__chapters");
+    shown.chapters.forEach(function (c) {
+      var li = el("li");
+      li.appendChild(document.createTextNode((c.name || "Untitled") + " "));
+      if (c.asset_id) {
+        var a = el("a", null, "on SharePoint");
+        a.href = "#/asset/" + encodeURIComponent(c.asset_id);
+        a.title = c.asset_title || "";
+        li.appendChild(a);
+      } else {
+        li.appendChild(el("span", "faint", "not on SharePoint yet"));
+      }
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+  }
+  return box.childNodes.length ? box : null;
 }
 
 /* Manage tab: which Advanced Video Demos this video is in, and Add to... */
@@ -563,8 +610,8 @@ function consensusRow(asset, r, setState, manageButton, refresh) {
   var demo = asset.consensus_demo;
   setState(r.state, asset.consensus_uuid ? "Linked" : "Not linked", asset.consensus_uuid
     ? (demo ? demo.title : asset.consensus_uuid) + (demo ? "" : " (not a Consensus demo the Hub lists)")
-    : "Say which Consensus demo this video is: that demo then leaves the Hub's lists "
-      + "and this page links to it.");
+    : "Say which Consensus demo this video is -- for a playlist, which of its videos. "
+      + "A demo leaves the Hub's lists once all its videos are linked; this page links to it.");
   var save = function (uuid, force) {
     return api("PUT", url, { uuid: uuid, force: !!force }).then(function (d) {
       report(uuid ? "Linked. SharePoint has it now; the Hub's lists follow within a minute."
@@ -594,7 +641,7 @@ function picker(asset, url, save) {
   var box = el("div", "hub-manage__form hub-col__picker");
   var search = el("input");
   search.type = "search";
-  search.placeholder = "Search Consensus demos, or paste a demo id or link";
+  search.placeholder = "Search Consensus demos and playlist videos, or paste an id or link";
   box.appendChild(search);
   var note = el("p", "hub-manage__lead");
   box.appendChild(note);
@@ -636,8 +683,11 @@ function picker(asset, url, save) {
         if (c.url) { t.href = c.url; t.target = "_blank"; t.rel = "noopener"; }
         t.title = "Open it in Consensus to check";
         info.appendChild(t);
+        var sameLength = c.duration_seconds != null && asset.duration_seconds != null
+          && Math.abs(c.duration_seconds - asset.duration_seconds) <= 1;
         info.appendChild(el("div", "hub-col__dfacts", [c.internal_title,
-          durationLabel(c.duration_seconds), c.language !== "en" ? c.language : null,
+          durationLabel(c.duration_seconds) + (sameLength ? " (same length)" : ""),
+          c.language !== "en" ? c.language : null,
           c.linked_to ? (c.linked_to === asset.id ? "linked to this video"
                                                   : "already linked to " + c.linked_to) : null]
           .filter(Boolean).join(" · ")));

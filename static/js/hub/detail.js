@@ -335,7 +335,10 @@ async function openAssetDetail(id, fileItemId, linkToken) {
     // it, and the person a Consensus licence -- on Elio's list, for now
     // (Elio, Seb, 2026-10-28; backend/consensus_licenses.py). Placed after
     // Open, before Share Internally and Share feedback.
-    if (asset.consensus_uuid) {
+    // The demo's own uuid: a SharePoint video's link may name a video inside
+    // a playlist (2026-12-01); its newest Consensus demo is consensus_demo.
+    var boardUuid = (asset.consensus_demo && asset.consensus_demo.uuid) || asset.consensus_uuid;
+    if (boardUuid) {
       var shownFor = asset.id;
       hubPermissions.then(function (granted) {
         if (granted.indexOf("consensus_licensed") < 0) return;
@@ -344,7 +347,7 @@ async function openAssetDetail(id, fileItemId, linkToken) {
         var board = linkButton(
           "btn-ghost vp-platform vp-demoboard", "Create DemoBoard",
           "https://app.goconsensus.com/link/custom/create?demo="
-            + encodeURIComponent(asset.consensus_uuid),
+            + encodeURIComponent(boardUuid),
           "i-send",
           "Opens Consensus's own DemoBoard page for this demo. You will be "
           + "signed in as yourself, so the board is yours.");

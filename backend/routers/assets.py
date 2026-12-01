@@ -1064,9 +1064,12 @@ def _consensus_demos(repo: AssetRepository) -> list[dict]:
     return repo._mirror_file(file) if os.path.exists(file) else []
 
 
-def _linked(repo: AssetRepository) -> dict[str, str]:
-    """Consensus uuid -> the id of the video linked to it."""
-    return {r["consensus_uuid"].lower(): r["id"] for r in repo._load_mirror()
+def _linked(repo: AssetRepository, ix=None) -> dict[str, str]:
+    """The recording a link names -> the id of the video linked to it: a
+    single demo's uuid and its video's uuid are one recording (2026-12-01)."""
+    from backend.services import consensus_link as cl
+    ix = ix or cl.Index(_consensus_demos(repo))
+    return {ix.recording(r["consensus_uuid"]): r["id"] for r in repo._load_mirror()
             if r.get("consensus_uuid") and r.get("source") != "consensus"}
 
 
@@ -1088,16 +1091,26 @@ def consensus_link_form(asset_id: str, q: str | None = Query(default=None, max_l
     from backend.services import consensus_link as cl
     asset = _link_target(repo, asset_id)
     demos = _consensus_demos(repo)
-    linked = _linked(repo)
+    ix = cl.Index(demos)
+    linked = _linked(repo, ix)
+    every = cl.candidates(demos, ix)
     current = (asset.consensus_uuid or "").lower() or None
-    demo = next((cl.demo_row(d, linked.get(current)) for d in demos
-                 if (d.get("consensus_uuid") or "").lower() == current), None) if current else None
+    demo = None
+    if current:
+        here = ix.recording(current)
+        demo = next((cl.demo_row(d, linked.get(d["recording"])) for d in every
+                     if d["recording"] == here), None)
+        if demo is None and current in ix.by_uuid:      # a playlist's own uuid
+            demo = cl.demo_row(ix.by_uuid[current], linked.get(current))
     # Offered: what the Hub lists (Liwei, 2026-11-30) -- a divested,
-    # retired or hidden demo only by its pasted uuid.
+    # retired or hidden demo only by its pasted uuid. A playlist is offered
+    # chapter by chapter (2026-12-01).
     left_out = cl.left_out_demos(demos, repo._load("hidden") or {}, repo._load("identity") or {})
-    offered = [d for d in demos if d.get("id") not in left_out] if left_out else demos
-    found = ((cl.search(q, demos, linked) if cl.UUID.search(q) else cl.search(q, offered, linked))
-             if (q or "").strip() else cl.suggestions(asset.title, offered, linked))
+    offered = [d for d in every if d.get("id") not in left_out] if left_out else every
+    found = ((cl.search(q, every, linked) if cl.UUID.search(q) else cl.search(q, offered, linked))
+             if (q or "").strip()
+             else cl.suggestions(asset.title, offered, linked, seconds=asset.duration_seconds,
+                                 language=asset.language))
     return {"current": current, "demo": demo, "query": q or None,
             "suggested": not (q or "").strip(), "demos": found}
 
@@ -1122,12 +1135,18 @@ def save_consensus_link(asset_id: str, body: ConsensusLinkIn,
     except cl.LinkInvalid as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     if uuid:
-        other = _linked(repo).get(uuid)
+        demos = _consensus_demos(repo)
+        ix = cl.Index(demos)
+        named = ix.by_uuid.get(uuid)
+        if named is not None and cl.is_playlist(named):
+            raise HTTPException(status_code=422, detail="That is a Consensus playlist, not one "
+                                "video: link this video to its chapter (search the playlist's "
+                                "name and choose the chapter).")
+        other = _linked(repo, ix).get(ix.recording(uuid))
         if other and other != asset_id:
-            raise HTTPException(status_code=409, detail=f"That Consensus demo is already "
+            raise HTTPException(status_code=409, detail=f"That Consensus video is already "
                                 f"linked to another video ({other}). Unlink it there first.")
-        known = any((d.get("consensus_uuid") or "").lower() == uuid
-                    for d in _consensus_demos(repo))
+        known = named is not None or uuid in ix.by_video
         if not known and not body.force:
             raise HTTPException(status_code=422, detail="Not a Consensus demo the Hub knows: "
                                 "it may be unpublished, private, or not a demo's id. "

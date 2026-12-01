@@ -32,7 +32,8 @@ var STATUSES = {
            ["suggested", "Not linked, with a suggestion"], ["check", "To check"],
            ["left", "Left out of the Hub"]],
   demos: [["all", "All Consensus demos"], ["linked", "With a Hub copy"],
-          ["unlinked", "Without a Hub copy"], ["check", "Linked twice"],
+          ["unlinked", "Without a Hub copy"], ["partly", "Playlists partly on SharePoint"],
+          ["check", "Linked twice"],
           ["left", "Left out of the Hub"]]
 };
 
@@ -44,9 +45,21 @@ var LEFT_OUT = {
 };
 
 var PROBLEMS = {
-  unknown: ["pill--bad", "Not a Consensus demo the Hub has",
-            "No Consensus demo the last sync found has this uuid: unpublished, private, "
-            + "mistyped, or a video's uuid rather than a demo's. Nothing is hidden for it."],
+  unknown: ["pill--bad", "Not in Consensus as the Hub knows it",
+            "No Consensus demo or playlist video the last sync found has this uuid: "
+            + "unpublished, private, mistyped, or a playlist video since removed or replaced. "
+            + "Nothing is hidden for it."],
+  playlist: ["pill--bad", "A whole playlist",
+             "This is a Consensus playlist's own uuid, which names none of its videos, so "
+             + "nothing is hidden. Link the video to its chapter instead."],
+  newer_in_consensus: ["pill--warn", "Newer cut in Consensus?",
+                       "A Consensus demo has this video's name but another length, and was "
+                       + "made after the SharePoint file: probably an updated version. It stays "
+                       + "listed. Replace the SharePoint file; once the lengths match, it "
+                       + "leaves the Hub's lists with this video."],
+  same_name_differs: ["pill--off", "Same name, another video?",
+                      "A Consensus demo made before the SharePoint file has this video's name "
+                      + "but another length: probably a different video. Nothing is done."],
   titles_differ: ["pill--warn", "Titles differ",
                   "The two titles are further apart than any the link picker would suggest. "
                   + "Check it is the same recording."],
@@ -162,10 +175,15 @@ function renderTiles() {
     share(c.demos_linked, c.demos),
     "Public, published Consensus demos the Hub lists, every language. "
       + leftLine(c.demos_left_out || {})));
+  host.appendChild(tile(c.recordings_linked, c.recordings, "Consensus videos on SharePoint",
+    share(c.recordings_linked, c.recordings) + " · demos all on SharePoint: " + c.demos_complete,
+    "Each video of a playlist counts once. A demo leaves the Hub's lists when all its videos "
+      + "are linked (2026-12-01)."));
   host.appendChild(tile(c.lists_linked, c.lists, LIST_LABEL + "s for a playlist", "",
     "Lists whose Consensus playlist is set; the playlist then leaves the Hub's lists."));
   var check = tile(c.problems, null, "Links to check", c.problems ? "Click to list them" : "None",
-    "Unknown uuid, titles far apart, or one uuid on two videos.");
+    "Unknown uuid, a whole playlist, titles far apart, one video on two, or a Consensus "
+      + "demo with the same name but another length.");
   if (c.problems) {
     check.classList.add("cl-tile--warn");
     check.style.cursor = "pointer";
@@ -233,7 +251,10 @@ function render() {
     }
     if (status === "linked" && !r.linked_by.length) return false;
     if (status === "unlinked" && r.linked_by.length) return false;
-    if (status === "check" && r.linked_by.length < 2) return false;
+    if (status === "check" && !twice(r)) return false;
+    if (status === "partly" && !(r.chapters.length && r.linked_by.length && !r.complete)) {
+      return false;
+    }
     var lang = $("clLang").value;
     if (lang && (r.language || "en") !== lang) return false;
     return matches(words, [r.title, r.internal_title, r.uuid].concat(
@@ -279,12 +300,29 @@ function videoRow(r) {
 
   var demo = el("td", "cl-demo");
   if (r.demo) {
-    demo.appendChild(r.demo.url ? link(r.demo.url, r.demo.title || r.consensus_uuid, true)
-                                : el("span", null, r.demo.title || r.consensus_uuid));
+    var named = (r.demo.title || r.consensus_uuid) + (r.demo.chapter
+      ? " › " + r.demo.chapter.position + " of " + r.demo.chapter.of + ". " + r.demo.chapter.name
+      : "");
+    demo.appendChild(r.demo.url ? link(r.demo.url, named, true) : el("span", null, named));
     var sub = el("div", "cl-meta faint", r.consensus_uuid);
     if (r.demo.duration_seconds) sub.textContent += " · " + length(r.demo.duration_seconds);
     demo.appendChild(sub);
     if (r.demo.left_out) demo.appendChild(leftPill(r.demo.left_out, "Consensus demo"));
+    (r.versions || []).forEach(function (x) {
+      var line = el("div", "cl-meta");
+      line.appendChild(document.createTextNode("Also stands for "));
+      line.appendChild(x.url ? link(x.url, x.title, true) : el("span", null, x.title));
+      line.appendChild(el("span", "faint", " (uploaded again, same length)"));
+      demo.appendChild(line);
+    });
+    (r.differs || []).forEach(function (x) {
+      var line = el("div", "cl-meta");
+      line.appendChild(document.createTextNode("Same name: "));
+      line.appendChild(x.url ? link(x.url, x.title, true) : el("span", null, x.title));
+      line.appendChild(el("span", "faint", " · " + length(x.duration_seconds)
+        + (x.created_at ? " · made " + x.created_at.slice(0, 10) : "")));
+      demo.appendChild(line);
+    });
   } else if (r.consensus_uuid) {
     demo.appendChild(el("span", "cl-uuid", r.consensus_uuid));
   } else if (r.suggestion) {
@@ -360,6 +398,18 @@ function videoRow(r) {
   return tr;
 }
 
+/* Two Hub videos on the same Consensus video: a playlist has one per
+ * chapter, so only a chapter -- or a one-video demo -- taken twice counts. */
+function twice(d) {
+  var seen = {};
+  return d.linked_by.some(function (v) {
+    var key = v.position || 0;
+    if (seen[key]) return true;
+    seen[key] = 1;
+    return false;
+  });
+}
+
 function demoRow(d) {
   var tr = el("tr", d.left_out ? "cl-row--out" : null);
   var who = el("td", "cl-title");
@@ -378,9 +428,27 @@ function demoRow(d) {
   var copy = el("td", "cl-demo");
   var others = d.left_out_links || [];
   if (!d.linked_by.length && !others.length) copy.appendChild(el("span", "faint", "—"));
+  if (d.chapters && d.chapters.length) {
+    var done = d.chapters.filter(function (c) { return c.linked_by; }).length;
+    copy.appendChild(el("div", "cl-meta", done + " of " + d.chapters.length + " videos on SharePoint"
+      + (d.complete ? " · not listed on the Hub" : "")));
+    var ol = el("ol", "cl-chapters");
+    d.chapters.forEach(function (c) {
+      var li = el("li");
+      li.appendChild(document.createTextNode((c.name || "Untitled") + " "));
+      if (c.linked_by) li.appendChild(hubLink(c.linked_by.id, c.linked_by.title));
+      else li.appendChild(el("span", "faint", c.has_video ? "not linked" : "no video"));
+      ol.appendChild(li);
+    });
+    copy.appendChild(ol);
+  }
   d.linked_by.forEach(function (v) {
+    if (d.chapters && d.chapters.length && v.position) return;   // in the list above
     var line = el("div");
     line.appendChild(hubLink(v.id, v.title));
+    if (v.how === "version") {
+      line.appendChild(el("span", "faint", " (the same video, uploaded again)"));
+    }
     if (v.kind !== "SharePoint video") {
       line.appendChild(document.createTextNode(" "));
       line.appendChild(pill("pill--off", v.kind));
@@ -394,7 +462,7 @@ function demoRow(d) {
     line.appendChild(leftPill(v.left_out, "video"));
     copy.appendChild(line);
   });
-  if (d.linked_by.length > 1) copy.appendChild(pill("pill--bad", "Linked twice", PROBLEMS.shared[2]));
+  if (twice(d)) copy.appendChild(pill("pill--bad", "Linked twice", PROBLEMS.shared[2]));
   tr.appendChild(copy);
   return tr;
 }

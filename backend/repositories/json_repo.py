@@ -94,6 +94,8 @@ _MIRROR_FIELDS = (
     "duration_seconds",
     "thumbnail_url", "thumbnail_chosen", "web_url", "source_item_id", "brightcove_id",
     "consensus_uuid",
+    # A Consensus demo's kind, date and videos (consensus_sync.videos_of).
+    "consensus_kind", "consensus_created_at", "consensus_videos",
     "internal_title",
     "resources", "resource_counts", "resource_count", "video_count", "main_video",
     "external_views",
@@ -1854,10 +1856,11 @@ class JsonAssetRepository(AssetRepository):
             current = nxt
         if current != asset_id:
             return current
-        # A Consensus demo linked to a SharePoint video (2026-11-29): its old
-        # Hub link opens the video that now stands for it.
+        # A Consensus demo all on SharePoint (2026-11-29; playlists
+        # 2026-12-01): its old Hub link opens the video that stands for it --
+        # for a playlist, the one linked to its first chapter.
         return next((r["id"] for r in self._load_mirror()
-                     if (r.get("consensus_demo") or {}).get("id") == asset_id), None)
+                     if asset_id in (r.get("stands_for") or ())), None)
 
     # ------------------------------------------------- owned-data write paths
     def set_curation(self, asset_id: str, **fields: Any) -> None:
@@ -2279,6 +2282,11 @@ class JsonAssetRepository(AssetRepository):
             brightcove_id=record.get("brightcove_id"),
             consensus_uuid=record.get("consensus_uuid"),
             consensus_demo=record.get("consensus_demo"),
+            consensus_demos=record.get("consensus_demos") or [],
+            sharepoint_progress=record.get("sharepoint_progress"),
+            consensus_kind=record.get("consensus_kind"),
+            consensus_created_at=record.get("consensus_created_at"),
+            consensus_videos=record.get("consensus_videos"),
             collection=record.get("collection"),
             in_collections=record.get("in_collections") or [],
             internal_title=record.get("internal_title"),

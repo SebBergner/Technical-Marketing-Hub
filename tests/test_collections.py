@@ -378,6 +378,7 @@ def test_the_admin_tab_shows_every_link_and_the_progress(client, fake):
                            "videos_gxc_linked": 0, "videos_archived": 0,
                            "lists": 1, "lists_linked": 1,
                            "demos": 3, "demos_linked": 2, "problems": 1,
+                           "demos_complete": 2, "recordings": 3, "recordings_linked": 2,
                            "videos_left_out": {"divested": 0, "retired": 0, "hidden": 0},
                            "demos_left_out": {"divested": 0, "retired": 0, "hidden": 0}}
     v = {r["id"]: r for r in d["videos"]}

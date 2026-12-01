@@ -260,8 +260,75 @@ def media_from_v1(client: ConsensusClient | None) -> dict[str, dict]:
         return {}
 
 
+def _seconds(value) -> float | None:
+    try:
+        return round(float(value), 1)
+    except (TypeError, ValueError):
+        return None
+
+
+def videos_of(item: dict) -> dict:
+    """One `demosDetails` item as the Hub keeps it: {kind, created_at,
+    videos: [{uuid, name, seconds, position}]} (2026-12-01,
+    docs/consensus-playlist-links-plan-2026-12-01.md).
+
+    A playlist ("standard") lists its chapters in order; a chapter without
+    a video keeps its place with no uuid, so the demo can never count as all
+    on SharePoint. A single demo is its one video. Advanced and flow demos
+    hold no video list of their own: `videos` is None. A playlist's own
+    `mainVideo` is usually its first chapter again and is not counted."""
+    kind = item.get("type")
+    if kind == "standard":
+        videos = [{"uuid": (f.get("longVideoUuid") or "").lower() or None,
+                   "name": (f.get("name") or "").strip() or None,
+                   "seconds": _seconds(f.get("longVideoDuration")),
+                   "position": n}
+                  for n, f in enumerate(item.get("features") or [], 1)]
+    elif kind == "single":
+        main = item.get("mainVideo") or {}
+        videos = [{"uuid": (main.get("videoUuid") or "").lower() or None,
+                   "name": (item.get("title") or "").strip() or None,
+                   "seconds": _seconds(main.get("duration")), "position": 1}]
+    else:
+        videos = None
+    return {"kind": kind, "created_at": item.get("createdAt"), "videos": videos}
+
+
+def details_from_v1(client: ConsensusClient | None) -> dict[str, dict] | None:
+    """demo uuid -> `videos_of`, from V1's reports call; None when it cannot
+    be asked, so the sync keeps what it had (`previous_details`)."""
+    ask = getattr(client, "demos_details", None)
+    if client is None or ask is None or not client.is_configured():
+        return None
+    try:
+        return {(i.get("uuid") or "").lower(): videos_of(i) for i in ask() if i.get("uuid")}
+    except Exception as exc:                       # noqa: BLE001
+        log.warning("consensus: V1 demo details unavailable (%s); keeping the "
+                    "videos the last sync found", exc)
+        return None
+
+
+def previous_details(repo) -> dict[str, dict]:
+    """What the last sync stored, for a sync that could not ask: a demo whose
+    videos were known stays known, so a hidden playlist does not come back
+    because the reports call failed once."""
+    path = getattr(repo, "_mirror_path", None)
+    read = getattr(repo, "_mirror_file", None)
+    if path is None or read is None:
+        return {}
+    import os
+    file = path(SOURCE_SYSTEM)
+    if not os.path.exists(file):
+        return {}
+    return {(r.get("consensus_uuid") or "").lower(): {
+                "kind": r.get("consensus_kind"), "created_at": r.get("consensus_created_at"),
+                "videos": r.get("consensus_videos")}
+            for r in read(file) if r.get("consensus_uuid") and r.get("consensus_kind")}
+
+
 def build_assets_v2(demos: list[dict],
                     media: dict[str, dict] | None = None,
+                    details: dict[str, dict] | None = None,
                     ) -> tuple[list[Asset], ConsensusSyncResult]:
     """Turn V2 demo records into catalogue assets.
 
@@ -280,6 +347,7 @@ def build_assets_v2(demos: list[dict],
             continue
 
         extra = (media or {}).get(demo.get("uuid")) or {}
+        inside = (details or {}).get((demo.get("uuid") or "").lower()) or {}
         tags = [t for t in (demo.get("tags") or []) if t and t.strip()]
         by_tag = taxonomy.classify_tags(tags)
         # internalTitle is the fallback, not the source: tags are maintained
@@ -315,6 +383,9 @@ def build_assets_v2(demos: list[dict],
             date_stated=bool(_v2_date(demo.get("creationDate"))),
             customer_facing=True,
             external_views=int(demo.get("usage") or 0) or None,
+            consensus_kind=inside.get("kind"),
+            consensus_videos=inside.get("videos"),
+            consensus_created_at=inside.get("created_at"),
         ))
         result.with_segment += bool(segment)
         result.with_product += bool(products)
@@ -351,7 +422,15 @@ def sync_demos_v2(client: ConsensusV2Client, repo,
                   v1_client: ConsensusClient | None = None) -> ConsensusSyncResult:
     """Index Consensus through V2, with V1 supplying only the images."""
     demos = client.all_demos()
-    assets, result = build_assets_v2(demos, media_from_v1(v1_client))
+    details = details_from_v1(v1_client)
+    if details is None:
+        details = previous_details(repo)
+        result_note = "videos per demo: kept from the last sync (V1 reports not reachable)"
+    else:
+        result_note = None
+    assets, result = build_assets_v2(demos, media_from_v1(v1_client), details)
+    if result_note:
+        result.errors.append(result_note)
     digest = fingerprint(assets)
     previous = (getattr(repo, "sync_state", lambda _: {})(SOURCE_SYSTEM) or {})
     result.unchanged = bool(previous.get("fingerprint"))         and previous["fingerprint"] == digest

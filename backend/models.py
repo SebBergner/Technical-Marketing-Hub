@@ -524,6 +524,21 @@ class AssetBase(BaseModel):
     #: (services/consensus_link.py, 2026-11-29): that demo's id, title and
     #: Consensus page. The demo itself is then out of the catalogue.
     consensus_demo: dict | None = None
+    #: Every Consensus demo this video stands for (2026-12-01): the chapter
+    #: or demo it links, and the same video uploaded again on its own. Each
+    #: {"id", "uuid", "title", "url", "position", "of", "how", "hidden",
+    #: "created_at"}; newest first. `consensus_demo` is the first of them.
+    consensus_demos: list[dict] = Field(default_factory=list)
+    #: A Consensus demo partly on SharePoint (2026-12-01): {"linked", "total",
+    #: "chapters": [{"position", "name", "seconds", "asset_id", "asset_title"}]}.
+    sharepoint_progress: dict | None = None
+    #: A Consensus demo's own facts from V1's reports call (2026-12-01):
+    #: "single", "standard" (a playlist), "advanced" or "flow"; when it was
+    #: created; and its videos in order, [{"uuid", "name", "seconds",
+    #: "position"}] -- None for advanced and flow, which list none.
+    consensus_kind: str | None = None
+    consensus_created_at: str | None = None
+    consensus_videos: list[dict] | None = None
     #: An Advanced Video Demo (services/collections.py, 2026-11-29):
     #: {"count": videos shown, "label"}; None for every other demo.
     collection: dict | None = None

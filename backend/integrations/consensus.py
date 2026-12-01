@@ -70,6 +70,8 @@ READ_PATHS = frozenset({
 
 #: The API caps page size at 500.
 MAX_PAGE_SIZE = 500
+#: ...but `demosDetails` refuses more than 50 (measured 2026-12-01).
+DETAILS_PAGE_SIZE = 50
 
 
 # ------------------------------------------------------------------- models
@@ -577,6 +579,26 @@ class HttpConsensusClient:
                               "include_thumbs": True, "responseType": "full"})
         items = self._items(payload)
         return self._to_demo(items[0]) if items else None
+
+    def demos_details(self) -> list[dict]:
+        """Every published demo with the videos in it, from the reports call
+        (2026-12-01). `demo/search` has no such list: its `tours` is empty and
+        `previewThumbs` always holds four pictures. Measured 2026-12-01: 686
+        demos in 14 pages; a page of 100 is refused (400), 50 is the most."""
+        collected: list[dict] = []
+        page = 1
+        while True:
+            payload = self._post(PATHS["demos_details"],
+                                 {"paging": {"limit": DETAILS_PAGE_SIZE, "page": page}})
+            items = self._items(payload)
+            if not items:
+                break
+            collected += [i for i in items if isinstance(i, dict)]
+            next_page = self._paging(payload).get("nextPage") or 0
+            if not next_page or next_page == page:
+                break
+            page = next_page
+        return collected
 
     def search(self, text: str, limit: int = 10) -> list[ConsensusDemo]:
         payload = self._post(PATHS["demo_search"], {

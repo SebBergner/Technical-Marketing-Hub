@@ -495,9 +495,8 @@ function renderPartOf(host, asset) {
 /* Consensus playlists and SharePoint (2026-12-01,
  * docs/consensus-playlist-links-plan-2026-12-01.md). On a SharePoint video
  * linked to a playlist's chapter: "Video 2 of 5 in <playlist>", to the
- * playlist's Hub page while it is listed, else to Consensus. On a playlist
- * partly on SharePoint: "3 of 5 videos on SharePoint" and each chapter,
- * opening its SharePoint video or saying it is not there yet. */
+ * playlist's Hub page while it is listed, else to Consensus. A playlist's
+ * own progress is not here: see sharepointPane. */
 function consensusParts(asset) {
   if (!asset) return null;
   var box = el("div", "hub-col__consensus");
@@ -514,27 +513,40 @@ function consensusParts(asset) {
     }
     box.appendChild(a);
   });
-  var shown = asset.sharepoint_progress;
-  if (shown) {
-    box.appendChild(el("div", "hub-col__partof-label",
-      shown.linked + " of " + shown.total + " videos on SharePoint"));
-    var ol = el("ol", "hub-col__chapters");
-    shown.chapters.forEach(function (c) {
-      var li = el("li");
-      li.appendChild(document.createTextNode((c.name || "Untitled") + " "));
-      if (c.asset_id) {
-        var a = el("a", null, "on SharePoint");
-        a.href = "#/asset/" + encodeURIComponent(c.asset_id);
-        a.title = c.asset_title || "";
-        li.appendChild(a);
-      } else {
-        li.appendChild(el("span", "faint", "not on SharePoint yet"));
-      }
-      ol.appendChild(li);
-    });
-    box.appendChild(ol);
-  }
   return box.childNodes.length ? box : null;
+}
+
+/* The SharePoint tab beside Details and Manage, for whoever may maintain
+ * content (Liwei, 2026-12-01: on the page itself, above the description,
+ * it confused everyone else; the cards no longer show it either). A
+ * Consensus playlist partly on SharePoint: "3 of 5 videos on SharePoint"
+ * and each chapter, opening its SharePoint video or saying it is not there
+ * yet. Null when the demo is not such a playlist. */
+function sharepointPane(asset) {
+  var shown = asset && asset.sharepoint_progress;
+  if (!shown) return null;
+  var box = el("div", "hub-col__sharepoint");
+  box.appendChild(el("div", "hub-col__partof-label",
+    shown.linked + " of " + shown.total + " videos on SharePoint"));
+  box.appendChild(el("p", "faint",
+    "This Consensus playlist leaves the Hub's lists once every video is on SharePoint; "
+    + "its link then opens the first video's SharePoint copy."));
+  var ol = el("ol", "hub-col__chapters");
+  shown.chapters.forEach(function (c) {
+    var li = el("li");
+    li.appendChild(document.createTextNode((c.name || "Untitled") + " "));
+    if (c.asset_id) {
+      var a = el("a", null, "on SharePoint");
+      a.href = "#/asset/" + encodeURIComponent(c.asset_id);
+      a.title = c.asset_title || "";
+      li.appendChild(a);
+    } else {
+      li.appendChild(el("span", "faint", "not on SharePoint yet"));
+    }
+    ol.appendChild(li);
+  });
+  box.appendChild(ol);
+  return box;
 }
 
 /* Manage tab: which Advanced Video Demos this video is in, and Add to... */
@@ -716,4 +728,6 @@ function picker(asset, url, save) {
   return box;
 }
 
-export { closeCollection, collectionsRow, consensusRow, openCollection, renderPartOf };
+export {
+  closeCollection, collectionsRow, consensusRow, openCollection, renderPartOf, sharepointPane
+};

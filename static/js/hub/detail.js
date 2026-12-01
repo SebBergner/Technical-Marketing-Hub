@@ -32,7 +32,9 @@ import { openMyHub } from "./me.js";
 import { closeSaveMenu, openPlaylist, refreshSaved, saveButton } from "./playlists.js";
 import { advancedHash, advState, fileTotalsText, openAdvancedSearch } from "./search.js";
 import { closeOtherViews } from "./views.js";
-import { collectionsRow, consensusRow, openCollection, renderPartOf } from "./collections.js";
+import {
+  collectionsRow, consensusRow, openCollection, renderPartOf, sharepointPane
+} from "./collections.js";
 import { openRequestView } from "./inquiry.js";
 
 /* ------------------------------------------------------- the details page */
@@ -2218,8 +2220,9 @@ var sideTab = "details";   // the tab last chosen, kept from demo to demo
 
 /* Turns the Details card's title into a Details | Manage tab strip, with
    everything under the title moved into the Details pane. Once per render
-   of the card (renderFactsTable rebuilds it for every demo). */
-function sideTabs(card) {
+   of the card (renderFactsTable rebuilds it for every demo). `sharepoint`
+   adds a third tab, SharePoint (collections.js, sharepointPane). */
+function sideTabs(card, sharepoint) {
   var strip = card.querySelector(".hub-sidetabs");
   if (strip) return strip;
   var head = card.querySelector(".vp-card__head");
@@ -2232,7 +2235,9 @@ function sideTabs(card) {
   manage.id = "vpManage";
   strip = mk("div", "hub-sidetabs");
   strip.setAttribute("role", "tablist");
-  [["details", "Details", "i-hex"], ["manage", "Manage", "i-flag"]].forEach(function (t) {
+  var tabs = [["details", "Details", "i-hex"], ["manage", "Manage", "i-flag"]];
+  if (sharepoint) tabs.push(["sharepoint", "SharePoint", "i-playlist"]);
+  tabs.forEach(function (t) {
     var tab = mk("button", "hub-sidetabs__tab");
     tab.type = "button";
     tab.setAttribute("role", "tab");
@@ -2248,17 +2253,26 @@ function sideTabs(card) {
   head.replaceWith(strip);
   card.appendChild(details);
   card.appendChild(manage);
+  if (sharepoint) {
+    var sp = mk("div", "hub-sidepane");
+    sp.dataset.pane = "sharepoint";
+    sp.id = "vpSharePoint";
+    card.appendChild(sp);
+  }
   return strip;
 }
 
 function showSideTab(card) {
+  // The tab last chosen, if this demo has it (SharePoint is only on some).
+  var want = card.querySelector('.hub-sidetabs__tab[data-pane="' + sideTab + '"]')
+    ? sideTab : "details";
   card.querySelectorAll(".hub-sidetabs__tab").forEach(function (t) {
-    var on = t.dataset.pane === sideTab;
+    var on = t.dataset.pane === want;
     t.classList.toggle("hub-sidetabs__tab--active", on);
     t.setAttribute("aria-selected", on ? "true" : "false");
   });
   card.querySelectorAll(".hub-sidepane").forEach(function (p) {
-    p.hidden = p.dataset.pane !== sideTab;
+    p.hidden = p.dataset.pane !== want;
   });
 }
 
@@ -2329,7 +2343,13 @@ function renderManage(asset) {
       : Promise.resolve(null);
     return Promise.all([requests, upload]).then(function (got) {
       var view = got[0], uploadRecord = got[1];
-      if (detailAsset !== asset || !sideTabs(card)) return;
+      var progress = may.manage ? sharepointPane(asset) : null;
+      if (detailAsset !== asset || !sideTabs(card, !!progress)) return;
+      var spPane = document.getElementById("vpSharePoint");
+      if (spPane && progress) {
+        spPane.innerHTML = "";
+        spPane.appendChild(progress);
+      }
       var pane = document.getElementById("vpManage");
       pane.innerHTML = "";
       if (uploadRecord) pane.appendChild(uploadRow(asset, uploadRecord));

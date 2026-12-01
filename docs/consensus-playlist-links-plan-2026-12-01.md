@@ -154,8 +154,10 @@ claims it. It changes to: the video linked to position 1.
 
 ### 4.6 What people see
 
-- **Consensus demo (card and page), not yet complete:** "3 of 5 videos on SharePoint". The
-  page lists the chapters, each with a link to its SharePoint video or "not on SharePoint yet".
+- **Consensus demo not yet complete, for those with Maintain content only:** a SharePoint tab
+  beside Details and Manage says "3 of 5 videos on SharePoint" and lists the chapters, each with
+  a link to its SharePoint video or "not on SharePoint yet". Nothing on the card or above the
+  description (Liwei, 2026-12-01, section 10 point 6).
 - **Linked video page:** "Video 5 of 5 in Creo 2027 Demonstration Spotlight", with Create
   DemoBoard for that demo, as today.
 - **Admin → Consensus links** (`backend/routers/consensus_links.py`, `consensus_link.overview`):
@@ -300,8 +302,8 @@ Checked on a scratchpad copy of the 2026-11-28 production snapshot, with the 202
 `demosDetails` probe added and preview videos linked to Spring 2026 chapters (the Fall 2026
 playlists are not in that snapshot):
 
-- Creo Spring 2026 Spotlight with 2 of 11 chapters linked: listed, "2/11 on SharePoint" on
-  its card, the chapter list on its page.
+- Creo Spring 2026 Spotlight with 2 of 11 chapters linked: listed, "2 of 11 videos on
+  SharePoint" and the chapter list on its SharePoint tab.
 - Codebeamer Spring 2026 Spotlight with 4 of 4 linked: hidden; its old link opens the video of
   chapter 1. The re-uploads named "<playlist> <chapter>" with the same length were hidden with
   it.
@@ -327,3 +329,10 @@ Changes against sections 4.5 and 4.8:
    before tightening the suggestions); later loads 0.1 s.
 5. A link to a playlist's own uuid is refused by the picker (422) and flagged "A whole playlist" in
    Admin. The "multiple uuids in one column" fallback (4.8 point 6) was not built.
+6. **The progress moved to a SharePoint tab (Liwei, after the local review).** It was first
+   shown to everyone, above the description ("2 of 11 videos on SharePoint" and the chapter
+   list) and as a "2/11 on SharePoint" pill on the card, which would confuse people. It is now a
+   third tab beside Details and Manage, only for those with Maintain content (the same people
+   who see Manage and link videos); the card pill is gone for everyone. "Video n of m in
+   <playlist>" on a linked video's page stays, for everyone. The API still returns
+   `sharepoint_progress`; it is not secret.

@@ -158,14 +158,8 @@ function renderCardTags(card, a) {
     var n = a.collection.count || 0;
     pills.appendChild(pill(n + (n === 1 ? " video" : " videos"), "vtype"));
   }
-  // A Consensus playlist partly on SharePoint (2026-12-01).
-  if (a.sharepoint_progress) {
-    var sp = pill(a.sharepoint_progress.linked + "/" + a.sharepoint_progress.total
-                  + " on SharePoint", "vtype");
-    sp.title = a.sharepoint_progress.linked + " of its " + a.sharepoint_progress.total
-      + " videos are on SharePoint; it leaves the Hub's lists once all are.";
-    pills.appendChild(sp);
-  }
+  // No "2/11 on SharePoint" here (Liwei, 2026-12-01): it confused people;
+  // whoever maintains content sees it on the demo's SharePoint tab.
   if (a.segment) pills.appendChild(pill(a.segment, "segment"));
   if (a.named_customer) pills.appendChild(pill(a.named_customer, "customer"));
   meta.parentNode.insertBefore(pills, meta);

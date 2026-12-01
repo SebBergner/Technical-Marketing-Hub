@@ -130,8 +130,9 @@ Advanced Video Demo（A6 的另一个项目）如果填了播放列表的 demo u
 
 ### 4.6 用户看到的变化
 
-- **未链接齐的 Consensus demo（卡片和页面）**：显示"5 个视频中 3 个已在 SharePoint"。页面列出各章节，
-  每个章节链到它的 SharePoint 视频，或显示"尚未上传到 SharePoint"。
+- **未链接齐的 Consensus demo（只给有 Maintain content 权限的人看）**：在 Details 和 Manage 右边的
+  SharePoint tab 里显示"5 个视频中 3 个已在 SharePoint"，并列出各章节：每个章节链到它的 SharePoint
+  视频，或显示"尚未上传到 SharePoint"。卡片上和描述上方都不显示（Liwei，2026-12-01，见第 10 节第 6 条）。
 - **已链接视频的页面**：显示"Creo 2027 Demonstration Spotlight 的第 5 / 5 个视频"，Create DemoBoard 照旧。
 - **Admin → Consensus links**（`backend/routers/consensus_links.py`、`consensus_link.overview`）：
   - 按录像计数：已链接章节数 / 显示中的章节总数，以及已链接齐的 demo 数；
@@ -262,7 +263,7 @@ Advanced Video Demo（A6 的另一个项目）如果填了播放列表的 demo u
 在 scratchpad 里用 2026-11-28 生产快照的副本检查：补上 2026-12-01 `demosDetails` 探测到的视频列表，并把几个预览视频链接到
 Spring 2026 的章节（快照里还没有 Fall 2026 的播放列表）：
 
-- Creo Spring 2026 Spotlight 链接了 11 个章节中的 2 个：继续显示，卡片上标"2/11 on SharePoint"，页面列出各章节。
+- Creo Spring 2026 Spotlight 链接了 11 个章节中的 2 个：继续显示，SharePoint tab 里显示"2 of 11 videos on SharePoint"和章节列表。
 - Codebeamer Spring 2026 Spotlight 4 个章节全部链接：已隐藏，旧链接打开第 1 个章节对应的视频。
   按"播放列表标题 + 章节名"命名、时长相同的重新上传版本也一起隐藏了。
 
@@ -280,3 +281,8 @@ Spring 2026 的章节（快照里还没有 Fall 2026 的播放列表）：
    - 跨播放列表按名字和时长匹配章节，会把各语言版本也匹配上：共 508 对（2026-12-01）。
 4. **Admin → Consensus links** 用这份快照第一次加载约 5 秒（收紧建议之前是 32 秒），之后 0.1 秒。
 5. 选择器拒绝链接播放列表本身的 uuid（422），Admin 页标记为"A whole playlist"。4.8 第 6 条（一列存多个 uuid）没有开发。
+6. **进度移到 SharePoint tab（Liwei 本地查看后决定）。** 最初所有人都能看到：描述上方显示
+   "2 of 11 videos on SharePoint"和章节列表，卡片上有"2/11 on SharePoint"标签，容易让人困惑。现在改成
+   Details 和 Manage 右边的第三个 tab，只有 Maintain content 权限的人能看到（也就是能看到 Manage、
+   负责链接视频的人）；卡片标签对所有人都去掉了。已链接视频页面上的"Video n of m in <playlist>"保留，
+   所有人可见。API 仍然返回 `sharepoint_progress`，这不是敏感信息。

@@ -498,6 +498,12 @@ Serge、Elio、Seb、Liwei。下周开始开发前的最后一次会议，原 TM
 - **工作量**：约 2–3 天（移动与恢复、新权限、权限检查、同步识别 `_Archive`、故事页、测试库验证）。
 - **10/26 备注**：两个库都已建好 `_Archive` 文件夹，并移除了 visitor 组的权限。
 - **11/03 补充：已出售产品的 demo 也能在 Admin 归档（本地完成，未上 staging）**：这些 demo 被已出售产品的规则挡在 Hub 外，以前只能在 SharePoint 里手动移。现在 Admin → Content review 多一个 "No longer sold" 列表，列出 Demo Catalog 和 Demo Video 里还没进 `_Archive` 的这类 demo kit 和视频，可以按标题或产品过滤，用同一个 Archive 归档（同样检查独立权限，同样记录谁、何时、理由，进 Admin log），在 Archived 列表里标 "no longer sold"，可以 Restore。标题链接到 SharePoint，因为 Hub 里没有它们的页面。只有能打开 Admin 的人（View Admin）能对这类 demo 归档，对其他人仍然不存在。Consensus 的不列：它们本来就只在 Hub 里隐藏。用途：OA/SCPA 的 8 个 ThingWorx 套件（11/03）。
+- **12/03 修正：恢复后几分钟内显示 PTC only、Open Video 打不开（4625d64，已上 staging v2026.3.247，production 等 swap）**：
+  - **现象**：Liwei 在 production 上恢复 PTC NEXT Fall 2026 - Codebeamer - AI Overview 后，页面显示 PTC only，Open Video 报错。SharePoint 里其实已经恢复好了（15:15:11 UTC 移回根目录，权限和根目录一致，Customer Facing = Yes）。
+  - **原因**：移动后 Hub 只记下"已归档/未归档"，文件夹的新地址和 partner 权限要等移动触发的那轮同步；partner 权限是同步的最后一步，要几分钟后才读到。这段时间里 Hub 用的还是归档时的记录：partner 不能下载（于是显示 PTC only、Customer-facing No），Open Video 指向 `_Archive` 里的旧路径。15:19:58 还是错的，15:21 自己变回正确。
+  - **做法**：归档或恢复移动成功后，Hub 当场用 Graph 读这个文件夹的地址和权限：地址先盖在缓存上，直到同步跑完；partner 权限只更新这一个文件夹的记录（`note_partner_access`）。读取失败不影响移动本身，留给同步处理。
+  - **staging 验证（12/03，Liwei 操作）**：用 Creo Parametric In Action 归档再恢复。恢复后 25 秒，同步还没跑，页面已经对了（不是 PTC only，Open Video 指向根目录）；16:33 同步跑完后值不变。
+  - **以后测归档用**：Creo Parametric In Action（两个 slot 上都没人用过，权限全部继承，10/30 和 12/03 两次测试都正常）；备选 Creo Flexible Modeling Extension In Action、Creo Simulation。staging 和 production 用的是同一个 SharePoint 库，归档完要尽快恢复。
 
 ### A9. View as：以某个组的身份预览 Hub（Liwei 10/21）
 - **来源**：Liwei 2026-10-21：只有自己的账号，没法测试 partner 和其他权限的人在 Hub 里看到什么。

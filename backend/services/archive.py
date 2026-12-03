@@ -23,6 +23,12 @@ if any still differs the folder goes straight back and the archive is refused.
 
 Restoring moves the folder back to the library's root, under the same name;
 a folder of that name already there refuses it.
+
+After either move the Hub reads the folder again at once (folder_view): its
+address and whether partners may download from it. The sync started by the
+move reads both too, but partner access only at its very end -- minutes later
+(measured 2026-12-03 on production: restored 15:15:11 UTC, still "PTC only"
+at 15:19:58, with Open Video pointing into _Archive meanwhile).
 """
 from __future__ import annotations
 
@@ -139,3 +145,14 @@ def restore(client: GraphClient, drive_id: str, folder_id: str) -> dict:
                              "rename one of them in SharePoint first.")
     root = client._request("GET", f"/drives/{drive_id}/root", params={"$select": "id"})["id"]
     return _move(client, drive_id, folder_id, root) or {}
+
+
+def folder_view(client: GraphClient, drive_id: str, folder_id: str) -> dict:
+    """A moved folder as the Hub shows it, read now: {"web_url", "restricted"}
+    (closed to the partner group, as partner_access.py judges it)."""
+    from backend.integrations.graph.partner_access import partner_can_download
+    item = client._request("GET", f"/drives/{drive_id}/items/{folder_id}",
+                           params={"$select": "id,webUrl"}) or {}
+    perms = (client._request("GET", f"/drives/{drive_id}/items/{folder_id}/permissions")
+             or {}).get("value", [])
+    return {"web_url": item.get("webUrl"), "restricted": not partner_can_download(perms)}

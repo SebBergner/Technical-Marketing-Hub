@@ -992,6 +992,18 @@ class JsonAssetRepository(AssetRepository):
             _atomic_write(path, access)
             self._invalidate(path)
 
+    def note_partner_access(self, item_id: str, restricted: bool) -> None:
+        """One folder's entry, read just now (a folder archived or restored,
+        services/archive.py), so the Hub need not wait for the sync's own
+        read. The next sync replaces the whole file as usual."""
+        folder = os.path.join(self.mirror_dir, PRIVATE_DIR)
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, PARTNER_ACCESS_FILE)
+        with self._lock:
+            access = {**_read(path, {}), item_id: restricted}
+            _atomic_write(path, access)
+            self._invalidate(path)
+
     # ─────────────────────────────────────────── hidden from the Hub
     def hidden(self) -> list[dict]:
         """Demos an admin has hidden, most recent first."""

@@ -15,7 +15,9 @@ from tests.test_auth import easyauth_headers
 
 TEAM = [{"roles": ["owner"], "grantedToV2": {"siteGroup": {"id": "3"}}},
         {"roles": ["write"], "grantedToV2": {"siteGroup": {"id": "5"}}}]
-OPEN = TEAM + [{"roles": ["read"], "grantedToV2": {"siteGroup": {"id": "4"}}}]   # + Visitors
+VISITORS = {"roles": ["read"], "grantedToV2": {"siteGroup": {
+    "id": "4", "displayName": settings.partner_group_name}}}
+OPEN = TEAM + [VISITORS]
 
 
 class FakeDrive:
@@ -26,6 +28,13 @@ class FakeDrive:
         self.names = {"kit": "Kit", "videos": "Videos", "a": "a.mp4", "_arch": "_Archive"}
         self.own = {"_arch": TEAM}       # items with permissions of their own
         self.moves = []
+
+    def url(self, item):
+        path = []
+        while item != "root":
+            path.insert(0, self.names[item])
+            item = self.parent[item]
+        return "https://sp/" + "/".join(path)
 
     def perms(self, item):
         while item not in self.own and item != "root":
@@ -50,7 +59,7 @@ class FakeDrive:
             return {"id": item}
         if method == "GET" and "/items/" in url:
             item = url.rsplit("/", 1)[1]
-            return {"id": item, "name": self.names[item]}
+            return {"id": item, "name": self.names[item], "webUrl": self.url(item)}
         raise AssertionError(url)
 
     def _paged(self, url, params=None):
@@ -160,6 +169,36 @@ def test_archiving_needs_maintain_content_and_moves_the_folder(client):
     assert client.drive.parent["kit"] == "root"
 
 
+def test_a_move_shows_the_folders_new_address_and_partner_access_at_once(client):
+    """Before the sync it starts has run (2026-12-03: a restored video stayed
+    PTC Only for minutes, its Open Video pointing into _Archive)."""
+    url = "/api/assets/kit/archive"
+    assert client.put(url, json={"archived": True}, headers=TEAM_USER).status_code == 200
+    shown = client.get("/api/assets/kit", headers=TEAM_USER).json()
+    assert shown["web_url"] == "https://sp/_Archive/Kit"
+    assert shown["partner_restricted"] and shown["internal"]
+    assert client.put(url, json={"archived": False}, headers=TEAM_USER).status_code == 200
+    shown = client.get("/api/assets/kit", headers=TEAM_USER).json()
+    assert shown["web_url"] == "https://sp/Kit"
+    assert not shown["partner_restricted"] and not shown["internal"]
+
+
+def test_a_failed_read_after_the_move_still_moves_and_leaves_access_to_the_sync(
+        client, monkeypatch):
+    from backend.integrations.graph.client import GraphError
+
+    def broken(*a, **kw):
+        raise GraphError("503")
+    url = "/api/assets/kit/archive"
+    assert client.put(url, json={"archived": True}, headers=TEAM_USER).status_code == 200
+    monkeypatch.setattr(ar, "folder_view", broken)
+    r = client.put(url, json={"archived": False}, headers=TEAM_USER)
+    assert r.status_code == 200, r.text
+    assert client.drive.parent["kit"] == "root"
+    shown = client.get("/api/assets/kit", headers=TEAM_USER).json()
+    assert not shown["archived"] and shown["partner_restricted"]     # until the sync
+
+
 def test_a_consensus_demo_is_archived_in_the_hub_only(client):
     r = client.put("/api/assets/tour/archive", json={"archived": True}, headers=TEAM_USER)
     assert r.status_code == 200 and client.drive.moves == []
@@ -190,7 +229,8 @@ def test_a_demo_no_longer_sold_is_listed_for_admin_and_archived_like_any_other(c
     assert review["divested"] == []
     listed = review["archived"][0]
     assert listed["asset_id"] == "old" and listed["divested"] and listed["where"] == "sharepoint"
-    assert listed["reason"] == "OA" and listed["web_url"] == "https://sp/old"
+    # Its link follows the folder into _Archive, read after the move.
+    assert listed["reason"] == "OA" and listed["web_url"] == "https://sp/_Archive/Kit"
     # Still nowhere in the Hub, archived or not.
     assert client.get("/api/assets/old", headers=TEAM_USER).status_code == 404
     r = client.put("/api/assets/old/archive", json={"archived": False}, headers=TEAM_USER)

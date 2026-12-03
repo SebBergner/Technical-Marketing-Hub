@@ -883,8 +883,22 @@ def set_archived(asset_id: str, body: ArchiveIn, repo: AssetRepository = Depends
         except GraphError as exc:
             raise HTTPException(status_code=502, detail=f"SharePoint: {exc}")
         moved = body.archived
-        # Seen at once; the sync this starts confirms it.
-        me.remember(repo, asset_id, {"sharepoint_archived": body.archived})
+        # Seen at once; the sync this starts confirms it. The folder's new
+        # address and partner access too, read now: the sync reads partner
+        # access only at its end, minutes later (2026-12-03: a restored video
+        # stayed PTC Only, its Open Video pointing into _Archive). A failed
+        # read only leaves them to that sync -- the move itself has happened.
+        values: dict = {"sharepoint_archived": body.archived}
+        try:
+            view = ar.folder_view(client, target.drive_id, asset.source_item_id)
+        except GraphError as exc:
+            log.warning("re-reading %s after the move failed: %s", asset_id, exc)
+            view = None
+        if view and view["web_url"]:
+            values["web_url"] = view["web_url"]
+        me.remember(repo, asset_id, values)
+        if view and hasattr(repo, "note_partner_access"):
+            repo.note_partner_access(asset.source_item_id, view["restricted"])
         _sync_soon(repo, actor)
     try:
         result = repo.set_archived(asset_id, body.archived, actor, body.reason,

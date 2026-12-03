@@ -336,3 +336,7 @@ Changes against sections 4.5 and 4.8:
    who see Manage and link videos); the card pill is gone for everyone. "Video n of m in
    <playlist>" on a linked video's page stays, for everyone. The API still returns
    `sharepoint_progress`; it is not secret.
+7. **A playlist one link covers whole counts all its chapters (staging, 2026-12-02).** The
+   Spring 2026 Codebeamer Spotlight, covered by an Advanced Video Demo, showed "complete" in
+   Admin beside 4 chapters not linked, and 0 recordings linked. Each chapter without its own
+   SharePoint video now shows the Advanced Video Demo (or the old whole-demo link) as its link.

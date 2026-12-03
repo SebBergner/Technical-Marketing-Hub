@@ -712,11 +712,22 @@ def overview(rows: list[dict], demos: list[dict], listed: set[str] | None = None
                                  for v, _, _ in mine if v.get("left_out")]
         many = _videos(d) if len(_videos(d)) > 1 else []
         done = chapters.get(d.get("id")) or {}
+        # A playlist one link covers whole (an Advanced Video Demo, or a
+        # link from before its videos were read) has every chapter on the
+        # Hub through it: counted linked, not "0 of 4" beside "complete"
+        # (staging, 2026-12-02).
+        whole_by = next(({"id": v["id"], "title": v.get("title")}
+                         for v, p, how in mine
+                         if p is None and how != "version" and not v.get("left_out")), None)
+
+        def chapter_by(position: int) -> dict | None:
+            if position in done:
+                return {"id": done[position]["id"], "title": done[position].get("title")}
+            return whole_by
+
         row["chapters"] = [{"position": c["position"], "name": c.get("name"),
                             "seconds": c.get("seconds"), "has_video": bool(c.get("uuid")),
-                            "linked_by": ({"id": done[c["position"]]["id"],
-                                           "title": done[c["position"]].get("title")}
-                                          if c["position"] in done else None)}
+                            "linked_by": chapter_by(c["position"])}
                            for c in many]
         out_demos.append(row)
     out_videos.sort(key=lambda r: (r["title"] or "").lower())

@@ -234,6 +234,20 @@ def test_a_single_demo_and_its_video_are_one_recording():
     assert "shared" in v["a"]["problems"] and "shared" in v["b"]["problems"]
 
 
+def test_admin_counts_a_playlist_an_advanced_video_demo_covers_as_all_linked():
+    # Staging, 2026-12-02: "complete" beside "0 of 4 videos on SharePoint".
+    avd = {"id": "collection-x", "type": "video", "source": "hub", "title": "X",
+           "consensus_uuid": LIST}
+    rows = cl.link(DEMOS + [avd, sp("v2", "Creo - AI Understands Engineering Context", 216, V2)])
+    d = cl.overview(rows, DEMOS)
+    demo = {r["id"]: r for r in d["demos"]}["creo-spotlight"]
+    assert demo["complete"] is True
+    assert [ch["linked_by"]["id"] for ch in demo["chapters"]] == \
+        ["collection-x", "v2", "collection-x"], "a chapter's own video comes first"
+    c = d["counts"]
+    assert (c["recordings"], c["recordings_linked"]) == (7, 3)
+
+
 # ───────────────────────────────────────────────────────────── picker
 def test_the_picker_offers_chapters_and_ranks_the_same_length_first():
     offered = cl.candidates(DEMOS)

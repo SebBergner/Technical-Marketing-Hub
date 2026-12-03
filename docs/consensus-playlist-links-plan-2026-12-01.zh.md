@@ -286,3 +286,6 @@ Spring 2026 的章节（快照里还没有 Fall 2026 的播放列表）：
    Details 和 Manage 右边的第三个 tab，只有 Maintain content 权限的人能看到（也就是能看到 Manage、
    负责链接视频的人）；卡片标签对所有人都去掉了。已链接视频页面上的"Video n of m in <playlist>"保留，
    所有人可见。API 仍然返回 `sharepoint_progress`，这不是敏感信息。
+7. **整体链接的播放列表，所有章节都算已链接（staging，2026-12-02）。** Spring 2026 Codebeamer Spotlight
+   由一个 Advanced Video Demo 整体链接，Admin 里显示"已完成"，但 4 个章节都是未链接，已链接录像数为 0。
+   现在没有单独 SharePoint 视频的章节，会显示这个 Advanced Video Demo（或旧的整体链接）作为它的链接。

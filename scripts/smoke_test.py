@@ -227,7 +227,7 @@ def run(base: str, expect_version: str | None) -> Report:
         rep.check(status == 200 and n > 0, f"Search \"{q}\"", f"{n} results ({secs:.1f}s)")
 
     # 6. One demo: details, related, thumbnail.
-    status, page, _ = hub.get("/api/assets", {"limit": 1, "type": "video"})
+    status, page, _ = hub.get("/api/assets", {"limit": 20, "type": "video"})
     items = (page or {}).get("items") or [] if isinstance(page, dict) else []
     if rep.check(bool(items), "A demo to open", items[0]["title"] if items else "none"):
         aid = items[0]["id"]
@@ -235,10 +235,21 @@ def run(base: str, expect_version: str | None) -> Report:
         rep.check(status == 200, "Demo details", f"HTTP {status} ({secs:.1f}s)")
         status, _, secs = hub.get(f"/api/assets/{aid}/related")
         rep.check(status == 200, "Related demos", f"HTTP {status} ({secs:.1f}s)")
-        status, _, secs = hub.get(f"/api/assets/{aid}/thumbnail")
+
+    # The picture: /thumbnail serves only SharePoint pictures, so the demo
+    # tried is one whose card points at it. The first video can be an
+    # Advanced Video Demo collection with a Brightcove picture, which
+    # answered 404 here on 2026-11-30 (C3, 2026-12-07).
+    own = next((i for i in items
+                if (i.get("thumbnail_url") or "").startswith("/api/assets/")
+                and i["thumbnail_url"].endswith("/thumbnail")), None)
+    if own is None:
+        rep.ok("Thumbnail", f"none of the first {len(items)} videos has a SharePoint picture")
+    else:
+        status, _, secs = hub.get(own["thumbnail_url"])
         # Some demos have no picture yet (D20): a warning, not a failure.
         (rep.ok if status in (200, 302, 307) else rep.warn)(
-            "Thumbnail", f"HTTP {status} ({secs:.1f}s)")
+            "Thumbnail", f"{own['title']}: HTTP {status} ({secs:.1f}s)")
 
     # 7. User guide video: its length and cover (not the video itself).
     status, info, secs = hub.get("/api/welcome/video/info")

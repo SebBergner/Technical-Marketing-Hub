@@ -88,6 +88,38 @@ def test_wrong_settings_and_version_fail(hub):
     assert seen["Expected version"] == "FAIL"
 
 
+def _pictures(hub, by_id):
+    path = hub / "mirror" / "sharepoint.json"
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    for row in rows:
+        row["thumbnail_url"] = by_id.get(row["id"])
+    path.write_text(json.dumps(rows), encoding="utf-8")
+
+
+BRIGHTCOVE = "https://cf-images.us-east-1.prod.boltdns.net/v1/static/1/abc/poster.jpg"
+SHAREPOINT = "https://ptccloud.sharepoint.com/sites/EXT-TDD/Demo%20Video/wc-a.mp4"
+
+
+def test_the_thumbnail_tried_is_a_sharepoint_one(hub, monkeypatch):
+    """C3 (2026-12-07): the first video could be a collection with a
+    Brightcove picture, which /thumbnail does not serve -- a 404 warning
+    about nothing."""
+    from backend.services import thumbnails
+    _pictures(hub, {"creo-a": BRIGHTCOVE, "wc-a": SHAREPOINT})
+    monkeypatch.setattr(thumbnails, "fetch", lambda graph, url: (b"\xff\xd8jpeg", "image/jpeg"))
+    monkeypatch.setattr("backend.integrations.graph.client.get_graph_client", lambda: object())
+    rep = smoke_test.run("http://localhost", None)
+    row = next((lv, d) for lv, name, d in rep.rows if name == "Thumbnail")
+    assert row[0] == "PASS" and row[1].startswith("WC-A: HTTP 200"), row
+
+
+def test_no_sharepoint_picture_among_the_videos_is_not_a_warning(hub):
+    _pictures(hub, {"creo-a": BRIGHTCOVE})
+    rep = smoke_test.run("http://localhost", None)
+    row = next((lv, d) for lv, name, d in rep.rows if name == "Thumbnail")
+    assert row == ("PASS", "none of the first 2 videos has a SharePoint picture")
+
+
 def test_no_working_token_stops_early(hub, monkeypatch):
     monkeypatch.setenv(smoke_test.TOKEN_ENV, "tmh_unknown_x")
     rep = smoke_test.run("http://localhost", None)

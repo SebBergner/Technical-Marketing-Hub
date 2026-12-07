@@ -154,6 +154,50 @@ def test_a_sync_the_shrink_guard_refuses_is_recorded_as_failed(data, monkeypatch
     assert "WouldShrinkMirror" in (state.get("last_error") or "")
 
 
+def test_an_unexpected_consensus_sync_error_is_recorded_as_failed(data, monkeypatch):
+    """C1 (2026-12-07): only WouldDowngrade and the two Consensus error types
+    were recorded; anything else left Admin on "last success" and the D4
+    notice silent."""
+    from backend.routers import consensus
+
+    def broken(*a, **kw):
+        raise KeyError("demos")
+
+    monkeypatch.setattr(consensus, "get_v2_client", lambda: object())
+    monkeypatch.setattr(consensus, "sync_demos_v2", broken)
+
+    class Unconfigured:
+        def is_configured(self):
+            return False
+
+    repo = JsonAssetRepository(str(data))
+    with pytest.raises(KeyError):
+        consensus.run_sync(Unconfigured(), repo, "test")
+    state = repo.sync_state("consensus")
+    assert state.get("last_attempt_ok") is False
+    assert "KeyError" in (state.get("last_error") or "")
+
+
+def test_an_expected_consensus_sync_error_keeps_its_own_message(data, monkeypatch):
+    from backend.integrations.consensus_v2 import ConsensusV2Error
+    from backend.routers import consensus
+
+    def refused(*a, **kw):
+        raise ConsensusV2Error("HTTP 502 from Consensus")
+
+    monkeypatch.setattr(consensus, "get_v2_client", lambda: object())
+    monkeypatch.setattr(consensus, "sync_demos_v2", refused)
+
+    class Unconfigured:
+        def is_configured(self):
+            return False
+
+    repo = JsonAssetRepository(str(data))
+    with pytest.raises(ConsensusV2Error):
+        consensus.run_sync(Unconfigured(), repo, "test")
+    assert repo.sync_state("consensus").get("last_error") == "HTTP 502 from Consensus"
+
+
 # ─────────────────────────────────────────────── the shrink guard's floor
 def test_the_2026_09_02_partial_sync_is_now_refused(data, monkeypatch):
     """455 -> 308 (68 %) passed the old floor of 0.5; 0.85 refuses it, and

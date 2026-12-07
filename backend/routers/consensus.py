@@ -335,8 +335,14 @@ def run_sync(client: ConsensusClient, repo: AssetRepository, actor: str,
         else:
             result = sync_demos(client, repo, allow_downgrade=allow_downgrade)
             api = "v1"
-    except (WouldDowngrade, ConsensusError, ConsensusV2Error) as exc:
-        _record_attempt(repo, ok=False, error=str(exc))
+    except Exception as exc:                                # noqa: BLE001
+        # Every failure is recorded, not only the three expected kinds: an
+        # unexpected one (a KeyError in a payload, an OAuth refresh error)
+        # left the D4 notice silent and Admin on "last success" -- the same
+        # gap routers/graph.py closed on 2026-11-26 (C1, 2026-12-07).
+        known = isinstance(exc, (WouldDowngrade, ConsensusError, ConsensusV2Error))
+        _record_attempt(repo, ok=False,
+                        error=str(exc) if known else f"{type(exc).__name__}: {exc}")
         raise
 
     summary = {"api": api, **result.as_dict()}

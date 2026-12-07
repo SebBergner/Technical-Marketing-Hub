@@ -32,6 +32,55 @@ def test_the_file_address_behind_getpreview():
     assert thumbnails.direct_url(cad).endswith("/SiteAssets/CAD%20Model/Missile.png")
 
 
+def test_a_path_encoded_twice_is_decoded_twice():
+    """C4 (2026-12-07): Codebeamer Requirements Management's page picture."""
+    twice = ("https://ptccloud.sharepoint.com/_layouts/15/getpreview.ashx?path="
+             "%2Fsites%2FEXT-TDD%2FDemo%2520Catalog%2FCodebeamer%2520RM%2FDemo_CF.mp4")
+    assert thumbnails.direct_url(twice) == ("https://ptccloud.sharepoint.com/sites/EXT-TDD/"
+                                            "Demo%20Catalog/Codebeamer%20RM/Demo_CF.mp4")
+
+
+SITE = "ptccloud.sharepoint.com,0f459eac-18a9-4935-8576-fe1b54cf2ae3,d9f0658b-1901-4567-9610-bec005f61aea"
+
+
+def _by_id(site_guid):
+    return ("https://ptccloud.sharepoint.com/_layouts/15/getpreview.ashx?guidSite=" + site_guid
+            + "&guidWeb=d9f0658b190145679610bec005f61aea"
+            "&guidFile=6c31ab4e3c8942f1a0b2c3d4e5f60718&clientType=modernWebPart")
+
+
+class _Site:
+    """A Graph client recording what it is asked for."""
+    def __init__(self):
+        self.asked = []
+
+    def resolve_site(self, url):
+        from backend.integrations.graph.client import SiteRef
+        return SiteRef(site_id=SITE)
+
+    def _request(self, method, path, params=None):
+        self.asked.append(path)
+        return {"id": "item", "parentReference": {"driveId": "drive"}}
+
+    def thumbnails(self, drive_id, item_id):
+        return []
+
+
+def test_a_picture_named_by_file_id_is_read_from_site_assets():
+    """C4: nine kits' page pictures are getpreview links by file id, which
+    /shares cannot resolve; the Site Assets item with that id can."""
+    graph = _Site()
+    thumbnails.fetch(graph, _by_id("0f459eac18a949358576fe1b54cf2ae3"))
+    assert graph.asked == [f"/sites/{SITE}/lists/Site Assets/items/"
+                           "6c31ab4e-3c89-42f1-a0b2-c3d4e5f60718/driveItem"]
+
+
+def test_a_picture_on_another_site_is_missing_without_asking():
+    graph = _Site()
+    assert thumbnails.fetch(graph, _by_id("e619d2ce4ab3428bbd90f44de6222448")) is None
+    assert graph.asked == []
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     from app import app

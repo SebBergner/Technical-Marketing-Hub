@@ -28,6 +28,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 from urllib.parse import parse_qs, quote, unquote, urlparse
@@ -61,12 +62,24 @@ def public_url(asset_id: str, url: str | None) -> str | None:
     return f"/api/assets/{quote(asset_id, safe='')}/thumbnail"
 
 
+_ESCAPE = re.compile(r"%[0-9A-Fa-f]{2}")
+
+
 def direct_url(url: str) -> str:
-    """The file's own address: getpreview.ashx?path=/sites/... -> that path."""
+    """The file's own address: getpreview.ashx?path=/sites/... -> that path.
+
+    Some page pictures carry the path encoded twice (`Demo%2520Catalog`), so
+    after the query is decoded it still reads `Demo%20Catalog`: decoded once
+    more, or Graph is asked for a file that does not exist (C4, 2026-12-07:
+    Routed Systems Design, Codebeamer Requirements Management)."""
     parsed = urlparse(url)
     path = parse_qs(parsed.query).get("path")
-    target = path[0] if path and parsed.path.lower().endswith("getpreview.ashx") \
-        else unquote(parsed.path)
+    if path and parsed.path.lower().endswith("getpreview.ashx"):
+        target = path[0]
+        if _ESCAPE.search(target):
+            target = unquote(target)
+    else:
+        target = unquote(parsed.path)
     return f"{parsed.scheme}://{parsed.netloc}{quote(target)}"
 
 
@@ -74,10 +87,51 @@ def _share_token(url: str) -> str:
     return "u!" + base64.urlsafe_b64encode(url.encode("utf-8")).decode("ascii").rstrip("=")
 
 
+def _file_id(url: str) -> tuple[str, str] | None:
+    """(site guid, file guid) of a getpreview.ashx?guidSite=..&guidFile=..
+    link, the form SharePoint gives a page picture picked from Site Assets.
+    /shares cannot read it: it names no path."""
+    parsed = urlparse(url)
+    if not parsed.path.lower().endswith("getpreview.ashx"):
+        return None
+    query = parse_qs(parsed.query)
+    site, file = (query.get("guidSite") or [""])[0], (query.get("guidFile") or [""])[0]
+    if not site or not file:
+        return None
+    return site.replace("-", "").lower(), file.replace("-", "").lower()
+
+
+#: Where a picture named by file id is looked for. Every such picture seen
+#: on production was there (9 kits, 2026-12-07); a page picture is uploaded
+#: to Site Assets by SharePoint itself.
+FILE_ID_LIST = "Site Assets"
+
+
+def _item(client, url: str) -> dict | None:
+    """The driveItem behind a picture address, or None when there is none
+    the app can read."""
+    ids = _file_id(url)
+    if ids is None:
+        return client._request("GET", f"/shares/{_share_token(direct_url(url))}/driveItem",
+                               params={"$select": "id,parentReference"})
+    from backend.config import settings
+    site_id = client.resolve_site(settings.graph_site_url).site_id
+    # "host,site guid,web guid": a picture on another site is one the app
+    # has no grant for (Sites.Selected) -- missing, as far as the Hub goes.
+    parts = site_id.split(",")
+    if len(parts) < 2 or parts[1].replace("-", "").lower() != ids[0]:
+        return None
+    f = ids[1]
+    if not re.fullmatch(r"[0-9a-f]{32}", f):
+        return None
+    guid = f"{f[:8]}-{f[8:12]}-{f[12:16]}-{f[16:20]}-{f[20:]}"
+    return client._request("GET", f"/sites/{site_id}/lists/{FILE_ID_LIST}/items/{guid}/driveItem",
+                           params={"$select": "id,parentReference"})
+
+
 def fetch(client, url: str) -> tuple[bytes, str] | None:
     """(bytes, content type) of the picture, or None when SharePoint has none."""
-    item = client._request("GET", f"/shares/{_share_token(direct_url(url))}/driveItem",
-                           params={"$select": "id,parentReference"})
+    item = _item(client, url)
     if not item:
         return None
     sets = client.thumbnails(item["parentReference"]["driveId"], item["id"])

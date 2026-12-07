@@ -35,9 +35,16 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 log = logging.getLogger(__name__)
 
 CACHE_DAYS = 7
-#: A picture SharePoint does not have (a CAD Image naming a missing file) is
-#: not asked for again on every view; nor, for this long, after an outage.
+#: A picture SharePoint does not have (a CAD Image naming a missing file, a
+#: 404) or will not give the app (a 403, e.g. Site Assets) is not asked for
+#: again for this long.
 MISS_HOURS = 6
+#: A fetch that failed for any other reason (network, 5xx, 429, 401) says
+#: nothing about the picture: asked again after this long, not six hours
+#: later -- creo-ai-advise showed its cover for six hours after one error on
+#: 2026-11-29 (C2, 2026-12-07). Short, not zero, so an outage does not send
+#: every card view to SharePoint.
+RETRY_MINUTES = 10
 _SUBDIR = ("private", "thumbs")
 
 
@@ -78,9 +85,17 @@ def fetch(client, url: str) -> tuple[bytes, str] | None:
     if not large.get("url"):
         return None
     response = client._client.get(large["url"])   # pre-authorised; no token
-    if response.status_code != 200 or not response.content:
+    if response.status_code in (403, 404, 410):
+        return None
+    if response.status_code != 200:
+        raise FetchFailed(f"HTTP {response.status_code} for the thumbnail file")
+    if not response.content:
         return None
     return response.content, response.headers.get("content-type") or "image/jpeg"
+
+
+class FetchFailed(Exception):
+    """The picture could not be fetched this time; it may well exist."""
 
 
 def warm(repo, client=None) -> int:
@@ -129,14 +144,34 @@ def _miss_path(mirror_dir: str, url: str) -> str:
     return _paths(mirror_dir, url)[0][:-4] + ".miss"
 
 
+def _retry_path(mirror_dir: str, url: str) -> str:
+    return _paths(mirror_dir, url)[0][:-4] + ".retry"
+
+
 def _young(path: str, seconds: float) -> bool:
     return os.path.exists(path) and time.time() - os.path.getmtime(path) < seconds
 
 
+def _holding_off(mirror_dir: str, url: str) -> bool:
+    """Known missing, or failed a moment ago: not worth asking again yet."""
+    return (_young(_miss_path(mirror_dir, url), MISS_HOURS * 3600)
+            or _young(_retry_path(mirror_dir, url), RETRY_MINUTES * 60))
+
+
 def _fresh(mirror_dir: str, url: str) -> bool:
-    """Cached and fresh, or known missing and not yet worth asking again."""
+    """Cached and fresh, or not yet worth asking again."""
     return (_young(_paths(mirror_dir, url)[0], CACHE_DAYS * 86400)
-            or _young(_miss_path(mirror_dir, url), MISS_HOURS * 3600))
+            or _holding_off(mirror_dir, url))
+
+
+def _mark(mirror_dir: str, url: str, keep: str | None) -> None:
+    """Leave exactly one marker -- `keep`, a path from _miss_path or
+    _retry_path -- or none (a picture fetched)."""
+    for path in (_miss_path(mirror_dir, url), _retry_path(mirror_dir, url)):
+        if path == keep:
+            open(path, "w").close()
+        elif os.path.exists(path):
+            os.remove(path)
 
 
 class Busy(Exception):
@@ -236,7 +271,8 @@ def _refresh_soon(mirror_dir: str, client, url: str) -> None:
 def get(mirror_dir: str, client, url: str, wait: bool = True) -> tuple[bytes, str] | None:
     """From the cache while it is fresh, else from SharePoint (and cached).
     A stale copy is still served when SharePoint cannot be reached; a picture
-    SharePoint does not have is remembered for MISS_HOURS. `wait=False`
+    SharePoint does not have is remembered for MISS_HOURS, a fetch that
+    failed for RETRY_MINUTES. `wait=False`
     (a viewer's request): raise Busy rather than queue for a fetch slot.
 
     `client` may be a Graph client or a function returning one (or None),
@@ -259,7 +295,7 @@ def get(mirror_dir: str, client, url: str, wait: bool = True) -> tuple[bytes, st
             return cached
     if callable(client):
         client = client()
-    if client is None or _young(_miss_path(mirror_dir, url), MISS_HOURS * 3600):
+    if client is None or _holding_off(mirror_dir, url):
         return cached
     if cached is not None and not wait:
         # A viewer never waits on SharePoint for a picture the Hub already
@@ -273,17 +309,25 @@ def get(mirror_dir: str, client, url: str, wait: bool = True) -> tuple[bytes, st
         if cached is not None:
             return cached
         raise Busy()
+    from backend.integrations.graph.client import GraphPermissionError
+    failed = False
     try:
         fresh = fetch(client, url)
+    except GraphPermissionError as exc:
+        # Refused, not broken: the app may not read this site (D20's Site
+        # Assets pictures). Asking again in minutes would not change that.
+        log.warning("thumbnail %s refused: %s", url[:120], exc)
+        fresh = None
     except Exception as exc:                                    # noqa: BLE001
         log.warning("thumbnail %s not fetched: %s", url[:120], exc)
-        fresh = None
+        fresh, failed = None, True
     finally:
         _slots.release()
     try:
         os.makedirs(os.path.dirname(data_path), exist_ok=True)
         if fresh is None:
-            open(_miss_path(mirror_dir, url), "w").close()
+            _mark(mirror_dir, url, _retry_path(mirror_dir, url) if failed
+                  else _miss_path(mirror_dir, url))
             return cached
         fresh = compact(*fresh)
         from backend.file_safety import replace, temp_path, write_json
@@ -293,8 +337,7 @@ def get(mirror_dir: str, client, url: str, wait: bool = True) -> tuple[bytes, st
         replace(tmp, data_path)
         write_json(meta_path,
                    {"content_type": fresh[1], "url": url, "compact": COMPACT_VERSION})
-        if os.path.exists(_miss_path(mirror_dir, url)):
-            os.remove(_miss_path(mirror_dir, url))
+        _mark(mirror_dir, url, None)
     except OSError as exc:
         log.warning("thumbnail cache not written: %s", exc)
     return fresh

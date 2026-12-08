@@ -1598,6 +1598,7 @@ function renderStoryIntro(asset) {
   // Clamped once it has been laid out; "Read more" only when it overflows.
   requestAnimationFrame(function () {
     if (body.scrollHeight <= body.clientHeight + 2) return;
+    body.classList.add("hub-story__intro--clamped");
     var more = document.createElement("button");
     more.type = "button";
     more.className = "hub-story__more";

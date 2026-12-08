@@ -1336,7 +1336,10 @@ a.hub-up__title:hover{text-decoration:underline}
 .hub-story__intro p{margin:0 0 8px}
 .hub-story__intro p:last-child{margin-bottom:0}
 .hub-story__intro h4{margin:12px 0 4px;font-size:13.5px;font-weight:700;color:var(--orion-text)}
-.hub-story__intro{max-height:7.8em;overflow:hidden;
+.hub-story__intro{max-height:7.8em;overflow:hidden}
+/* Faded only when the text is cut off: a mask on text that fits greys out
+   its last lines (Seb, 2026-12-08, three one-line paragraphs on a wide screen). */
+.hub-story__intro--clamped{
   -webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
 .hub-story__intro--open{max-height:none;-webkit-mask-image:none;mask-image:none}
 .hub-story__more{border:none;background:none;padding:4px 0 0;font:inherit;font-size:13px;font-weight:600;

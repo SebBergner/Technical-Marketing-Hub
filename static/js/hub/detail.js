@@ -1647,10 +1647,14 @@ function renderStorySections(box, asset, sections) {
     title.className = "hub-story__title";
     title.textContent = s.title || "Files";
     head.appendChild(title);
-    var count = document.createElement("span");
-    count.className = "hub-story__count";
-    count.textContent = s.files.length + (s.files.length === 1 ? " file" : " files");
-    head.appendChild(count);
+    /* A section with no files (an intro, a note) is not a section that
+     * should have one -- no "0 files" next to it (Liwei, 2026-12-10). */
+    if (s.files.length) {
+      var count = document.createElement("span");
+      count.className = "hub-story__count";
+      count.textContent = s.files.length + (s.files.length === 1 ? " file" : " files");
+      head.appendChild(count);
+    }
     group.appendChild(head);
     if (s.text && s.text.length) {
       var text = document.createElement("div");
@@ -1658,12 +1662,14 @@ function renderStorySections(box, asset, sections) {
       storyBlocks(text, s.text);
       group.appendChild(text);
     }
-    var list = document.createElement("div");
-    list.className = "vp-files__list";
-    s.files.forEach(function (f) {
-      list.appendChild(buildFileRow(asset, f, detailFileName(asset, f)));
-    });
-    group.appendChild(list);
+    if (s.files.length) {
+      var list = document.createElement("div");
+      list.className = "vp-files__list";
+      s.files.forEach(function (f) {
+        list.appendChild(buildFileRow(asset, f, detailFileName(asset, f)));
+      });
+      group.appendChild(list);
+    }
     box.appendChild(group);
   });
 }

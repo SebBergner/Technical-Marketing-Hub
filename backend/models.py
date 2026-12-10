@@ -526,7 +526,7 @@ class AssetBase(BaseModel):
     consensus_demo: dict | None = None
     #: Every Consensus demo this video stands for (2026-12-01): the chapter
     #: or demo it links, and the same video uploaded again on its own. Each
-    #: {"id", "uuid", "title", "url", "position", "of", "how", "hidden",
+    #: {"id", "uuid", "title", "url", "kind", "position", "of", "how", "hidden",
     #: "created_at"}; newest first. `consensus_demo` is the first of them.
     consensus_demos: list[dict] = Field(default_factory=list)
     #: A Consensus demo partly on SharePoint (2026-12-01): {"linked", "total",

@@ -2316,6 +2316,102 @@ function uploadRow(asset, record) {
 
 var LABEL_COLLECTIONS = "Advanced Video Demos";
 
+/* Manage -> Source IDs (Seb, TMH weekly 2026-12-08): the ids this demo has
+   in the systems it comes from, each with a copy button and, where one
+   exists, a link to it there. For the team only; nothing here is new data,
+   the page just never showed it. */
+var CONSENSUS_APP = "https://app.goconsensus.com";
+
+/* The demo's own page in Consensus, where its owner edits it: /demo/single/
+   or /demo/standard/ (a playlist), as Consensus's Demo Library links them
+   (read 2026-12-10). Other kinds, or a kind the sync did not record: the
+   library searched by the demo's internal title (cards.js consensusUrl). */
+function consensusPage(uuid, kind, named) {
+  if (kind === "single" || kind === "standard") {
+    return CONSENSUS_APP + "/demo/" + kind + "/" + encodeURIComponent(uuid);
+  }
+  return consensusUrl({ consensus_uuid: uuid, internal_title: named.internal_title,
+                        title: named.title });
+}
+
+function sourceIds(asset) {
+  var out = [];
+  var source = asset.source || "sharepoint";
+  if (source === "consensus") {
+    if (asset.consensus_uuid) {
+      out.push({ name: "Consensus", id: asset.consensus_uuid,
+                 url: consensusPage(asset.consensus_uuid, asset.consensus_kind, asset),
+                 open: "Open in Consensus" });
+    }
+  } else if (asset.source_item_id) {
+    out.push({ name: source === "sharepoint" ? "SharePoint" : source,
+               id: asset.source_item_id, url: asset.web_url || null,
+               open: source === "sharepoint" ? "Open in SharePoint" : "Open" });
+  }
+  var linked = source !== "consensus" ? asset.consensus_demo : null;
+  if (linked && linked.uuid) {
+    out.push({ name: "Consensus", id: linked.uuid, note: linked.title,
+               url: consensusPage(linked.uuid, linked.kind, linked), open: "Open in Consensus" });
+    // A playlist chapter: the ConsensusUUID column names the chapter's
+    // video, not the playlist (2026-12-01).
+    if (asset.consensus_uuid && asset.consensus_uuid !== linked.uuid) {
+      out.push({ name: "Consensus video", id: asset.consensus_uuid,
+                 note: "The video in that playlist this one is" });
+    }
+  } else if (source !== "consensus" && asset.consensus_uuid) {
+    out.push({ name: "Consensus", id: asset.consensus_uuid,
+               note: "Not a Consensus demo the Hub lists" });
+  }
+  if (asset.brightcove_id) out.push({ name: "Brightcove", id: asset.brightcove_id });
+  return out;
+}
+
+function copyId(button, text) {
+  var done = function () {
+    button.textContent = "Copied";
+    setTimeout(function () { button.textContent = "Copy"; }, 1500);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, function () {
+      window.prompt("Copy this id", text);
+    });
+  } else {
+    window.prompt("Copy this id", text);
+  }
+}
+
+function sourceRow(ids) {
+  var r = manageRow("Source IDs");
+  r.row.classList.add("hub-manage__row--srcids");
+  var list = mk("div", "hub-srcid__list");
+  ids.forEach(function (s) {
+    var item = mk("div", "hub-srcid");
+    var head = mk("div", "hub-srcid__head");
+    head.appendChild(mk("div", "hub-srcid__name", s.name));
+    var acts = mk("div", "hub-srcid__acts");
+    var copy = mk("button", "hub-srcid__btn", "Copy");
+    copy.type = "button";
+    copy.title = "Copy the " + s.name + " id";
+    copy.addEventListener("click", function () { copyId(copy, s.id); });
+    acts.appendChild(copy);
+    if (s.url) {
+      var open = mk("a", "hub-srcid__btn", "Open");
+      open.href = s.url;
+      open.target = "_blank";
+      open.rel = "noopener";
+      open.title = s.open || "Open";
+      acts.appendChild(open);
+    }
+    head.appendChild(acts);
+    item.appendChild(head);
+    item.appendChild(mk("code", "hub-srcid__id", s.id));
+    if (s.note) item.appendChild(mk("div", "hub-srcid__note", s.note));
+    list.appendChild(item);
+  });
+  r.state.appendChild(list);
+  return r.row;
+}
+
 function renderManage(asset) {
   var card = document.getElementById("vpFacts");
   if (!card) return;
@@ -2375,6 +2471,8 @@ function renderManage(asset) {
         pane.appendChild(collectionsRow(asset, manageRow(LABEL_COLLECTIONS), setState,
                                         manageButton));
       }
+      var ids = may.manage ? sourceIds(asset) : [];
+      if (ids.length) pane.appendChild(sourceRow(ids));
       var tab = card.querySelector('.hub-sidetabs__tab[data-pane="manage"]');
       var waiting = !!(view && view.pending && may.manage)
         || !!(uploadRecord && uploadRecord.status === "pending");

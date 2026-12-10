@@ -1060,6 +1060,17 @@ html:not(.hub-can-view_value_roadmap) .hub-roadmap-only{display:none !important}
 .hub-manage__btn:disabled{opacity:.55;cursor:default}
 .hub-manage__btn--primary{background:var(--orion-indigo);border-color:var(--orion-indigo);color:#fff}
 .hub-manage__btn--primary:hover:not(:disabled){background:var(--orion-indigo-strong);border-color:var(--orion-indigo-strong)}
+
+/* Manage -> Source IDs (2026-12-10; detail.js sourceRow) */
+.hub-srcid__list{display:flex;flex-direction:column;gap:8px}
+.hub-srcid{min-width:0}
+.hub-srcid__head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hub-srcid__name{font-size:12px;font-weight:650;color:var(--orion-text)}
+.hub-srcid__acts{display:flex;gap:4px;flex:none}
+.hub-srcid__btn{font:inherit;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:6px;border:1px solid var(--orion-border-md);background:var(--orion-surface);color:var(--orion-text);cursor:pointer;text-decoration:none;line-height:1.5}
+.hub-srcid__btn:hover{background:var(--orion-surface-2);border-color:var(--orion-text-3)}
+.hub-srcid__id{display:block;margin-top:2px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--orion-text-2);overflow-wrap:anywhere;user-select:all}
+.hub-srcid__note{display:block;margin-top:1px;font-size:11.5px;color:var(--orion-text-3)}
 .hub-manage__btn:focus-visible{outline:2px solid var(--orion-indigo);outline-offset:2px}
 .hub-manage__form{margin-top:8px}
 .hub-manage__lead{margin:0 0 6px;font-size:12px;color:var(--orion-text-2)}

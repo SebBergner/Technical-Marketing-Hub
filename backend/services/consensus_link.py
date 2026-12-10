@@ -243,6 +243,9 @@ def _entry(d: dict, position: int | None, how: str, hidden: bool) -> dict:
     many = len(_videos(d)) > 1
     return {"id": d["id"], "uuid": _uuid(d) or None, "title": d.get("title"),
             "internal_title": d.get("internal_title"), "url": d.get("web_url"),
+            # "single" / "standard" / ...: picks the demo's page in Consensus
+            # for Manage -> Source IDs (2026-12-10).
+            "kind": d.get("consensus_kind"),
             "position": position if many else None, "of": len(_videos(d)) if many else None,
             "how": how, "hidden": hidden, "created_at": d.get("consensus_created_at")}
 
@@ -275,7 +278,7 @@ def link(rows: list[dict]) -> list[dict]:
             entries.sort(key=lambda e: e["created_at"] or "", reverse=True)
             if entries:
                 r = {**r, "consensus_demos": entries, "consensus_demo": {
-                    k: entries[0][k] for k in ("id", "uuid", "title", "internal_title", "url")}}
+                    k: entries[0][k] for k in ("id", "uuid", "title", "internal_title", "url", "kind")}}
             if r["id"] in opens:
                 r = {**r, "stands_for": opens[r["id"]]}
         out.append(r)

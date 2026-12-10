@@ -103,6 +103,16 @@ def test_a_playlist_stays_until_every_chapter_is_linked():
     assert not out["v1"].get("stands_for")
 
 
+def test_the_linked_demo_says_its_kind_for_its_consensus_page():
+    """Manage -> Source IDs links /demo/standard/ or /demo/single/ by it."""
+    rows = DEMOS + [sp("v1", "Creo - Top Enhancements", 214, V1),
+                    sp("j", "PTC Jetstream", 242, SINGLE)]
+    out = {r["id"]: r for r in cl.link(rows)}
+    assert out["v1"]["consensus_demo"]["kind"] == "standard"
+    assert out["v1"]["consensus_demos"][0]["kind"] == "standard"
+    assert out["j"]["consensus_demo"]["kind"] == "single"
+
+
 def test_the_last_chapter_hides_it_and_its_old_link_opens_the_first():
     rows = DEMOS + [sp("v3", "Creo - Working Your Way", 138, V3),
                     sp("v1", "Creo - Top Enhancements", 214, V1),

@@ -24,31 +24,37 @@ from backend.config import settings
 FILE = "disclaimer_acceptances.json"
 ASK_AGAIN_DAYS = 365
 #: Change it whenever TEXT changes: everyone is then asked again.
-VERSION = "2026-11-05"
+VERSION = "2026-12-14"
 
 TITLE = "Customer Data Disclaimer"
-#: Word for word from the disclaimer Elio sent (2026-11-05).
-INTRO = ("PTC is providing customer datasets subject to your agreement to the following "
-         "terms and conditions. Click the “accept” button below to indicate your "
-         "acceptance of these terms and conditions and to represent and warrant to PTC that "
-         "you have authority to bind your organization to such terms and conditions.")
-TERMS = (
-    "The dataset and the information contained therein are the confidential information "
-    "of our customers. By clicking “accept”, you agree to limit your use of the "
-    "dataset solely for use as part of demonstrations of PTC products, and not for any "
-    "other purpose, and you agree not to provide the dataset to any third parties.",
-    "You further agree that all intellectual property rights in and to the dataset are the "
-    "property of our customers, and you will not modify or make any derivative works of "
-    "the dataset, or claim any rights in or to the dataset.",
-    "You understand that neither PTC nor our customers are providing any warranties with "
-    "respect to the dataset, and that it is provided on an “as is” basis, and you "
-    "agree that, to the extent consistent with applicable law, neither PTC nor our "
-    "customers nor any of their respective affiliates, directors, officers or employees "
-    "will have any liability associated with your use of the dataset.",
-    "You agree that, upon the request of either PTC or our customers, you will discontinue "
-    "all further use of the dataset and return or destroy all copies of the dataset in "
-    "your possession.",
+#: Word for word from the revised text Liwei sent (2026-12-14), which replaced
+#: the 2026-11-05 wording Elio sent (SharePoint's original pop-up).
+INTRO = ("PTC is making customer datasets available to you subject to the terms below. "
+         "By clicking \u201cAccept,\u201d you agree to these terms. If you are accepting on "
+         "behalf of a company or other organization, you also represent and warrant that "
+         "you have the authority to bind that organization to them.")
+#: (heading, text) per numbered term; the pop-up shows the heading in bold.
+TERM_PARTS = (
+    ("Confidentiality and permitted use.",
+     "The dataset and the information in it are the confidential information of PTC\u2019s "
+     "customers. You may use the dataset solely to demonstrate PTC products, and for no "
+     "other purpose. You may not disclose or provide the dataset to any third party."),
+    ("Ownership and modifications.",
+     "All intellectual property rights in the dataset belong to PTC\u2019s customers. You "
+     "may not modify the dataset, create derivative works from it, or claim any rights in "
+     "it, other than the transformations inherent in using the dataset within PTC products "
+     "for demonstration purposes."),
+    ("No warranty; limitation of liability.",
+     "The dataset is provided \u201cas is,\u201d without warranties of any kind. To the maximum "
+     "extent permitted by applicable law, neither PTC, its customers, nor their respective "
+     "affiliates, directors, officers, or employees will be liable for any loss or damage "
+     "arising from your use of the dataset."),
+    ("Return or destruction.",
+     "If PTC or a customer asks, you will promptly stop using the dataset and return or "
+     "securely destroy all copies in your possession or control."),
 )
+#: Each term as one string (heading and text), as the API has always sent them.
+TERMS = tuple(f"{head} {body}" for head, body in TERM_PARTS)
 
 
 def _path(data_dir: str | None = None) -> str:
@@ -94,7 +100,8 @@ def due(row: dict | None, now: datetime | None = None) -> bool:
 
 
 def text() -> dict:
-    return {"title": TITLE, "intro": INTRO, "terms": list(TERMS), "version": VERSION,
+    return {"title": TITLE, "intro": INTRO, "terms": list(TERMS),
+            "term_headings": [head for head, _ in TERM_PARTS], "version": VERSION,
             "ask_again_days": ASK_AGAIN_DAYS}
 
 

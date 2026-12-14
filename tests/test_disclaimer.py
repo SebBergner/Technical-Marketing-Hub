@@ -72,3 +72,16 @@ def test_admin_lists_who_accepted_with_a_csv(client):
     assert csv.status_code == 200 and "ann@ptc.com" in csv.text
     assert client.get("/api/admin/disclaimer",
                       headers=easyauth_headers("ann@ptc.com")).status_code == 403
+
+
+def test_the_text_of_2026_12_14_with_bold_headings(client):
+    d = status(client, "ann@ptc.com")
+    assert d["version"] == "2026-12-14"
+    assert d["intro"].startswith("PTC is making customer datasets available to you")
+    assert d["term_headings"] == ["Confidentiality and permitted use.",
+                                  "Ownership and modifications.",
+                                  "No warranty; limitation of liability.",
+                                  "Return or destruction."]
+    for head, term in zip(d["term_headings"], d["terms"]):
+        assert term.startswith(head + " ")
+    assert d["terms"][3].endswith("all copies in your possession or control.")

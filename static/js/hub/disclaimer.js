@@ -24,6 +24,15 @@ export async function askDisclaimerIfDue() {
   await new Promise(function (done) { show(d, done); });
 }
 
+/* One numbered term, its heading in bold (text of 2026-12-14). */
+function term(headings) {
+  return function (t, i) {
+    var head = headings[i];
+    if (!head || t.indexOf(head) !== 0) return "<li>" + escapeHtml(t) + "</li>";
+    return "<li><b>" + escapeHtml(head) + "</b>" + escapeHtml(t.slice(head.length)) + "</li>";
+  };
+}
+
 function show(d, done) {
   var overlay = document.createElement("div");
   overlay.className = "hub-disclaimer";
@@ -32,7 +41,7 @@ function show(d, done) {
     +   '<h2 class="hub-disclaimer__title" id="hubDisclaimerTitle">' + escapeHtml(d.title) + "</h2>"
     +   '<div class="hub-disclaimer__body">'
     +     "<p>" + escapeHtml(d.intro) + "</p>"
-    +     "<ul>" + d.terms.map(function (t) { return "<li>" + escapeHtml(t) + "</li>"; }).join("") + "</ul>"
+    +     "<ol>" + d.terms.map(term(d.term_headings || [])).join("") + "</ol>"
     +   "</div>"
     +   '<div class="hub-disclaimer__foot">'
     +     '<span class="hub-disclaimer__status" role="status"></span>'

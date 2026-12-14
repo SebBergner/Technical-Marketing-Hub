@@ -793,7 +793,9 @@ function aboutCard(settings, src) {
   var p = function (t) { det.appendChild(el("p", null, t)); };
   p("What is counted: every " + settings.product + " video, Live Demo Kit and Video Demo Kit "
     + "the Hub lists to PTC people, from the Demo Catalog, Demo Video, GXC Video and "
-    + "Consensus; archived and hidden demos are not. Counted once a month, on the first; "
+    + "Consensus; archived and hidden demos are not"
+    + ((settings.excluded_products || []).length ? ", nor demos showing only "
+       + settings.excluded_products.join(", ") : "") + ". Counted once a month, on the first; "
     + "a reviewer can count again at once. A demo in two capability areas counts in both.");
   p("Release, first that applies: set on the Hub by a reviewer; \"n/a\" for products with "
     + "releases of their own (" + (settings.own_versions || []).join(", ") + "); the kit's "
@@ -850,7 +852,7 @@ function adminTools() {
   var box = el("div", "hub-cov__admin");
   box.appendChild(el("h4", null, "Settings and suggestions"));
   box.appendChild(el("div", "hub-cov__meta", "Download the settings, change them (releases, "
-    + "areas, own_versions, launch_window_days, freshness) and upload them; a key left out "
+    + "areas, own_versions, excluded_products, launch_window_days, freshness) and upload them; a key left out "
     + "keeps its default. AI suggestions: {\"items\": {demo id: {areas, confidence, reason}}}."));
   var row = el("div", "hub-cov__actions");
   var dl = el("button", "hub-dash__csv", "Download settings");
@@ -858,7 +860,8 @@ function adminTools() {
   dl.addEventListener("click", function () {
     getJson("/api/coverage/settings?product=" + encodeURIComponent(cov.product)).then(function (d) {
       var keep = {};
-      ["releases", "earlier", "own_versions", "launch_window_days", "freshness", "areas", "types"]
+      ["releases", "earlier", "own_versions", "excluded_products", "launch_window_days",
+       "freshness", "areas", "types"]
         .forEach(function (k) { keep[k] = d[k]; });
       var blob = new Blob([JSON.stringify(keep, null, 2)], { type: "application/json" });
       var a = document.createElement("a");

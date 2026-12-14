@@ -14,8 +14,12 @@ answers change a file, not the program (Liwei, 2026-12-14: "按你觉得最优�
 
 What a demo is credited with, and on what evidence (`row`):
 
+* **Which demos.** The product's videos, LDKs and VDKs as the Hub lists
+  them, less those whose only Creo-umbrella products are
+  `excluded_products` (Creo Illustrate, Creo View, Creo Elements/Direct:
+  Elio, 2026-12-14, the CAD segment is Creo and Mathcad).
 * **Release.** Set on the Hub by a reviewer > not on Creo's release train
-  (Mathcad, Creo Illustrate, Creo View keep their own versions: "n/a") >
+  (Mathcad keeps its own versions: "n/a") >
   the folder's Product Version column > a version named in the title > the
   release current on its date. A date within `launch_window_days` before a
   launch counts for the coming release (teasers and launch videos; Elio's
@@ -95,6 +99,11 @@ DEFAULTS: dict[str, dict] = {
         #: Products with versions of their own: a demo showing only these is
         #: not on Creo's release train. Matched as name prefixes.
         "own_versions": ["Mathcad", "Creo Illustrate", "Creo View", "Creo Elements/Direct"],
+        #: Left out of the count altogether: a demo showing only these is not
+        #: counted (one that also shows Creo is). Elio, 2026-12-14: "For the
+        #: CAD segment it should only be Creo, Creo Parametric and Mathcad".
+        #: Matched as name prefixes.
+        "excluded_products": ["Creo Illustrate", "Creo View", "Creo Elements/Direct"],
         "launch_window_days": 45,
         "freshness": {"video_fresh_days": 365, "video_aging_days": 730,
                       "kit_fresh_behind": 1, "kit_aging_behind": 3},
@@ -179,12 +188,6 @@ DEFAULTS: dict[str, dict] = {
             {"name": "Mathcad",
              "definition": "Mathcad and Mathcad Prime (own releases).",
              "products": ["Mathcad", "Mathcad Prime"], "keywords": ["mathcad"]},
-            {"name": "Creo Illustrate",
-             "definition": "Creo Illustrate: technical illustrations (own releases).",
-             "products": ["Creo Illustrate"], "keywords": ["creo illustrate"]},
-            {"name": "Creo View",
-             "definition": "Creo View: visualisation (own releases).",
-             "products": ["Creo View"], "keywords": ["creo view"]},
         ],
     },
 }
@@ -276,6 +279,9 @@ def _check(cfg: dict) -> None:
     areas = [a.get("name") for a in cfg["areas"]]
     if not all(isinstance(n, str) and n.strip() for n in areas) or len(set(areas)) != len(areas):
         raise CoverageError("Every capability area needs a name of its own.")
+    for key in ("own_versions", "excluded_products"):
+        if not isinstance(cfg.get(key), list) or not all(isinstance(p, str) for p in cfg[key]):
+            raise CoverageError(f"{key} must be a list of product names.")
     for key in ("video_fresh_days", "video_aging_days", "kit_fresh_behind", "kit_aging_behind"):
         if not isinstance(cfg["freshness"].get(key), int):
             raise CoverageError(f"freshness.{key} must be a whole number.")
@@ -577,8 +583,21 @@ def demos(repo, cfg: dict) -> list:
     (the snapshot is the Hub's; a reader without GXC access is given the
     rows without them, `for_reader`)."""
     from backend.repositories.base import AssetQuery
-    return repo.list(AssetQuery(limit=10 ** 6, umbrella_families=[cfg["product"]],
-                                types=list(cfg["types"]))).items
+    listed = repo.list(AssetQuery(limit=10 ** 6, umbrella_families=[cfg["product"]],
+                                  types=list(cfg["types"]))).items
+    return [a for a in listed if not excluded(_get(a, "products") or [], cfg)]
+
+
+def excluded(products: list[str], cfg: dict) -> bool:
+    """Whether every product the demo shows *under this product's umbrella*
+    is one the count leaves out (`excluded_products`). Products of other
+    umbrellas don't keep a demo in: "Creo Illustrate + Windchill" is a
+    Windchill story, not a CAD one. A demo with no products is counted."""
+    from backend.services.taxonomy import umbrella_of
+    left_out = [p.lower() for p in cfg.get("excluded_products") or []]
+    own = [p for p in products if p and umbrella_of(p) == cfg["product"]]
+    return bool(left_out) and bool(own) and all(
+        any(p.lower().startswith(x) for x in left_out) for p in own)
 
 
 def load_tags(data_dir: str | None = None) -> dict:

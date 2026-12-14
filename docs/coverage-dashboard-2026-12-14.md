@@ -42,10 +42,16 @@ open questions yet, so every judgement is a setting and not code.
 
 ## Rules (defaults; all in settings)
 
+**Which demos.** The Hub's Creo videos, LDKs and VDKs, except those whose Creo-umbrella
+products are all in `excluded_products`: Creo Illustrate, Creo View, Creo Elements/Direct.
+Elio, 2026-12-14: "For the CAD segment it should only be Creo, Creo Parametric and Mathcad".
+A demo that also shows Creo Parametric (or any other counted Creo product) stays in. Products of
+other umbrellas don't keep a demo in, so "Creo Illustrate + Windchill" is left out.
+
 **Release.** The first rule that applies wins:
 1. Set on the Hub.
-2. "n/a" when the demo shows only products with releases of their own: Mathcad, Creo
-   Illustrate, Creo View, Creo Elements/Direct.
+2. "n/a" when the demo shows only products with releases of their own (`own_versions`).
+   After the exclusion above, in practice this is Mathcad.
 3. The Product Version column.
 4. A version named in the title.
 5. The release current on the publish date. A date up to 45 days before a launch counts for the
@@ -72,7 +78,8 @@ A demo may sit in more than one area and then counts in each of them.
 
 ## Numbers on the 2026-12-11 production data (copy, measured 2026-12-14)
 
-There are 507 Creo demos, the same set as the 2026-12-11 deck.
+There are 480 Creo demos. The 2026-12-11 deck counted 507: the 27 left out show only Creo
+Illustrate or Creo View (20), or those plus Windchill or Arbortext products (7).
 
 Release basis:
 
@@ -80,10 +87,10 @@ Release basis:
 |---|---|
 | Product Version | 218 |
 | Publish date | 202 |
-| n/a | 70 |
+| n/a (all Mathcad) | 43 |
 | Title | 17 |
 
-Before AI suggestions, areas came from products for 131 demos, from title words for 197, and 179
+Before AI suggestions, areas came from products for 104 demos, from title words for 197, and 179
 had none.
 
 The release counts differ from the deck for two reasons. The deck had no launch window and no
@@ -92,8 +99,9 @@ was (Elio).
 
 ## Open with Elio (see the 2026-12-11 discussion)
 
-1. Should Mathcad, Creo Illustrate and Creo View be on the Creo dashboard? Should they have
-   their own releases or "n/a"? Do the Illustrate and View versions follow Creo's?
+1. Answered 2026-12-14: the CAD segment is Creo, Creo Parametric and Mathcad. Still open:
+   should Mathcad stay an area on the Creo dashboard (release "n/a"), or get a dashboard of its
+   own with Mathcad Prime releases?
 2. Who owns the capability area list? At what granularity? Can a demo be in several areas? Is
    Product Launch an area?
 3. Which PMs review, and which areas does each one cover? Each needs *Tag capability areas and
@@ -106,7 +114,7 @@ was (Elio).
 
 ## Changing it after Elio answers
 
-- **Dates, areas, thresholds or own-version products:** in About the data, use Download
+- **Dates, areas, thresholds, own-version or excluded products:** in About the data, use Download
   settings, edit the file, then Upload settings, then Count now (or wait for the 1st).
 - **A demo's tag:** use Review tags.
 - **New AI suggestions:** in About the data, use Import AI suggestions. The JSON is shaped

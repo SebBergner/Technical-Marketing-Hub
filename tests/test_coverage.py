@@ -132,6 +132,21 @@ def test_releases_behind():
 
 
 # ─────────────────────────────────────────────────────────────── settings
+def test_the_cad_segment_is_creo_and_mathcad():
+    """Elio, 2026-12-14: Creo Illustrate and Creo View are not counted;
+    a demo that also shows Creo is; one that adds only other umbrellas'
+    products (Windchill, Arbortext) is not."""
+    assert cv.excluded(["Creo Illustrate"], CFG)
+    assert cv.excluded(["Creo Illustrate", "Windchill"], CFG)
+    assert cv.excluded(["Arbortext Editor", "Creo Illustrate", "Windchill PDMLink"], CFG)
+    assert cv.excluded(["Creo View", "Creo Illustrate"], CFG)
+    assert not cv.excluded(["Creo Illustrate", "Creo Parametric"], CFG)
+    assert not cv.excluded(["Mathcad Prime"], CFG)
+    assert not cv.excluded([], CFG)
+    names = [a["name"] for a in CFG["areas"]]
+    assert "Mathcad" in names and "Creo Illustrate" not in names and "Creo View" not in names
+
+
 def test_settings_replace_whole_keys_and_null_restores(data_dir_in_tmp):
     out = cv.save_config("Creo", {"launch_window_days": 30}, "ops")
     assert out["launch_window_days"] == 30 and out["customised"] == ["launch_window_days"]
@@ -143,6 +158,8 @@ def test_settings_the_counting_cannot_use_are_refused(data_dir_in_tmp):
     with pytest.raises(cv.CoverageError, match="order"):
         cv.save_config("Creo", {"releases": [{"name": "B", "ga": "2020-01-01"},
                                               {"name": "A", "ga": "2019-01-01"}]}, "ops")
+    with pytest.raises(cv.CoverageError, match="excluded_products"):
+        cv.save_config("Creo", {"excluded_products": "Creo View"}, "ops")
     with pytest.raises(cv.CoverageError, match="Unknown"):
         cv.save_config("Creo", {"colour": "red"}, "ops")
     with pytest.raises(cv.CoverageError, match="No coverage"):
@@ -161,6 +178,9 @@ MATHCAD = {"id": "mathcad-kit", "type": "vdk", "source": "sharepoint", "title": 
            "product_version": "10.0", "uploaded_at": "2024-03-25"}
 WINDCHILL = {"id": "wc-kit", "type": "ldk", "source": "sharepoint", "title": "Windchill Kit",
              "products": ["Windchill"], "segment": "PLM", "source_item_id": "f3"}
+ILLUSTRATE = {"id": "illustrate-kit", "type": "vdk", "source": "sharepoint",
+              "title": "Creo Illustrate Kit", "products": ["Creo Illustrate"], "segment": "CAD",
+              "source_item_id": "f5", "uploaded_at": "2025-03-25"}
 GXC = {"id": "gxc-creo-sim", "type": "video", "source": "sharepoint",
        "title": "Creo Simulation Live for GXC", "products": ["Creo Simulation Live"],
        "segment": "CAD", "source_item_id": "f4", "uploaded_at": "2026-01-05"}
@@ -176,7 +196,7 @@ def client(tmp_path, monkeypatch):
     (tmp_path / "mirror").mkdir()
     (tmp_path / "owned").mkdir(exist_ok=True)
     (tmp_path / "mirror" / "sharepoint.json").write_text(
-        json.dumps([KIT, MATHCAD, WINDCHILL]), encoding="utf-8")
+        json.dumps([KIT, MATHCAD, WINDCHILL, ILLUSTRATE]), encoding="utf-8")
     (tmp_path / "mirror" / "consensus.json").write_text(json.dumps([VIDEO]), encoding="utf-8")
     (tmp_path / "mirror" / "gxc_video.json").write_text(json.dumps([GXC]), encoding="utf-8")
     access.create_group("PMs", "", ["view_hub", "view_reports", "tag_coverage"],
@@ -206,7 +226,8 @@ def test_partners_and_strangers_see_nothing(client):
 def test_a_snapshot_counts_the_products_demos(client):
     r = client.post("/api/coverage/refresh", headers=TAGGER)
     assert r.status_code == 200, r.text
-    assert r.json()["demos"] == 4, "Creo kit, Creo video, Mathcad kit, GXC video; not Windchill"
+    assert r.json()["demos"] == 4, \
+        "Creo kit, Creo video, Mathcad kit, GXC video; not Windchill, not Creo Illustrate"
     d = client.get("/api/coverage", headers=TAGGER).json()
     assert d["can_tag"] and d["history"] == [date.today().isoformat()]
     rows = {r["id"]: r for r in d["snapshot"]["rows"]}

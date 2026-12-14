@@ -8,9 +8,11 @@
  *
  * Colour (2026-10-26, Liwei: "more eye-catching"): each asset type keeps one
  * colour everywhere -- the type donut, the month columns, usage by type --
- * from the dataviz reference palette's first five categorical slots
- * (--viz-1..5 in hub.css, validated against the Hub's light and dark
- * surfaces). Segments take the same slots in their own donut; "Not set" is
+ * (.hub-type--* in hub.css). Since 2026-12-14 videos, LDKs and VDKs are
+ * blue, deep violet and light cyan, shared with the Coverage tab, so no type
+ * looks like the Fresh/Aging/Stale colours there; CAD models and VMs keep
+ * --viz-4/5 (all checked against the Hub's light and dark surfaces).
+ * Segments take the --viz-1..5 slots in their own donut; "Not set" is
  * always neutral grey. Video age is one blue stepped light to dark
  * (--viz-age-1..5, validated as an ordinal ramp). Three light-mode slots sit
  * below 3:1 on white, so every chart prints its numbers beside the marks
@@ -21,7 +23,8 @@ import { navMarkHtml } from "./nav.js";
 import { el } from "../shared/dom.js";
 
 var TYPE_ORDER = ["video", "ldk", "vdk", "cad_model", "vm"];
-var TYPE_COLOR = { video: 1, ldk: 2, vdk: 3, cad_model: 4, vm: 5 };
+var TYPE_CLASS = { video: "hub-type--video", ldk: "hub-type--ldk", vdk: "hub-type--vdk",
+                   cad_model: "hub-type--cad_model", vm: "hub-type--vm" };
 
 function svgEl(tag, attrs) {
   var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -227,7 +230,7 @@ function monthChart(cardEl, months) {
   var legend = el("ul", "hub-dash__legend hub-dash__legend--row");
   TYPE_ORDER.forEach(function (t) {
     var li = el("li");
-    li.appendChild(el("span", "hub-dash__swatch hub-dash__c" + TYPE_COLOR[t]));
+    li.appendChild(el("span", "hub-dash__swatch " + TYPE_CLASS[t]));
     li.appendChild(el("span", null, typeLabel(t)));
     legend.appendChild(li);
   });
@@ -240,7 +243,7 @@ function monthChart(cardEl, months) {
     stack.style.height = (total * 100 / max) + "%";
     TYPE_ORDER.forEach(function (t) {
       if (!m[t]) return;
-      var part = el("span", "hub-dash__month-part hub-dash__c" + TYPE_COLOR[t]);
+      var part = el("span", "hub-dash__month-part " + TYPE_CLASS[t]);
       part.style.flexGrow = String(m[t]);
       stack.appendChild(part);
     });
@@ -302,7 +305,7 @@ function renderLibrary(host, d) {
     downloadCsv("hub-type", ["Type", "Count"], d.types.map(function (t) { return [t.label, t.count]; }));
   });
   types.appendChild(donut(types, d.types.map(function (t) {
-    return { label: t.label, count: t.count, cls: "hub-dash__c" + TYPE_COLOR[t.type],
+    return { label: t.label, count: t.count, cls: TYPE_CLASS[t.type] || "hub-dash__c1",
              href: "/?type=" + encodeURIComponent(t.type) };
   }), d.total, "items"));
   top.appendChild(types);
@@ -372,7 +375,7 @@ function usageByTypeCard(rows, period) {
   }
   c.appendChild(barList(c, rows.map(function (r) {
     return { value: r.type, label: typeLabel(r.type), count: r.views + r.downloads,
-             cls: "hub-dash__c" + (TYPE_COLOR[r.type] || 1),
+             cls: TYPE_CLASS[r.type] || "hub-dash__c1",
              note: r.demos + " items used" };
   }), null, { thick: true }));
   return c;

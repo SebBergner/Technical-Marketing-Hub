@@ -11,9 +11,11 @@
  * it is credited with and why, and an editor that keeps their choice on the
  * Hub. "Count now" takes a new snapshot so the Dashboard shows the result.
  *
- * Colour: each type keeps its Library-tab colour (--viz-1..3); freshness is
- * always written out, never colour alone; every chart has its numbers
- * beside the marks. */
+ * Colour: the three types use blue, deep violet and light cyan (--type-video,
+ * --type-ldk, --type-vdk in hub.css, shared with the Library tab), hues that carry no good/bad meaning, so
+ * they never read as the Fresh/Aging/Stale status colours (Liwei,
+ * 2026-12-14). Freshness is always written out, never colour alone; every
+ * chart has its numbers beside the marks. */
 
 import { el } from "../shared/dom.js";
 import { report } from "./util.js";
@@ -22,7 +24,7 @@ var TYPES = ["video", "ldk", "vdk"];
 var TYPE_NAME = { video: "Videos", ldk: "Live Demo Kits", vdk: "Video Demo Kits" };
 var TYPE_SHORT = { video: "Videos", ldk: "LDKs", vdk: "VDKs" };
 var TYPE_ONE = { video: "Video", ldk: "LDK", vdk: "VDK" };
-var TYPE_COLOR = { video: 1, ldk: 2, vdk: 3 };
+var TYPE_CLASS = { video: "hub-type--video", ldk: "hub-type--ldk", vdk: "hub-type--vdk" };
 var FRESHNESS = ["Fresh", "Aging", "Stale", "Not rated"];
 var NOT_TAGGED = "Not tagged";
 var NA = "n/a";
@@ -37,7 +39,7 @@ var RELEASE_BASIS = { hub: "Set on the Hub", own_versions: "Own releases",
 var cov = {
   product: "Creo", data: null, review: null, mode: "view", day: null,
   filters: { area: "", type: "", release: "", fresh: "", q: "", todo: false },
-  shown: PAGE, open: null, busy: false
+  shown: PAGE, open: null, busy: false, tlAll: false
 };
 
 /* ------------------------------------------------------------ fetching */
@@ -196,10 +198,11 @@ function draw(pane) {
   }
   var rows = src.rows, settings = src.settings;
   pane.appendChild(tiles(rows));
-  var top = el("div", "hub-cov__two");
-  top.appendChild(areaCard(rows, settings, pane));
-  top.appendChild(releaseCard(rows, settings, pane));
-  pane.appendChild(top);
+  pane.appendChild(areaCard(rows, settings, pane));
+  // Demos by release gets a row of its own: it is the chart Elio's manager
+  // reads first (Liwei, 2026-12-14).
+  pane.appendChild(releaseCard(rows, settings, pane));
+  pane.appendChild(timelineCard(rows, settings, pane));
   pane.appendChild(matrixCard(rows, settings, pane));
   pane.appendChild(libraryCard(rows, settings, pane, src.live));
   pane.appendChild(aboutCard(settings, src));
@@ -329,6 +332,7 @@ function areaCard(rows, settings, pane) {
   var stats = byArea(rows, settings).filter(function (o) { return o.total || o.area !== NOT_TAGGED; });
   var max = Math.max.apply(null, [1].concat(stats.map(function (o) {
     return Math.max(o.video, o.ldk, o.vdk); })));
+  var newest = releaseNames(settings).length - 2;  // the last before n/a
   var c = cardWithHead("Coverage by capability area",
     "Demos per area and type; an area's freshness is its freshest demo's. Pick an area "
     + "to list its demos.", function () {
@@ -341,7 +345,8 @@ function areaCard(rows, settings, pane) {
     });
   var t = el("table", "hub-cov__table hub-cov__grid");
   var head = el("tr");
-  ["Capability area", "Videos", "LDKs", "VDKs", "Total", "Newest", "Latest release", "Status"]
+  ["Capability area", "Videos", "LDKs", "VDKs", "Total", "Freshness mix", "Newest",
+    "Latest release", "Status"]
     .forEach(function (h, i) {
       var th = el("th", i > 0 && i < 5 ? "num" : null, h);
       th.scope = "col";
@@ -361,8 +366,9 @@ function areaCard(rows, settings, pane) {
     name.appendChild(b);
     tr.appendChild(name);
     TYPES.forEach(function (ty) {
-      var td = el("td", "num hub-cov__heat hub-dash__c" + TYPE_COLOR[ty]);
-      td.style.setProperty("--a", String(o[ty] ? 0.12 + 0.6 * o[ty] / max : 0));
+      var td = el("td", "num hub-cov__heat " + TYPE_CLASS[ty]);
+      // Capped at 0.5 so the number stays readable on the deep violet.
+      td.style.setProperty("--a", String(o[ty] ? 0.1 + 0.4 * o[ty] / max : 0));
       if (o[ty]) {
         var cell = el("button", "hub-cov__cell", String(o[ty]));
         cell.type = "button";
@@ -376,8 +382,16 @@ function areaCard(rows, settings, pane) {
       tr.appendChild(td);
     });
     tr.appendChild(el("td", "num hub-cov__total", String(o.total)));
+    tr.appendChild(mixCell(o));
     tr.appendChild(el("td", "hub-cov__nowrap", o.newest ? shortDate(o.newest) : "–"));
-    tr.appendChild(el("td", "hub-cov__nowrap", o.latestName || "–"));
+    var lr = el("td", "hub-cov__nowrap", o.latestName || "–");
+    if (o.latestName) {
+      // How far the area's newest release is behind the product's newest.
+      var behind = newest - o.latest;
+      lr.appendChild(el("div", "hub-cov__meta", behind === 0 ? "newest release"
+        : behind + (behind === 1 ? " release" : " releases") + " behind"));
+    }
+    tr.appendChild(lr);
     var st = el("td");
     st.appendChild(statusPill(o.status));
     tr.appendChild(st);
@@ -388,6 +402,29 @@ function areaCard(rows, settings, pane) {
   scroll.appendChild(t);
   c.appendChild(scroll);
   return c;
+}
+
+/* An area's demos by freshness as one thin bar, the counts written under
+ * it (Elio's "age profile"). The status colours are right here: this is
+ * the one place they mean what they say. */
+function mixCell(o) {
+  var td = el("td", "hub-cov__mix-cell");
+  if (!o.total) { td.appendChild(el("span", "hub-cov__none", "–")); return td; }
+  var bar = el("div", "hub-cov__mix");
+  bar.setAttribute("role", "img");
+  var said = FRESHNESS.filter(function (f) { return o.fresh[f]; }).map(function (f) {
+    return o.fresh[f] + " " + f.toLowerCase();
+  });
+  bar.setAttribute("aria-label", said.join(", "));
+  FRESHNESS.forEach(function (f) {
+    if (!o.fresh[f]) return;
+    var seg = el("span", "hub-cov__mix-" + f.toLowerCase().replace(/\s+/g, "-"));
+    seg.style.flexGrow = String(o.fresh[f]);
+    bar.appendChild(seg);
+  });
+  td.appendChild(bar);
+  td.appendChild(el("div", "hub-cov__meta", said.join(" · ")));
+  return td;
 }
 
 function releaseCard(rows, settings, pane) {
@@ -423,13 +460,14 @@ function releaseCard(rows, settings, pane) {
     stack.style.height = Math.max(2, Math.round(150 * o.total / max)) + "px";
     TYPES.slice().reverse().forEach(function (t) {
       if (!o[t]) return;
-      var seg = el("span", "hub-cov__seg hub-dash__c" + TYPE_COLOR[t]);
+      var seg = el("span", "hub-cov__seg " + TYPE_CLASS[t]);
       seg.style.flexGrow = String(o[t]);
       stack.appendChild(seg);
     });
     col.appendChild(stack);
-    col.appendChild(el("span", "hub-cov__col-label", o.release.replace(/^Creo /, "")
-      .replace(/ or earlier$/, "−")));
+    col.appendChild(el("span", "hub-cov__col-label", o.release));
+    var ga = gaOf(settings, o.release);
+    if (ga) col.appendChild(el("span", "hub-cov__col-ga", "GA " + shortDate(ga)));
     chart.appendChild(col);
   });
   c.appendChild(chart);
@@ -439,12 +477,202 @@ function releaseCard(rows, settings, pane) {
 function legend() {
   var l = el("div", "hub-cov__legend");
   TYPES.forEach(function (t) {
-    var i = el("span", "hub-cov__key hub-dash__c" + TYPE_COLOR[t]);
+    var i = el("span", "hub-cov__key " + TYPE_CLASS[t]);
     i.appendChild(el("i"));
     i.appendChild(document.createTextNode(TYPE_NAME[t]));
     l.appendChild(i);
   });
   return l;
+}
+
+function gaOf(settings, name) {
+  for (var i = 0; i < settings.releases.length; i++) {
+    if (settings.releases[i].name === name) return settings.releases[i].ga || null;
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------ timeline */
+
+/* Elio's "Release timeline by extension": a lane per capability area, a dot
+ * per demo on its publish date, a dashed line at each release's GA. A demo
+ * in two areas sits in both lanes. Dots are coloured by type, and it opens
+ * on the last TL_RECENT releases with an All years switch. Liwei picked this
+ * over colouring by release, as Elio's concept did (2026-12-14): a dozen
+ * release colours could not be told apart, and the GA lines already show
+ * the release. */
+
+var SVG_NS = "http://www.w3.org/2000/svg";
+var TL_RECENT = 4;
+var TL_LANE = 26;
+
+function svgEl(tag, attrs, text) {
+  var n = document.createElementNS(SVG_NS, tag);
+  Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function dayNum(iso) { return Date.parse(iso + "T00:00:00Z") / 864e5; }
+
+function spread(id) {
+  // The same small vertical offset for a demo every time, so dots on the
+  // same day don't sit exactly on top of each other.
+  var h = 0;
+  for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
+  return (h % 7 - 3) * 2;
+}
+
+function timelineCard(rows, settings, pane) {
+  var rels = settings.releases.filter(function (r) { return r.ga; });
+  var recent = rels[Math.max(0, rels.length - 1 - TL_RECENT)];
+  var from = !cov.tlAll && recent ? dayNum(recent.ga) - 45 : null;
+  var shown = rows.filter(function (r) {
+    return r.published && (from === null || dayNum(r.published) >= from);
+  });
+  var lanes = areaNames(settings).filter(function (a) {
+    return shown.some(function (r) { return areasOf(r).indexOf(a) >= 0; });
+  });
+  var c = cardWithHead("Release timeline by capability area",
+    "Each dot is a demo on its publish date; dashed lines mark each release's GA. A demo "
+    + "in two areas shows in both. Point at a dot for its details, click it to open the demo.",
+    function () {
+      csv("coverage-timeline", ["Demo", "Type", "Capability areas", "Published", "Release"],
+        shown.map(function (r) {
+          return [r.title, TYPE_ONE[r.type], areasOf(r).join("; "), r.published, releaseOf(r)];
+        }));
+    });
+  c.classList.add("hub-cov__tl-card");
+  var keys = el("div", "hub-cov__tl-keys");
+  keys.appendChild(legend());
+  var modes = el("div", "hub-cov__modes");
+  modes.setAttribute("role", "group");
+  modes.setAttribute("aria-label", "Years shown");
+  [[false, (recent ? recent.name : "Recent") + " onward"], [true, "All years"]]
+    .forEach(function (m) {
+      var b = el("button", "hub-cov__mode", m[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(!!cov.tlAll === m[0]));
+      b.addEventListener("click", function () {
+        if (!!cov.tlAll === m[0]) return;
+        cov.tlAll = m[0];
+        c.replaceWith(timelineCard(rows, settings, pane));
+      });
+      modes.appendChild(b);
+    });
+  keys.appendChild(modes);
+  c.appendChild(keys);
+  var box = el("div", "hub-cov__tl");
+  var tip = el("div", "hub-cov__tip");
+  tip.hidden = true;
+  box.appendChild(tip);
+  c.appendChild(box);
+  if (!shown.length) {
+    box.appendChild(el("div", "hub-act__sub", "No demos with a publish date."));
+    return c;
+  }
+  var lastWidth = 0;
+  var watch = new ResizeObserver(function () {
+    if (!box.isConnected) { watch.disconnect(); return; }
+    var w = box.clientWidth;
+    if (!w || w === lastWidth) return;
+    lastWidth = w;
+    drawTimeline(box, tip, w, shown, lanes, rels, pane);
+  });
+  watch.observe(box);
+  return c;
+}
+
+function drawTimeline(box, tip, width, shown, lanes, rels, pane) {
+  var old = box.querySelector("svg");
+  if (old) old.remove();
+  tip.hidden = true;
+  var W = Math.max(width, 320);
+  var narrow = W < 700;
+  var m = { l: narrow ? 160 : 262, r: 16, t: 40, b: 28 };
+  var H = m.t + m.b + lanes.length * TL_LANE;
+  var days = shown.map(function (r) { return dayNum(r.published); });
+  var lo = Math.min.apply(null, days) - 30;
+  var hi = Math.max.apply(null, days.concat(rels.map(function (r) { return dayNum(r.ga); }))) + 30;
+  var x = function (d) { return m.l + (d - lo) / (hi - lo) * (W - m.l - m.r); };
+  var svg = svgEl("svg", { width: W, height: H, role: "img",
+    "aria-label": "Timeline of " + shown.length + " demos by capability area, with each "
+      + "release's GA date marked. The same demos are listed in the table below." });
+  lanes.forEach(function (a, i) {
+    var y = m.t + i * TL_LANE;
+    var on = cov.filters.area === a;
+    if (on || i % 2 === 0) {
+      svg.appendChild(svgEl("rect", { x: m.l, y: y, width: W - m.l - m.r, height: TL_LANE,
+        "class": on ? "hub-cov__tl-band is-on" : "hub-cov__tl-band" }));
+    }
+    var max = narrow ? 24 : 40;
+    var label = svgEl("text", { x: m.l - 8, y: y + TL_LANE / 2 + 4, "text-anchor": "end",
+      "class": "hub-cov__tl-lane" + (on ? " is-on" : "") },
+      a.length > max ? a.slice(0, max - 1) + "…" : a);
+    label.appendChild(svgEl("title", {}, a + " · pick to list its demos"));
+    label.addEventListener("click", function () { pick(pane, { area: a }); });
+    svg.appendChild(label);
+  });
+  var lastX = -1e9, row = 0;
+  rels.forEach(function (r) {
+    var d = dayNum(r.ga);
+    if (d < lo || d > hi) return;
+    var gx = x(d);
+    var line = svgEl("line", { x1: gx, x2: gx, y1: m.t - 4, y2: H - m.b,
+      "class": "hub-cov__tl-ga" });
+    svg.appendChild(line);
+    row = gx - lastX < 64 ? 1 - row : 0;
+    lastX = gx;
+    var t = svgEl("text", { x: gx, y: row ? m.t - 8 : m.t - 22, "text-anchor": "middle",
+      "class": "hub-cov__tl-ga-label" }, r.name);
+    t.appendChild(svgEl("title", {}, r.name + " GA " + longDate(r.ga)));
+    svg.appendChild(t);
+  });
+  var y0 = new Date(lo * 864e5).getUTCFullYear() + 1;
+  var y1 = new Date(hi * 864e5).getUTCFullYear();
+  var step = (W - m.l - m.r) / Math.max(1, y1 - y0 + 1) < 44 ? 2 : 1;
+  for (var yr = y0; yr <= y1; yr += step) {
+    var tx = x(dayNum(yr + "-01-01"));
+    svg.appendChild(svgEl("line", { x1: tx, x2: tx, y1: H - m.b, y2: H - m.b + 4,
+      "class": "hub-cov__tl-tick" }));
+    svg.appendChild(svgEl("text", { x: tx, y: H - m.b + 16, "text-anchor": "middle",
+      "class": "hub-cov__tl-year" }, String(yr)));
+  }
+  svg.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b,
+    "class": "hub-cov__tl-tick" }));
+  shown.forEach(function (r) {
+    areasOf(r).forEach(function (a) {
+      var i = lanes.indexOf(a);
+      if (i < 0) return;
+      var dot = svgEl("circle", { cx: x(dayNum(r.published)),
+        cy: m.t + i * TL_LANE + TL_LANE / 2 + spread(r.id), r: 4.5,
+        "class": "hub-cov__tl-dot " + TYPE_CLASS[r.type]
+          + (cov.filters.area && cov.filters.area !== a ? " is-dim" : "") });
+      dot.addEventListener("mouseenter", function (ev) { showTip(box, tip, ev, r, a); });
+      dot.addEventListener("mouseleave", function () { tip.hidden = true; });
+      dot.addEventListener("click", function () {
+        location.hash = "#/asset/" + encodeURIComponent(r.id);
+      });
+      svg.appendChild(dot);
+    });
+  });
+  box.appendChild(svg);
+}
+
+function showTip(box, tip, ev, r, area) {
+  tip.innerHTML = "";
+  tip.appendChild(el("b", null, r.title));
+  [TYPE_ONE[r.type] + " · " + area,
+   "Published " + longDate(r.published) + (r.freshness ? " · " + r.freshness : ""),
+   releaseOf(r) + (RELEASE_BASIS[r.release_basis] ? " · " + RELEASE_BASIS[r.release_basis] : "")
+     + (r.release_confidence ? ", " + r.release_confidence : "")
+  ].forEach(function (s) { tip.appendChild(el("span", null, s)); });
+  tip.hidden = false;
+  var b = box.getBoundingClientRect();
+  var left = Math.min(Math.max(ev.clientX - b.left + 12, 0), Math.max(box.clientWidth - 262, 0));
+  var top = ev.clientY - b.top - tip.offsetHeight - 10;
+  tip.style.left = left + "px";
+  tip.style.top = (top < 0 ? ev.clientY - b.top + 14 : top) + "px";
 }
 
 function matrixCard(rows, settings, pane) {
@@ -458,7 +686,9 @@ function matrixCard(rows, settings, pane) {
     areasOf(r).forEach(function (a) {
       var k = a + "|" + r.release;
       grid[k] = (grid[k] || 0) + 1;
-      if (grid[k] > max) max = grid[k];
+      // n/a (Mathcad, all 43 in one cell) would set the scale and fade
+      // every release cell, so it is left out of it.
+      if (r.release !== NA && grid[k] > max) max = grid[k];
     });
   });
   areas = areas.filter(function (a) {
@@ -479,7 +709,15 @@ function matrixCard(rows, settings, pane) {
   corner.scope = "col";
   head.appendChild(corner);
   releases.forEach(function (n) {
-    var th = el("th", "num", n.replace(/^Creo /, "").replace(/ or earlier$/, "−"));
+    // The full name, on two lines ("Creo" over "4.0") so 13 columns still fit.
+    var th = el("th", "num hub-cov__relhead");
+    var parts = n.match(/^(\S+) (.+)$/);
+    if (parts) {
+      th.appendChild(el("span", null, parts[1]));
+      th.appendChild(el("span", null, parts[2]));
+    } else {
+      th.textContent = n;
+    }
     th.scope = "col";
     th.title = n;
     head.appendChild(th);
@@ -495,7 +733,7 @@ function matrixCard(rows, settings, pane) {
     releases.forEach(function (n) {
       var v = grid[a + "|" + n] || 0;
       var td = el("td", "num hub-cov__heat hub-cov__heat--ink");
-      td.style.setProperty("--a", String(v ? 0.1 + 0.65 * v / max : 0));
+      td.style.setProperty("--a", String(v ? 0.08 + 0.42 * Math.min(1, v / max) : 0));
       if (v) {
         var b = el("button", "hub-cov__cell", String(v));
         b.type = "button";
@@ -653,7 +891,7 @@ function demoRow(r, settings, pane) {
     (r.products || []).slice(0, 3)).join(" · ")));
   tr.appendChild(name);
   var ty = el("td");
-  var chip = el("span", "hub-cov__type hub-dash__c" + TYPE_COLOR[r.type], TYPE_ONE[r.type]);
+  var chip = el("span", "hub-cov__type " + TYPE_CLASS[r.type], TYPE_ONE[r.type]);
   ty.appendChild(chip);
   tr.appendChild(ty);
   var ar = el("td", "hub-cov__areas-cell");

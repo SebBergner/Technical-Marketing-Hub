@@ -15,6 +15,7 @@ from tests.test_auth import easyauth_headers
 
 TAGGER = easyauth_headers("pm@ptc.com")            # Tag capability areas and releases
 STAFF = easyauth_headers("someone@ptc.com")        # PTC employee: View Hub activity
+READER = easyauth_headers("boss@ptc.com")           # View Admin: may read Coverage, no GXC
 OPS = easyauth_headers("ops@ptc.com")              # Run sync & migration
 PARTNER = easyauth_headers("p@partner.it")
 
@@ -207,18 +208,36 @@ def client(tmp_path, monkeypatch):
         json.dumps([KIT, MATHCAD, WINDCHILL, ILLUSTRATE]), encoding="utf-8")
     (tmp_path / "mirror" / "consensus.json").write_text(json.dumps([VIDEO]), encoding="utf-8")
     (tmp_path / "mirror" / "gxc_video.json").write_text(json.dumps([GXC]), encoding="utf-8")
-    access.create_group("PMs", "", ["view_hub", "view_reports", "tag_coverage"],
+    # Coverage needs View Admin on every call until Elio approves it (2026-12-14).
+    access.create_group("PMs", "", ["view_hub", "view_reports", "view_admin", "tag_coverage"],
                         ["pm@ptc.com"], "t")
-    access.create_group("Ops", "", ["view_hub", "view_reports", "run_sync"], ["ops@ptc.com"], "t")
+    access.create_group("Ops", "", ["view_hub", "view_reports", "view_admin", "run_sync"],
+                        ["ops@ptc.com"], "t")
+    access.create_group("Readers", "", ["view_hub", "view_reports", "view_admin"],
+                        ["boss@ptc.com"], "t")
     c = TestClient(app, base_url="http://localhost")
     c.tmp = tmp_path
     return c
 
 
 def test_before_the_first_snapshot_the_tab_says_so(client):
-    d = client.get("/api/coverage", headers=STAFF).json()
+    d = client.get("/api/coverage", headers=READER).json()
     assert d["snapshot"] is None and d["products"] == ["Creo"]
     assert d["can_tag"] is False and d["can_configure"] is False
+
+
+def test_only_administrators_see_coverage_until_it_is_approved(client):
+    """Liwei, 2026-12-14: View Admin on every call, its own permission too."""
+    assert client.get("/api/coverage", headers=STAFF).status_code == 403
+    assert client.get("/api/coverage/settings", headers=STAFF).status_code == 403
+    access.create_group("Taggers", "", ["view_hub", "view_reports", "tag_coverage"],
+                        ["tagger@ptc.com"], "t")
+    tagger = easyauth_headers("tagger@ptc.com")
+    assert client.post("/api/coverage/refresh", headers=tagger).status_code == 403
+    assert client.put("/api/coverage/tags/aax-kit", json={"areas": []},
+                      headers=tagger).status_code == 403
+    assert client.post("/api/coverage/refresh", headers=READER).status_code == 403, \
+        "View Admin alone does not tag"
 
 
 def test_partners_and_strangers_see_nothing(client):
@@ -250,7 +269,7 @@ def test_a_snapshot_counts_the_products_demos(client):
 
 def test_a_reader_without_gxc_access_gets_no_gxc_rows(client):
     client.post("/api/coverage/refresh", headers=TAGGER)
-    seen = {r["id"] for r in client.get("/api/coverage", headers=STAFF).json()["snapshot"]["rows"]}
+    seen = {r["id"] for r in client.get("/api/coverage", headers=READER).json()["snapshot"]["rows"]}
     assert "gxc-creo-sim" not in seen and "aax-kit" in seen
 
 
@@ -297,7 +316,7 @@ def test_ai_suggestions_are_imported_for_listed_demos_only(client):
 def test_settings_by_whoever_runs_the_syncs(client):
     r = client.put("/api/coverage/settings", json={"launch_window_days": 0}, headers=OPS)
     assert r.status_code == 200 and r.json()["launch_window_days"] == 0
-    assert client.get("/api/coverage/settings", headers=STAFF).json()["launch_window_days"] == 0
+    assert client.get("/api/coverage/settings", headers=READER).json()["launch_window_days"] == 0
 
 
 def test_writes_are_in_the_admin_log(client):

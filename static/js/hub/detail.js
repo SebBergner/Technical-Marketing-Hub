@@ -1844,7 +1844,10 @@ function routeFromHash() {
   if (hash === "#/guide") { closeOtherViews("guide"); openGuide(); return; }
   if (hash === "#/help") { closeOtherViews("help"); openHelp(); return; }
   if (hash === "#/review") { closeOtherViews("review"); openReview(); return; }
-  if (hash === "#/activity") { closeOtherViews("activity"); openActivity(); return; }
+  // The Dashboard, one tab per address (#/dashboard/coverage, 2026-12-14);
+  // #/activity, its old address, and a bare #/dashboard open Library.
+  var dash = /^#\/(?:activity|dashboard)(?:\/([a-z]+))?\/?$/.exec(hash);
+  if (dash) { closeOtherViews("activity"); openActivity(dash[1]); return; }
   if (hash === "#/upload") { closeOtherViews("upload"); openUpload(); return; }
   var search = /^#\/search\/(.*)$/.exec(hash);
   if (search) {

@@ -10,9 +10,15 @@ judgement is still a setting and not code, so Elio can change any of it.
 
 ## Where it is
 
-- **Hub → Dashboard → Coverage.** It is a third tab beside Library and Usage. The tab is gated
-  on *View Hub activity*, like the rest of the Dashboard: every PTC employee can open it and no
-  partner can. A reader without *Access GXC videos* gets the rows without GXC videos.
+- **Hub → Dashboard → Coverage**, at `#/dashboard/coverage`. It is a third tab beside Library
+  (`#/dashboard/library`) and Usage (`#/dashboard/usage`); each tab's address can be shared, and
+  the Dashboard itself (sidebar, `#/dashboard`, the old `#/activity`) opens on Library.
+- **Administrators only until Elio approves it** (Liwei, 2026-12-14). Every `/api/coverage` call
+  needs *View Admin* on top of its own permission (*View Hub activity* to read), and only people
+  with *View Admin* see the Coverage link; for anyone else a Coverage link opens Library. To open
+  it to every PTC employee, remove the router's `VIEW_ADMIN` dependency in
+  `backend/routers/coverage.py` and the `view_admin` check in `static/js/hub/activity.js`.
+  A reader without *Access GXC videos* gets the rows without GXC videos.
 - **Review tags.** This is a mode of the same tab, gated on the new permission *Tag capability
   areas and releases*. The permission goes to Administrators and Team Member by default, and
   product managers can be added to it on Admin → Users & groups. It lists every demo as it

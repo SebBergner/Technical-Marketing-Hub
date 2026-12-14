@@ -9,6 +9,10 @@ Tagging -- a demo's capability areas and release, kept on the Hub -- is for
 "Tag capability areas and releases" (the team by default; product managers
 can be given it). Settings and AI suggestions are imported by whoever runs
 the Hub's syncs.
+
+Until Elio approves the tab, every call here also needs View Admin (Liwei,
+2026-12-14): only administrators see Coverage at all. To open it to everyone,
+drop the router's dependency below; each endpoint keeps its own permission.
 """
 from __future__ import annotations
 
@@ -27,7 +31,8 @@ from backend.services import coverage
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/coverage", tags=["coverage"])
+router = APIRouter(prefix="/api/coverage", tags=["coverage"],
+                   dependencies=[Depends(require_perm(Perm.VIEW_ADMIN))])
 
 
 def _bad(exc: Exception) -> HTTPException:

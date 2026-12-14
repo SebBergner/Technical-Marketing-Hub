@@ -1,4 +1,5 @@
-/* The Dashboard (#/activity; "Hub activity" until 2026-10-26): the library
+/* The Dashboard (#/dashboard/<tab>; #/activity before 2026-12-14, and
+ * "Hub activity" until 2026-10-26): the library
  * (dashboard.js) above how the Hub is used -- totals, the daily chart,
  * usage by type, people, teams, demo creators and the most-used content.
  *
@@ -25,34 +26,46 @@ import { el as actEl } from "../shared/dom.js";
  * chart is also in a table or a label, so nothing hides behind a hover.
  */
 var ACT_RANGES = [["30", "30 days"], ["90", "90 days"], ["365", "12 months"]];
-// Set before actState reads it: declared below it, it was still undefined
-// then, and the tab last opened was never remembered (2026-12-14).
-var DASH_TAB_KEY = "hub.dashboardTab";
 // `creator`: the one picked in "Whose demos were used most" (2026-10-28).
-var actState = { range: "30", seq: 0, library: null, tab: savedTab(), creator: null };
+// `canCover`: may open Coverage (View Admin), known once permissions arrive.
+var actState = { range: "30", seq: 0, library: null, tab: "library", creator: null,
+                 canCover: false };
 
 /* Two tabs (Liwei, 2026-10-26): the library, and how the Hub is used. The
- * period buttons belong to Usage only. The last one opened is remembered
- * in this browser. A third, Coverage (2026-12-14): a product's demos by
- * capability area and release, from its monthly count (coverage.js). */
+ * period buttons belong to Usage only. A third, Coverage (2026-12-14): a
+ * product's demos by capability area and release, from its monthly count
+ * (coverage.js).
+ *
+ * Each tab is a page of its own (Liwei, 2026-12-14): #/dashboard/library,
+ * /usage, /coverage, so a copied address opens the tab it was copied from.
+ * The three sit on the left in a fixed order and are the page title
+ * together: the open one large, as a title, the others small in their
+ * places; a click grows the one picked. The Dashboard itself (the sidebar,
+ * #/dashboard, the old #/activity) opens on Library, no longer on the tab
+ * last used in this browser.
+ * Coverage is for View Admin only until Elio approves it (Liwei,
+ * 2026-12-14; backend/routers/coverage.py): nobody else is shown its link,
+ * and a Coverage link opens Library for them. */
+var DASH_TABS = ["library", "usage", "coverage"];
 
-function savedTab() {
-  try {
-    var saved = localStorage.getItem(DASH_TAB_KEY);
-    return saved === "usage" || saved === "coverage" ? saved : "library";
-  }
-  catch (e) { return "library"; }
+function mayOpen(tab) {
+  return DASH_TABS.indexOf(tab) >= 0 && (tab !== "coverage" || actState.canCover);
+}
+
+/* The tab a link asks for, if this person may open it; Library if not, and
+ * when the link names none. */
+function pickTab(tab) {
+  return mayOpen(tab) ? tab : "library";
 }
 
 function showTab(tab) {
   actState.tab = tab;
-  try { localStorage.setItem(DASH_TAB_KEY, tab); } catch (e) { /* private window */ }
   var page = document.getElementById("hubActivityPage");
   if (!page) return;
-  page.querySelectorAll("[data-dash-tab]").forEach(function (b) {
-    var on = b.dataset.dashTab === tab;
-    b.classList.toggle("is-on", on);
-    b.setAttribute("aria-selected", String(on));
+  page.querySelectorAll("[data-dash-tab]").forEach(function (a) {
+    a.hidden = !mayOpen(a.dataset.dashTab);
+    if (a.dataset.dashTab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
   });
   var lib = document.getElementById("hubDashLibrary");
   var use = document.getElementById("hubDashUsage");
@@ -68,7 +81,7 @@ function showTab(tab) {
     }
   }
   var ranges = document.getElementById("hubActRanges");
-  if (ranges) ranges.style.visibility = tab === "usage" ? "" : "hidden";
+  if (ranges) ranges.hidden = tab !== "usage";
 }
 
 function plural(n, word) {
@@ -99,15 +112,16 @@ function buildActivityPage() {
   page.innerHTML =
       '<button class="vp-back" type="button"><svg class="orion-ico orion-ico--sm">'
     +   '<use href="#i-chevron-left"/></svg>Back to Technical Marketing Hub</button>'
-    + '<div class="vp-head"><div>'
-    +   '<div class="vp-title">Dashboard</div>'
-    +   '<div class="orion-subtle">What the Technical Marketing Hub holds, and how PTC uses it: '
-    +   'what is opened, downloaded and searched for, and by how many people.</div>'
-    + '</div><div class="hub-act__ranges" role="group" aria-label="Period" id="hubActRanges"></div></div>'
-    + '<div class="hub-dash__tabs" role="tablist" aria-label="Dashboard">'
-    +   '<button type="button" role="tab" data-dash-tab="library">Library</button>'
-    +   '<button type="button" role="tab" data-dash-tab="usage">Usage</button>'
-    +   '<button type="button" role="tab" data-dash-tab="coverage">Coverage</button></div>'
+    + '<div class="vp-head hub-dash__pagehead">'
+    +   '<div class="hub-dash__titlebar">'
+    +     '<nav class="hub-dash__tabs" aria-label="Dashboard">'
+    +       '<a href="#/dashboard/library" data-dash-tab="library">Library</a>'
+    +       '<a href="#/dashboard/usage" data-dash-tab="usage">Usage</a>'
+    +       '<a href="#/dashboard/coverage" data-dash-tab="coverage" hidden>Coverage</a>'
+    +     '</nav>'
+    +     '<div class="hub-act__ranges" role="group" aria-label="Period" id="hubActRanges" hidden></div>'
+    +   '</div>'
+    + '</div>'
     + '<div class="hub-act" id="hubAct"></div>';
   var anchor = document.getElementById("videoPreviewPage");
   if (anchor) anchor.parentNode.insertBefore(page, anchor);
@@ -116,9 +130,15 @@ function buildActivityPage() {
     history.pushState(null, "", location.pathname + location.search);
     closeActivity();
   });
-  page.querySelectorAll("[data-dash-tab]").forEach(function (b) {
-    b.addEventListener("click", function () { showTab(b.dataset.dashTab); });
-  });
+  // The tab links are plain links: the address changes, the router calls
+  // openActivity(tab), and Back returns to the tab before.
+  // A demo opened from here (a list's link, a timeline dot) goes Back to the
+  // tab it was opened from, as from My TMH (2026-12-14).
+  page.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest('a[href^="#/asset/"], .hub-cov__tl-dot')) {
+      window.hubDetailReturn = "#/dashboard/" + actState.tab;
+    }
+  }, true);
   var ranges = page.querySelector("#hubActRanges");
   ACT_RANGES.forEach(function (r) {
     var b = actEl("button", null, r[1]);
@@ -133,7 +153,31 @@ function buildActivityPage() {
   return page;
 }
 
-function openActivity() {
+/* `tab`: the one the address names (#/dashboard/<tab>), if any. Waits for
+ * the person's permissions, which decide whether Coverage may open. */
+function openActivity(tab) {
+  // At once, not after the wait: the router has just put the catalogue back
+  // (closeOtherViews closes the demo page), and no frame of it may show,
+  // whether the Dashboard opens now or only changes tab.
+  var topbar = document.getElementById("mainTopbar");
+  var thread = document.getElementById("mainThread");
+  if (topbar) topbar.style.display = "none";
+  if (thread) thread.style.display = "none";
+  return hubPermissions.then(function (granted) {
+    if (!/^#\/(activity|dashboard)(\/|$)/.test(location.hash || "")) return;  // left meanwhile
+    actState.canCover = granted.indexOf("view_admin") >= 0;
+    var want = pickTab(tab);
+    var url = "#/dashboard/" + want;
+    // The address always names the tab showing, so copying it shares that tab.
+    if (location.hash !== url) history.replaceState(null, "", location.pathname + location.search + url);
+    var page = document.getElementById("hubActivityPage");
+    if (page && page.classList.contains("active")) { showTab(want); return; }
+    actState.tab = want;
+    openActivityPage();
+  });
+}
+
+function openActivityPage() {
   actState.library = null;          // a fresh count each time it is opened
   var page = buildActivityPage();
   closeAdvancedSearch();
@@ -711,10 +755,10 @@ function addActivityNav() {
     item.id = "navActivity";
     item.innerHTML = '<span class="label"><svg class="orion-ico orion-ico--sm">'
       + '<use href="#i-trend"/></svg> Dashboard</span>';
-    item.addEventListener("click", function () { location.hash = "#/activity"; });
+    item.addEventListener("click", function () { location.hash = "#/dashboard"; });
     after.insertAdjacentElement("afterend", item);
     // Opened straight from a link: the view came up before this entry did.
-    if (location.hash === "#/activity") markActivityNav(true);
+    if (/^#\/(activity|dashboard)(\/|$)/.test(location.hash || "")) markActivityNav(true);
   });
 }
 

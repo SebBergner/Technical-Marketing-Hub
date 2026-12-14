@@ -159,7 +159,7 @@ added since (e.g. `views.js`, `bulk.js`, `actions.js`, and on the Admin side
 | `nav.js` | the left nav (Browse by type / product / segment), `exitOverlays()` |
 | `home.js` | the landing page's rails |
 | `detail.js` | the demo page (Details \| Manage tabs, files and preview, Open/Internal) and the hash router |
-| `search.js`, `vm.js`, `activity.js` | advanced search, VM pages, Hub activity (`#/activity`) |
+| `search.js`, `vm.js`, `activity.js` | advanced search, VM pages, the Dashboard (`#/dashboard/<tab>`; `#/activity` still opens it) |
 | `request.js`, `share.js` | Request new asset, DemoBoard share |
 | `upload.js` | Create New Demo and My demos (see below) |
 

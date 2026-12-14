@@ -1504,10 +1504,22 @@ a.hub-up__title:hover{text-decoration:underline}
 .hub-dash__age-1{--c:var(--viz-age-1)}.hub-dash__age-2{--c:var(--viz-age-2)}.hub-dash__age-3{--c:var(--viz-age-3)}
 .hub-dash__age-4{--c:var(--viz-age-4)}.hub-dash__age-5{--c:var(--viz-age-5)}
 
-.hub-dash__tabs{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid var(--orion-border)}
-.hub-dash__tabs button{font:inherit;font-size:14px;font-weight:600;color:var(--orion-text-3);background:none;border:none;border-bottom:2px solid transparent;padding:10px 16px;margin-bottom:-1px;cursor:pointer}
-.hub-dash__tabs button.is-on{color:var(--orion-text);border-bottom-color:var(--orion-indigo)}
-.hub-dash__tabs button:hover{color:var(--orion-text)}
+/* The Dashboard's page head (2026-12-14): the three tabs on the left, in a
+   fixed order, are the title. The open one is title size, the others smaller
+   in their places, all on one baseline; the size eases over 0.15 s, so a
+   switch reads as one tab growing, not as the row jumping. The row is as tall
+   on every tab (the largest tab, or Usage's period buttons), so the line
+   under it never moves. */
+#hubActivityPage .hub-dash__pagehead{align-items:center;margin-bottom:0;padding-bottom:14px;border-bottom:1px solid var(--orion-border)}
+.hub-dash__titlebar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;min-width:0;min-height:38px}
+.hub-act__ranges[hidden]{display:none}
+.hub-dash__tabs{display:flex;align-items:baseline;gap:22px}
+.hub-dash__tabs a{font-size:16px;font-weight:600;line-height:1.25;color:var(--orion-text-2);text-decoration:none;border-radius:4px;transition:font-size .15s ease,color .15s ease}
+.hub-dash__tabs a[hidden]{display:none}
+.hub-dash__tabs a[aria-current=page]{font-size:22px;font-weight:700;color:var(--orion-text);cursor:default}
+.hub-dash__tabs a:not([aria-current]):hover{color:var(--orion-indigo-strong);text-decoration:underline;text-underline-offset:4px}
+.hub-dash__tabs a:focus-visible{outline:2px solid var(--orion-indigo);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.hub-dash__tabs a{transition:none}}
 .hub-dash__pane{margin-top:0}
 .hub-dash__pane[hidden]{display:none}
 .hub-dash__intro{margin:0}
@@ -1809,6 +1821,7 @@ textarea.hub-edit__input{resize:vertical}
   .section-head:has(.hub-view) .section-head__title{flex:1 1 100%}
   .hub-view{margin-left:0}
   .vp-head{flex-direction:column;gap:12px}
+  #hubActivityPage .hub-dash__pagehead{align-items:flex-start}
   .vp-actions{flex-wrap:wrap}
   .video-preview-page{padding-left:16px;padding-right:16px}
   .vp-back{margin-right:96px}

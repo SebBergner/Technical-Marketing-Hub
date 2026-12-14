@@ -123,7 +123,7 @@ function exitOverlays() {
   }
   closeOtherViews();     // every page, from views.js's one list
   // The hash has to follow, or a refresh reopens the page we just left.
-  if (/^#\/(asset|search|activity|review|help|guide|upload|me|playlist)/.test(location.hash || "")) {
+  if (/^#\/(asset|search|activity|dashboard|review|help|guide|upload|me|playlist)/.test(location.hash || "")) {
     history.pushState(null, "", location.pathname + location.search);
     return;
   }

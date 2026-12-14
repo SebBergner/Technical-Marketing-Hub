@@ -10,6 +10,7 @@ import { hubPermissions } from "./permissions.js";
 import { paintCoverInto } from "./cards.js";
 import { closeAdvancedSearch } from "./search.js";
 import { renderLibrary, usageByTypeCard } from "./dashboard.js";
+import { loadCoverage } from "./coverage.js";
 import { el as actEl } from "../shared/dom.js";
 
 /* ── Hub activity (#/activity), 2026-10-14 ────────────────────────────
@@ -24,16 +25,22 @@ import { el as actEl } from "../shared/dom.js";
  * chart is also in a table or a label, so nothing hides behind a hover.
  */
 var ACT_RANGES = [["30", "30 days"], ["90", "90 days"], ["365", "12 months"]];
+// Set before actState reads it: declared below it, it was still undefined
+// then, and the tab last opened was never remembered (2026-12-14).
+var DASH_TAB_KEY = "hub.dashboardTab";
 // `creator`: the one picked in "Whose demos were used most" (2026-10-28).
 var actState = { range: "30", seq: 0, library: null, tab: savedTab(), creator: null };
 
 /* Two tabs (Liwei, 2026-10-26): the library, and how the Hub is used. The
  * period buttons belong to Usage only. The last one opened is remembered
- * in this browser. */
-var DASH_TAB_KEY = "hub.dashboardTab";
+ * in this browser. A third, Coverage (2026-12-14): a product's demos by
+ * capability area and release, from its monthly count (coverage.js). */
 
 function savedTab() {
-  try { return localStorage.getItem(DASH_TAB_KEY) === "usage" ? "usage" : "library"; }
+  try {
+    var saved = localStorage.getItem(DASH_TAB_KEY);
+    return saved === "usage" || saved === "coverage" ? saved : "library";
+  }
   catch (e) { return "library"; }
 }
 
@@ -49,8 +56,17 @@ function showTab(tab) {
   });
   var lib = document.getElementById("hubDashLibrary");
   var use = document.getElementById("hubDashUsage");
+  var cov = document.getElementById("hubDashCoverage");
   if (lib) lib.hidden = tab !== "library";
   if (use) use.hidden = tab !== "usage";
+  if (cov) {
+    cov.hidden = tab !== "coverage";
+    // Fetched when first shown, not with the rest of the page.
+    if (tab === "coverage" && !cov.dataset.loaded) {
+      cov.dataset.loaded = "1";
+      loadCoverage(cov);
+    }
+  }
   var ranges = document.getElementById("hubActRanges");
   if (ranges) ranges.style.visibility = tab === "usage" ? "" : "hidden";
 }
@@ -90,7 +106,8 @@ function buildActivityPage() {
     + '</div><div class="hub-act__ranges" role="group" aria-label="Period" id="hubActRanges"></div></div>'
     + '<div class="hub-dash__tabs" role="tablist" aria-label="Dashboard">'
     +   '<button type="button" role="tab" data-dash-tab="library">Library</button>'
-    +   '<button type="button" role="tab" data-dash-tab="usage">Usage</button></div>'
+    +   '<button type="button" role="tab" data-dash-tab="usage">Usage</button>'
+    +   '<button type="button" role="tab" data-dash-tab="coverage">Coverage</button></div>'
     + '<div class="hub-act" id="hubAct"></div>';
   var anchor = document.getElementById("videoPreviewPage");
   if (anchor) anchor.parentNode.insertBefore(page, anchor);
@@ -258,8 +275,11 @@ function renderActivityPage(d) {
   if (actState.library) renderLibrary(library, actState.library);
   var host = actEl("div", "hub-act hub-dash__pane");
   host.id = "hubDashUsage";
+  var coverage = actEl("div", "hub-act hub-dash__pane");
+  coverage.id = "hubDashCoverage";
   root.appendChild(library);
   root.appendChild(host);
+  root.appendChild(coverage);
   var t = d.totals, prev = d.previous || {};
   var views = t.view + t.preview;
   var series = d.series || [];

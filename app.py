@@ -13,7 +13,8 @@ from backend.version import app_version
 from backend import admin_log, api_docs, csrf, oidc, static_delivery, view_as
 from backend.repositories import json_repo
 from backend.routers import (
-    admin, assets, auth, collections, consensus, consensus_links, content_health, curation,
+    admin, assets, auth, collections, consensus, consensus_links, content_health, coverage,
+    curation,
     disclaimer, graph, me,
     migration,
     reports, requests, search_api, search_terms, segments, status, support, taxonomy, uploads, vms,
@@ -94,6 +95,9 @@ async def lifespan(app: FastAPI):
         # (services/search_insights_store.py).
         from backend.services import search_insights_store
         insights_task = asyncio.create_task(search_insights_store.scheduler())
+        # Dashboard -> Coverage, counted once a month (services/coverage.py).
+        from backend.services import coverage as coverage_service
+        coverage_task = asyncio.create_task(coverage_service.scheduler())
     # A migration run started from /migration and interrupted by a restart
     # carries on from its batch log (backend/services/migration_jobs.py).
     # Only where runs are enabled; it returns at once and runs in a thread.
@@ -109,6 +113,7 @@ async def lifespan(app: FastAPI):
     if task:
         task.cancel()
         insights_task.cancel()
+        coverage_task.cancel()
 
 
 app = FastAPI(
@@ -128,6 +133,7 @@ app.include_router(assets.router)
 app.include_router(search_api.router)
 app.include_router(taxonomy.router)
 app.include_router(reports.router)
+app.include_router(coverage.router)
 app.include_router(segments.router)
 app.include_router(requests.router)
 app.include_router(uploads.router)

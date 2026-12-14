@@ -1845,8 +1845,9 @@ class JsonAssetRepository(AssetRepository):
             return renames
 
     #: Owned folders a rename leaves alone: the migration's batch logs and
-    #: sheets are records of what happened.
-    _RENAME_SKIP_DIRS = frozenset({"migration"})
+    #: sheets are records of what happened. So are Coverage's monthly
+    #: snapshots (2026-12-14): what was counted, under the ids demos had then.
+    _RENAME_SKIP_DIRS = frozenset({"migration", "coverage"})
 
     def _owned_files(self) -> list[str]:
         """Every file in owned/, and in its folders: My Hub keeps one file

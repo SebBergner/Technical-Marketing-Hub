@@ -103,6 +103,10 @@ ACTIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/migration/brightcove/runs"): "Started a migration run",
     ("POST", "/api/migration/brightcove/runs/{batch_id}/pause"): "Paused a migration run",
     ("POST", "/api/migration/brightcove/runs/{batch_id}/resume"): "Resumed a migration run",
+    ("PUT", "/api/coverage/tags/{asset_id}"): "Tagged a demo's capability areas or release",
+    ("PUT", "/api/coverage/settings"): "Changed the Coverage settings",
+    ("POST", "/api/coverage/suggestions"): "Imported capability area suggestions",
+    ("POST", "/api/coverage/refresh"): "Counted Coverage again",
 }
 #: Reads worth a line: about one person, not about the catalogue.
 _LOGGED_READS = {route for (method, route) in ACTIONS if method == "GET"}
@@ -113,7 +117,8 @@ WATCHED = re.compile(r"^/api/(admin|graph|consensus/(sync|oauth)|curation/propos
                      r"|^/api/collections(/|$)"
                      r"|^/api/assets/[^/]+/(related|not-related)/[^/]+$"
                      r"|^/api/assets/[^/]+/access-requests(/|$)"
-                     r"|^/api/uploads(/|$)")
+                     r"|^/api/uploads(/|$)"
+                     r"|^/api/coverage/(tags/[^/]+|settings|suggestions|refresh)$")
 
 #: What area of the Hub an entry is about, for filtering and for each Admin
 #: tab's "Recent changes" (2026-10-15). Worked out when read, from the path,
@@ -136,6 +141,7 @@ CATEGORIES: list[tuple[str, re.Pattern]] = [
                             r"|^/api/content-health/products$"
                             r"|^/api/assets/[^/]+/(related|not-related)/[^/]+$")),
     ("Migration", re.compile(r"^/api/migration/")),
+    ("Coverage", re.compile(r"^/api/coverage/")),
     ("Reports", re.compile(r"^/api/admin/report-owners")),
     ("Search terms", re.compile(r"^/api/admin/search-terms")),
     ("Usage data", re.compile(r"^/api/admin/(activity/person|admin-log)")),

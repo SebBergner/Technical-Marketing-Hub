@@ -76,6 +76,7 @@ class Perm(str, Enum):
     CREATE_DEMO = "create_demo"
     UPLOAD = "upload_content"
     MAINTAIN = "maintain_content"
+    TAG_COVERAGE = "tag_coverage"
     MANAGE_HOME = "manage_home"
     MANAGE_COLLECTIONS = "manage_collections"
     VIEW_GXC = "view_gxc"
@@ -123,6 +124,11 @@ CATALOGUE: list[tuple[str, list[tuple[Perm, str, str]]]] = [
          "archive and restore them (a SharePoint demo's folder moves into its library's "
          "_Archive, which only the team can open) and open archived ones; work through "
          "Content to review. Never given to partner (guest) accounts."),
+        (Perm.TAG_COVERAGE, "Tag capability areas and releases",
+         "On Dashboard -> Coverage: set which capability areas a demo covers and which "
+         "release it shows, kept on the Hub (never written to SharePoint or Consensus), "
+         "and count again at once. For product managers reviewing their areas. Never "
+         "given to partner (guest) accounts."),
     ]),
     ("Administration", [
         (Perm.VIEW_ADMIN, "View Admin", "Open the Admin page: usage, content and sync status. "
@@ -178,7 +184,9 @@ TEAM = {"team member"}
 #: removed (`catalogue`).
 #: Not Access GXC videos (Liwei, 2026-10-30): its list is its own, and overlaps
 #: the team's without matching it.
-INTRODUCED_FOR = {Perm.MAINTAIN.value: TEAM}
+INTRODUCED_FOR = {Perm.MAINTAIN.value: TEAM,
+                  # Coverage tagging (2026-12-14): the team, and PMs added later.
+                  Perm.TAG_COVERAGE.value: TEAM}
 
 #: A permission that already existed, given once to Hub groups by name
 #: (Liwei, 2026-10-28: with review removed, the team marks demos Internal or

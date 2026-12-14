@@ -376,8 +376,8 @@ function areaCard(rows, settings, pane) {
       tr.appendChild(td);
     });
     tr.appendChild(el("td", "num hub-cov__total", String(o.total)));
-    tr.appendChild(el("td", null, o.newest ? shortDate(o.newest) : "–"));
-    tr.appendChild(el("td", null, o.latestName || "–"));
+    tr.appendChild(el("td", "hub-cov__nowrap", o.newest ? shortDate(o.newest) : "–"));
+    tr.appendChild(el("td", "hub-cov__nowrap", o.latestName || "–"));
     var st = el("td");
     st.appendChild(statusPill(o.status));
     tr.appendChild(st);
@@ -704,7 +704,7 @@ function editorRow(r, settings, pane) {
   var chosen = (hub.areas !== undefined ? hub.areas : r.areas) || [];
   settings.areas.forEach(function (a) {
     var lab = el("label", "hub-cov__check");
-    lab.title = a.definition || "";
+    lab.title = (a.definition || "") + (a.owner ? " Product manager: " + a.owner + "." : "");
     var c = el("input");
     c.type = "checkbox";
     c.value = a.name;
@@ -805,8 +805,11 @@ function aboutCard(settings, src) {
     + "a launch is low confidence. A release with no launch date yet is credited only when "
     + "it is named.");
   p("Capability areas, first that applies: set on the Hub by a reviewer; the demo's "
-    + "products (Creo Simulation Live → Simulation); an AI suggestion from the title and "
-    + "description; words in the title. Only a reviewer's choice counts as reviewed.");
+    + "products (Creo Simulation Live → Simulation & Analysis); an AI suggestion from the "
+    + "title and description; words in the title. Only a reviewer's choice counts as "
+    + "reviewed. The areas follow PTC's Creo packaging (Creo Design Packages and Solution "
+    + "Capabilities, 2026) and the MCAD product management split, which names each area's "
+    + "product manager.");
   var f = settings.freshness;
   p("Freshness: a video by its age — Fresh up to " + f.video_fresh_days + " days, Aging up "
     + "to " + f.video_aging_days + ", Stale after. A kit by how many releases it is behind "
@@ -831,7 +834,8 @@ function aboutCard(settings, src) {
   var dl = el("dl", "hub-cov__defs");
   settings.areas.forEach(function (a) {
     dl.appendChild(el("dt", null, a.name));
-    dl.appendChild(el("dd", null, a.definition || ""));
+    dl.appendChild(el("dd", null, (a.definition || "")
+      + (a.owner ? " Product manager: " + a.owner + "." : "")));
   });
   det.appendChild(dl);
   if (src.snap) {

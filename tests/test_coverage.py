@@ -58,8 +58,14 @@ def test_by_date_with_the_launch_window():
     assert after[:2] == ("Creo 12.0", "Low")
     assert cv.date_release(date(2015, 1, 1), CFG)[0] == "Creo 3.0 or earlier"
     assert cv.date_release(None, CFG)[0] is None
-    # Never by date: Creo 2027 has no launch date.
-    assert cv.date_release(date(2026, 12, 13), CFG)[0] == "Creo 13.0"
+    # Creo 2027: planned GA 2026-11-04 (launch gate, via PTC Copilot 2026-12-14).
+    assert cv.date_release(date(2026, 12, 13), CFG)[0] == "Creo 2027"
+    assert cv.date_release(date(2026, 10, 1), CFG)[:2] == ("Creo 2027", "Low")
+    assert cv.date_release(date(2026, 8, 20), CFG)[:2] == ("Creo 13.0", "Medium")
+    no_date = {**CFG, "releases": CFG["releases"][:-1] + [
+        {**CFG["releases"][-1], "ga": None}]}
+    assert cv.date_release(date(2026, 12, 13), no_date)[0] == "Creo 13.0", \
+        "a release with no launch date is never credited by date"
 
 
 def test_products_with_releases_of_their_own_are_not_on_creos_train():
@@ -85,14 +91,14 @@ def test_which_evidence_wins_for_the_release():
 # ────────────────────────────────────────────────────────── capability areas
 def test_which_evidence_wins_for_the_areas():
     sim = demo(products=["Creo Parametric", "Creo Simulation Live"], title="Overview")
-    assert cv.areas_of(sim, CFG)["areas"] == ["Simulation"]
+    assert cv.areas_of(sim, CFG)["areas"] == ["Simulation & Analysis"]
     assert cv.areas_of(sim, CFG)["basis"] == "products"
     worded = demo(title="Sheet Metal Design in Creo")
-    assert cv.areas_of(worded, CFG)["areas"] == ["Core Modeling"]
+    assert cv.areas_of(worded, CFG)["areas"] == ["Sheet Metal & Weld Design"]
     assert cv.areas_of(worded, CFG)["basis"] == "title"
-    ai = {"areas": ["Mold & Tooling", "Not an area"], "confidence": "Low", "reason": "r"}
+    ai = {"areas": ["Mold, Tooling & Die Design", "Not an area"], "confidence": "Low", "reason": "r"}
     out = cv.areas_of(worded, CFG, suggestion=ai)
-    assert out["areas"] == ["Mold & Tooling"] and out["basis"] == "ai", \
+    assert out["areas"] == ["Mold, Tooling & Die Design"] and out["basis"] == "ai", \
         "an AI suggestion beats title words; unknown areas are dropped"
     assert cv.areas_of(sim, CFG, suggestion=ai)["basis"] == "products", "products beat AI"
     hub = cv.areas_of(sim, CFG, {"areas": []}, ai)
@@ -113,9 +119,10 @@ def test_videos_by_age_kits_by_releases_behind():
     assert cv.freshness(demo(uploaded_at="2025-03-01"), "Creo 11.0", CFG, TODAY)["status"] == "Aging"
     assert cv.freshness(demo(uploaded_at="2022-03-01"), "Creo 8.0", CFG, TODAY)["status"] == "Stale"
     kit = demo(type="vdk", uploaded_at="2019-11-02")       # a file date: not used
-    assert cv.freshness(kit, "Creo 12.0", CFG, TODAY)["status"] == "Fresh"     # 1 behind
-    assert cv.freshness(kit, "Creo 10.0", CFG, TODAY)["status"] == "Aging"     # 3 behind
-    assert cv.freshness(kit, "Creo 9.0", CFG, TODAY)["status"] == "Stale"
+    assert cv.freshness(kit, "Creo 13.0", CFG, TODAY)["status"] == "Fresh"     # 1 behind
+    assert cv.freshness(kit, "Creo 12.0", CFG, TODAY)["status"] == "Aging"     # 2 behind
+    assert cv.freshness(kit, "Creo 10.0", CFG, TODAY)["status"] == "Aging"     # 4: in support
+    assert cv.freshness(kit, "Creo 9.0", CFG, TODAY)["status"] == "Stale"      # past support
     assert cv.freshness(kit, "Creo 2027", CFG, TODAY)["behind"] == 0
     assert cv.freshness(kit, cv.NOT_VERSIONED, CFG, TODAY)["status"] == "Not rated"
     confirmed = {**kit, "still_current_until": "2027-06-01"}
@@ -125,9 +132,10 @@ def test_videos_by_age_kits_by_releases_behind():
 
 
 def test_releases_behind():
-    assert cv.releases_behind("Creo 13.0", CFG, TODAY) == 0
-    assert cv.releases_behind("Creo 4.0", CFG, TODAY) == 9
-    assert cv.releases_behind("Creo 3.0 or earlier", CFG, TODAY) == 10
+    assert cv.releases_behind("Creo 2027", CFG, TODAY) == 0
+    assert cv.releases_behind("Creo 13.0", CFG, TODAY) == 1
+    assert cv.releases_behind("Creo 4.0", CFG, TODAY) == 10
+    assert cv.releases_behind("Creo 3.0 or earlier", CFG, TODAY) == 11
     assert cv.releases_behind(None, CFG, TODAY) is None
 
 
@@ -144,7 +152,7 @@ def test_the_cad_segment_is_creo_and_mathcad():
     assert not cv.excluded(["Mathcad Prime"], CFG)
     assert not cv.excluded([], CFG)
     names = [a["name"] for a in CFG["areas"]]
-    assert "Mathcad" in names and "Creo Illustrate" not in names and "Creo View" not in names
+    assert "Engineering Calculations (Mathcad)" in names and "Creo Illustrate" not in names and "Creo View" not in names
 
 
 def test_settings_replace_whole_keys_and_null_restores(data_dir_in_tmp):
@@ -231,12 +239,12 @@ def test_a_snapshot_counts_the_products_demos(client):
     d = client.get("/api/coverage", headers=TAGGER).json()
     assert d["can_tag"] and d["history"] == [date.today().isoformat()]
     rows = {r["id"]: r for r in d["snapshot"]["rows"]}
-    assert rows["aax-kit"]["areas"] == ["Core Modeling"]
+    assert rows["aax-kit"]["areas"] == ["Assembly Design & Mechanisms"]
     assert rows["aax-kit"]["release"] == "Creo 11.0"
     assert rows["creo-13-teaser"]["release"] == "Creo 13.0"
     assert rows["creo-13-teaser"]["library"] == "Consensus"
     assert rows["mathcad-kit"]["release"] == "n/a"
-    assert rows["mathcad-kit"]["areas"] == ["Mathcad"]
+    assert rows["mathcad-kit"]["areas"] == ["Engineering Calculations (Mathcad)"]
     assert "suggestion" not in rows["aax-kit"], "suggestions stay in the review list"
 
 
@@ -277,7 +285,7 @@ def test_ai_suggestions_are_imported_for_listed_demos_only(client):
         "source": "test", "items": {
             "creo-13-teaser": {"areas": ["Product Launch", "Nope"], "confidence": "High",
                                "reason": "Teaser for Creo 13"},
-            "no-such-demo": {"areas": ["Simulation"]}}})
+            "no-such-demo": {"areas": ["Simulation & Analysis"]}}})
     assert r.status_code == 200, r.text
     assert r.json() == {"kept": 1, "unknown_ids": ["no-such-demo"], "unknown_areas": ["Nope"]}
     review = {r["id"]: r for r in client.get("/api/coverage/review", headers=TAGGER).json()["rows"]}
@@ -294,7 +302,7 @@ def test_settings_by_whoever_runs_the_syncs(client):
 
 def test_writes_are_in_the_admin_log(client):
     from backend import admin_log
-    client.put("/api/coverage/tags/aax-kit", json={"areas": ["Core Modeling"]}, headers=TAGGER)
+    client.put("/api/coverage/tags/aax-kit", json={"areas": ["Core Part Modeling"]}, headers=TAGGER)
     entries = admin_log.read(limit=50)["items"]
     tagged = [e for e in entries if e.get("path") == "/api/coverage/tags/aax-kit"]
     assert tagged and tagged[0]["category"] == "Coverage"

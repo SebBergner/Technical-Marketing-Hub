@@ -3,8 +3,10 @@
 Elio asked for it in the 2026-12-11 review. The ask was a view, for each Creo capability area,
 of what the Hub has released, of which type, how fresh it is, and which Creo release it shows.
 The audience is stakeholders such as Brian Thompson. It is built on Liwei's go-ahead of
-2026-12-14 ("proceed the best way, make sure it can be changed later"). Elio has not answered the
-open questions yet, so every judgement is a setting and not code.
+2026-12-14 ("proceed the best way, make sure it can be changed later"). Elio had not answered the
+open questions, so Liwei had PTC Copilot answer them from PTC internal sources on 2026-12-14 and
+asked that its answers be taken as the standard (see *Answers from PTC Copilot* below). Every
+judgement is still a setting and not code, so Elio can change any of it.
 
 ## Where it is
 
@@ -58,7 +60,12 @@ other umbrellas don't keep a demo in, so "Creo Illustrate + Windchill" is left o
    coming release. A date within 45 days of any launch is Low confidence, a mid-cycle date is
    Medium, and every rule above this one is High.
 
-Creo 2027 has no launch date, so it is credited only when it is named.
+Launch dates come from PTC's launch announcements. Creo 2027 uses the planned GA of
+2027.2.0.0 (2026-11-04), so it is the current release from that day. The FCS dates in PTC's
+Product Release Calendar (CS358303) were not checked: Copilot could not open the calendar data.
+Product versions map to their family: 6.0.1.0 → Creo 6.0, 13.4.x → Creo 13.0 (13.4.0.0 is the
+first on-premises Creo 13 build), 2027.2.x → Creo 2027. A release with no launch date is credited
+only when it is named.
 
 **Capability areas.** The first rule that applies wins:
 1. Set on the Hub (the only kind that counts as *reviewed*).
@@ -68,10 +75,43 @@ Creo 2027 has no launch date, so it is credited only when it is named.
 
 A demo may sit in more than one area and then counts in each of them.
 
+The 21 areas follow PTC's Creo packaging headings ("Creo Design Packages and Solution
+Capabilities", August 2026) and the MCAD rows of "New Product Management Who To Call"
+(2026-11-20). Each area carries its product manager (`owner`), shown in About the data and on the
+review editor's checkboxes. Copilot notes the spreadsheet may lag behind role changes.
+
+| Area | Product manager(s) |
+|---|---|
+| Product Launch | — |
+| Core Part Modeling | Martin Neumueller; Darrsan Raveendran (sketcher, feature operations) |
+| Assembly Design & Mechanisms | Arnaud Van de Veerdonk |
+| Industrial Design & Surfacing | Mark Fischer |
+| Sheet Metal & Weld Design | Darrsan Raveendran (sheet metal); Irena Roggeveen (welding) |
+| Model-Based Definition & Tolerancing | Michael Fridman |
+| Simulation & Analysis | Todd Kraft |
+| Generative Design & Optimization | Todd Kraft |
+| Behavioral Modeling & Design Exploration | Todd Kraft (BMX); Arnaud Van de Veerdonk (DEX, Options Modeler) |
+| Additive Manufacturing | Jose Coronado |
+| Subtractive Manufacturing & NC | Jose Coronado |
+| Mold, Tooling & Die Design | Jose Coronado |
+| Composite Design & Manufacturing | — (not named in the spreadsheet) |
+| Routed Systems & Electrical Design | Alex Yaroshenko |
+| Multi-CAD Collaboration & Data Exchange | Jon Fobert |
+| Visualization & Design Communication | Irena Roggeveen (rendering); Jon Fobert (AR Design Share, 3D PDF) |
+| Connected Product Design | Arnaud Van de Veerdonk |
+| AI-Assisted Design | Alex Yaroshenko |
+| Creo+ Cloud | Mark Fischer (Creo+); Nihal Velpanur (real-time collaboration, licensing) |
+| Windchill Integration | Jack Egan |
+| Engineering Calculations (Mathcad) | Andrew McGough |
+
 **Freshness.**
 - A video is rated by age: Fresh up to 365 days, Aging up to 730, Stale after that.
 - A kit is rated by how many releases it is behind the current one: Fresh at 0–1, Aging at
-  2–3, Stale after that. Kit dates are the files' last edit, not when the kit was made.
+  2–4, Stale after that. With Creo 2027 current, Stale means Creo 9.0 or older: past PTC's
+  standard support of 4 years from FCS (Creo 8 on, "Release nomenclature policy -
+  cross-segment"). Kit dates are the files' last edit, not when the kit was made.
+- No PTC rule says how long a video stays valid, so the video thresholds are Elio's prototype's.
+  The FY27 TDD Goals ask for a quarterly review that retires outdated demos.
 - A demo marked Still current is Fresh while the mark lasts. A kit with no Creo release is
   "Not rated".
 - An area takes the status of its freshest demo.
@@ -90,29 +130,45 @@ Release basis:
 | n/a (all Mathcad) | 43 |
 | Title | 17 |
 
-Before AI suggestions, areas came from products for 104 demos, from title words for 197, and 179
+Before AI suggestions, areas came from products for 104 demos, from title words for 238, and 138
 had none.
+
+With the AI suggestions for the 21 areas (Claude, 376 demos, 2026-12-14; High 271, Medium 75, Low
+30) imported on a local copy: areas from AI for 367 demos, from products for 104, set on the Hub
+for 1, none for 8. Freshness: Stale 282, Aging 103, Fresh 71, Not rated 24. Creo 2027 now has 19
+videos, 1 LDK and 2 VDKs, since its launch date puts demos from 2026-09-20 on in it. The
+suggestions file is `Elio Report/creo-suggestions-2026-12-14-v2.json` (the first file used the
+old 15 areas; don't import it).
 
 The release counts differ from the deck for two reasons. The deck had no launch window and no
 "n/a". For example, Creo 13.0 has 37 videos here and had 23 in the deck. The deck stays as it
 was (Elio).
 
-## Open with Elio (see the 2026-12-11 discussion)
+## Answers from PTC Copilot (2026-12-14)
 
-1. Answered 2026-12-14: the CAD segment is Creo, Creo Parametric and Mathcad. Still open:
-   should Mathcad stay an area on the Creo dashboard (release "n/a"), or get a dashboard of its
-   own with Mathcad Prime releases?
-2. Who owns the capability area list? At what granularity? Can a demo be in several areas? Is
-   Product Launch an area?
-3. Which PMs review, and which areas does each one cover? Each needs *Tag capability areas and
-   releases*.
-4. The launch dates. Creo 7, 8 and 11 differ from Elio's dates. Creo 4.0 has two dates, and
-   Creo 2027 has none.
-5. If review is not finished by Dec 21, is it acceptable to show AI tags marked unreviewed?
-6. The freshness thresholds, and kits rated by releases behind.
-7. Asset types: only Video, LDK and VDK.
+Liwei asked that Copilot's answers stand in for Elio's. Copilot cited these internal sources.
 
-## Changing it after Elio answers
+| Question | Answer | Source Copilot cited |
+|---|---|---|
+| Launch dates | 4.0 2016-11-15, 5.0 2018-03-19, 6.0 2019-03-19, 7.0 2020-04-14, 8.0 2021-04-28, 9.0 2022-05-04, 10.0 2023-05-16, 11.0 2024-05-08, 12.0 2025-06-04, 13.0 2026-06-10 | PTC launch announcements; FCS not checked (CS358303 calendar data not reachable) |
+| Creo 2027 | Planned GA 2026-11-04 for 2027.2.0.0; the CSM NPI says 2026-11-05; marketing launch at PTC NEXT 2026-12-01. It follows Creo 13.4; releases are now named by year | Launch Gate 1 - Creo 2027.2.0.0 Product Release Intent; Creo 2027 NPI for CSMs |
+| Version numbers | x.y.z builds belong to their family; 13.4.0.0 is the first on-premises Creo 13 build | Creo 13.4 NPI for CSMs |
+| Capability areas | PTC's headings: Multi-CAD, CAID, CAD 2D, CAD 3D, CAM Tooling, CAM Manufacturing, CAE Simulation, with the extensions in each; Copilot proposed the 18 areas used here plus Product Launch, Creo+ Cloud and Windchill Integration | Creo Design Packages and Solution Capabilities (Aug 2026); New Product Management Who To Call |
+| AR Design Share, Render Studio, Product Insight | Visualization & Design Communication; Product Insight → Connected Product Design. Mold Analysis is simulation, not tooling | Same packaging deck |
+| Mathcad | Part of the CAD segment ("an important part of the CAD segment business", Brian Thompson) | CAD Q4 quarterly recording |
+| Reviewers | The product manager of each area (table above) | New Product Management Who To Call |
+| Support / freshness | Standard support 4 years from FCS for Creo 8 on; no universal demo expiry; quarterly review and retirement in the FY27 TDD Goals | Release nomenclature policy - cross-segment; FY27 TDD Goals |
+
+## Still open
+
+1. Should Mathcad stay an area on the Creo dashboard (release "n/a"), or get a view of its own
+   with Mathcad Prime releases?
+2. If review is not finished by Dec 21, is it acceptable to show AI tags marked unreviewed?
+3. The FCS dates from the Product Release Calendar, to replace the announcement dates.
+4. Composite Design & Manufacturing has no product manager in the spreadsheet.
+5. Asset types: only Video, LDK and VDK.
+
+## Changing it
 
 - **Dates, areas, thresholds, own-version or excluded products:** in About the data, use Download
   settings, edit the file, then Upload settings, then Count now (or wait for the 1st).

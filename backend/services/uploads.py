@@ -17,7 +17,13 @@ read by the repository), so a sync can never list a half-made or unreviewed
 upload. Its uploader and reviewers open it by id.
 
 The Hub never deletes anything in SharePoint: a cancelled or abandoned
-upload's folder stays there for a person to remove.
+upload's folder stays there for a person to remove -- or to finish there.
+A cancelled upload no longer hides its folder (2026-12-14): Scott Thompson
+cancelled "IPE DPT TCC LDK" two minutes in, then put its files and columns
+in by hand in SharePoint, and the synced demo stayed out of every list. A
+folder cancelled before Finish has no Demo Type (the columns are written at
+Finish), so the sync leaves it out anyway; once a person gives it one, it is
+a demo like any other.
 
 Files kept (owned/): uploads.json (the records), upload_review.json (what
 the Hub hides), publish_dates.json (dates stated for libraries with no
@@ -38,6 +44,10 @@ _lock = threading.Lock()
 
 OPEN = ("uploading",)
 WAITING = ("pending", "sent_back")
+#: The upload_review.json statuses that keep a folder out of the Hub's lists.
+#: "cancelled" was written by cancel() until 2026-12-14 and may still be in a
+#: slot's file: it hides nothing.
+HIDING = ("pending", "sent_back")
 
 
 class UploadStateError(ValueError):
@@ -234,8 +244,9 @@ def cancel(repo, upload_id: str, actor: str, anyones: bool = False) -> dict:
             raise UploadStateError("Only the person who started it can cancel an upload.")
         r.update(status="cancelled")
         r["history"].append({"at": _now(), "by": actor, "what": "cancelled"})
-    # Stays hidden: its folder is still in SharePoint for a person to remove.
+    # No longer hidden: its folder stays in SharePoint for a person to remove
+    # or to finish there, and the sync decides as for any folder.
     record = _update(repo, upload_id, change)
-    _set_review(repo, record["folder_id"], "cancelled", upload_id)
+    _set_review(repo, record["folder_id"], None, upload_id)
     _task(repo, record)
     return record

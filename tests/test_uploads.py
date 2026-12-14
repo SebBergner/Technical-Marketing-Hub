@@ -423,6 +423,49 @@ def test_one_left_from_before_can_be_cancelled_by_a_reviewer(client, sp):
     assert waiting == [], "nothing left: the Admin card goes"
 
 
+def _synced(tmp_path, folder_id, title="IPE DPT TCC LDK", asset_id="ipe-dpt-tcc-ldk"):
+    (tmp_path / "mirror" / "sharepoint.json").write_text(json.dumps([
+        {"id": asset_id, "type": "ldk", "title": title, "products": ["Codebeamer"],
+         "source_item_id": folder_id, "uploaded_at": "2026-12-09"}]), encoding="utf-8")
+
+
+def test_a_cancelled_upload_finished_by_hand_in_sharepoint_is_listed(client, sp, tmp_path):
+    """2026-12-14: Scott Thompson cancelled "IPE DPT TCC LDK" two minutes in,
+    then put its files and columns in by hand; the synced demo was out of
+    every list and search, for good. A cancelled upload hides nothing."""
+    record = start(client, values={**KIT, "title": "IPE DPT TCC LDK"}).json()
+    done = client.post(f"/api/uploads/{record['id']}/cancel", headers=MAKER).json()
+    assert done["status"] == "cancelled"
+    assert sp.written == [], "cancelled before Finish: no Demo Type in SharePoint"
+    _synced(tmp_path, record["folder_id"])
+    listed = client.get("/api/assets", headers=ANN).json()["items"]
+    assert [a["id"] for a in listed] == ["ipe-dpt-tcc-ldk"]
+    assert listed[0].get("upload_review") is None, "no 'Not published' pill"
+    found = client.get("/api/assets", params={"q": "TCC LDK"}, headers=ANN).json()["items"]
+    assert [a["id"] for a in found] == ["ipe-dpt-tcc-ldk"]
+    assert client.get("/api/assets/ipe-dpt-tcc-ldk", headers=ANN).status_code == 200
+
+
+def test_a_cancelled_mark_left_in_the_file_hides_nothing_and_waiting_still_does(
+        client, sp, tmp_path):
+    """Production's upload_review.json still says "cancelled" for that folder
+    (written by the code before 2026-12-14); only waiting uploads hide."""
+    owned = tmp_path / "owned"
+    owned.mkdir(exist_ok=True)
+    (owned / "upload_review.json").write_text(json.dumps(
+        {"folder-cancelled": {"status": "cancelled", "upload": "u1"},
+         "folder-waiting": {"status": "pending", "upload": "u2"}}), encoding="utf-8")
+    (tmp_path / "mirror" / "sharepoint.json").write_text(json.dumps([
+        {"id": "finished-by-hand", "type": "ldk", "title": "Finished By Hand",
+         "products": ["Creo"], "source_item_id": "folder-cancelled", "uploaded_at": "2026-12-09"},
+        {"id": "still-waiting", "type": "ldk", "title": "Still Waiting",
+         "products": ["Creo"], "source_item_id": "folder-waiting", "uploaded_at": "2026-12-09"}]),
+        encoding="utf-8")
+    ids = [a["id"] for a in client.get("/api/assets", headers=ANN).json()["items"]]
+    assert ids == ["finished-by-hand"]
+    assert client.get("/api/assets/still-waiting", headers=ANN).status_code == 404
+
+
 # ───────────────────────────── several at once (bulk, 2026-11-25)
 VIDEO = {k: v for k, v in KIT.items() if k not in ("language", "owned_by")}
 VIDEO.update(video_type="Technical Overview", video_subtype="Feature")

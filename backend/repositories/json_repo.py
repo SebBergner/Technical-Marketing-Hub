@@ -712,8 +712,11 @@ class JsonAssetRepository(AssetRepository):
         # by the SharePoint folder so it holds from the moment the folder
         # exists: a date the uploader stated (Demo Catalog has no column for
         # it), and "pending" / "sent_back" until a reviewer publishes it.
+        from backend.services.uploads import HIDING
         dates = self._load("publish_dates") or {}
-        review = self._load("upload_review") or {}
+        # Only waiting uploads hide; a "cancelled" left in the file does not.
+        review = {k: v for k, v in (self._load("upload_review") or {}).items()
+                  if isinstance(v, dict) and v.get("status") in HIDING}
         made_by = _upload_people(self._load("uploads"))
         if dates or review:
             def stamp(r: dict) -> dict:

@@ -13,9 +13,13 @@ judgement is still a setting and not code, so Elio can change any of it.
 - **Hub → Dashboard → Coverage**, at `#/dashboard/coverage`. It is a third tab beside Library
   (`#/dashboard/library`) and Usage (`#/dashboard/usage`); each tab's address can be shared, and
   the Dashboard itself (sidebar, `#/dashboard`, the old `#/activity`) opens on Library.
-- **Administrators only until Elio approves it** (Liwei, 2026-12-14). Every `/api/coverage` call
+- **View Admin only until Elio approves it** (Liwei, 2026-12-14). Every `/api/coverage` call
   needs *View Admin* on top of its own permission (*View Hub activity* to read), and only people
-  with *View Admin* see the Coverage link; for anyone else a Coverage link opens Library. To open
+  with *View Admin* see the Coverage link; for anyone else a Coverage link opens Library.
+  On production (checked 2026-12-16) *View Admin* means the Administrators group, the
+  HUB_ADMIN_EMAILS names and the 12 people in *Report owners* (Nadia Ding among them); PTC
+  employees and Partners do not have it. Liwei confirmed on 2026-12-16 that this audience is
+  intended, so the team can see it. To open
   it to every PTC employee, remove the router's `VIEW_ADMIN` dependency in
   `backend/routers/coverage.py` and the `view_admin` check in `static/js/hub/activity.js`.
   A reader without *Access GXC videos* gets the rows without GXC videos.

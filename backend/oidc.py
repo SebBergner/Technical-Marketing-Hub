@@ -49,6 +49,8 @@ role are kept.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import html
 import logging
 import re
@@ -408,7 +410,41 @@ async def require_sign_in(request: Request, call_next):
         # favicon, in the first end-to-end run.
         return JSONResponse({"detail": "Sign-in required."}, status_code=401)
     target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-    return RedirectResponse("/login?next=" + quote(target, safe=""), status_code=302)
+    login = "/login?next=" + quote(target, safe="")
+    if request.headers.get("sec-fetch-mode") == "navigate":
+        # A browser: let the page add the #fragment the server never sees.
+        return _to_sign_in_page(login)
+    return RedirectResponse(login, status_code=302)
+
+
+#: Run by the page _to_sign_in_page() returns. Constant, so its hash can go in
+#: that page's Content-Security-Policy (the Hub's own allows no inline script).
+_TO_SIGN_IN_SCRIPT = ('location.replace("/login?next="+encodeURIComponent('
+                      'location.pathname+location.search+location.hash));')
+_TO_SIGN_IN_HASH = "'sha256-" + base64.b64encode(
+    hashlib.sha256(_TO_SIGN_IN_SCRIPT.encode()).digest()).decode() + "'"
+
+
+def _to_sign_in_page(login: str) -> HTMLResponse:
+    """Sign-in that keeps the #fragment of the address (2026-12-17).
+
+    Every link to a demo is `/#/asset/<id>`, and the part after # never
+    reaches the server. A plain redirect therefore sent the person to
+    /login?next=/, and after Microsoft they landed on the home page: the
+    first click on a shared link opened Home, the second (now signed in) the
+    demo. This page reads the whole address in the browser and goes to
+    /login with all of it. Without scripts the link still signs in, minus
+    the fragment.
+    """
+    body = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Signing in · Technical Marketing Hub</title>
+<script>{_TO_SIGN_IN_SCRIPT}</script></head>
+<body><noscript><p><a href="{html.escape(login)}">Sign in</a></p></noscript></body></html>"""
+    return HTMLResponse(body, status_code=200, headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": (f"frame-ancestors 'self'; script-src {_TO_SIGN_IN_HASH}; "
+                                    "object-src 'none'; base-uri 'self'"),
+    })
 
 
 #: Reachable with a session but without "View the Hub": the Admin and

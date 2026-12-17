@@ -140,10 +140,27 @@ def test_a_browser_fetching_on_its_own_is_not_sent_to_sign_in(oidc, fake, client
     assert fake.started == []
 
 
-def test_a_real_navigation_is_sent_to_sign_in(oidc, fake, client):
-    response = client.get("/", headers={"Sec-Fetch-Mode": "navigate"})
+def test_a_real_navigation_is_sent_to_sign_in_with_its_fragment(oidc, fake, client):
+    """A shared link is /#/asset/<id>; the server never sees the #part, so a
+    browser gets a page that adds it to next= (2026-12-17: the first click
+    on a link opened Home). Its one inline script is allowed by hash only."""
+    response = client.get("/", params={"q": "x"}, headers={"Sec-Fetch-Mode": "navigate"})
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    body = response.text
+    assert f"<script>{backend.oidc._TO_SIGN_IN_SCRIPT}</script>" in body
+    assert "location.hash" in backend.oidc._TO_SIGN_IN_SCRIPT
+    assert 'href="/login?next=%2F%3Fq%3Dx"' in body       # the no-script fallback
+    policy = response.headers["content-security-policy"]
+    assert f"script-src {backend.oidc._TO_SIGN_IN_HASH};" in policy
+    assert "'unsafe-inline'" not in policy
+    assert fake.started == []
+
+
+def test_the_return_from_microsoft_keeps_the_fragment(oidc, fake, client):
+    response = sign_in(client, next_path="/#/asset/demo-1")
     assert response.status_code == 302
-    assert response.headers["location"].startswith("/login?next=")
+    assert response.headers["location"] == "/#/asset/demo-1"
 
 
 def test_login_when_already_signed_in_goes_straight_on(oidc, fake, client):

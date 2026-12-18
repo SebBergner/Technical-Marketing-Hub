@@ -358,6 +358,23 @@ def test_files_are_attributed_to_their_top_level_folder():
     assert asset.main_video == "AAX Demo Video.mp4"
 
 
+def test_only_cad_is_unlisted_and_markdown_is_a_document():
+    """The `-xdp` Live Demo Kits (2026-12-18) carry their script as a `.md`.
+    It was hidden as an unknown kind, under a note calling it CAD parts."""
+    items = [
+        folder("Navigate Overview-xdp"),
+        file_item("Demo script.md", "/Navigate Overview-xdp"),
+        file_item("settings.cfg", "/Navigate Overview-xdp"),
+        file_item("part.prt.3", "/Navigate Overview-xdp/Models"),
+    ]
+    asset = build_assets(items)[0][0]
+
+    kinds = {r.name: r.kind.value for r in asset.resources}
+    assert kinds == {"Demo script.md": "document", "settings.cfg": "other"}
+    assert asset.resource_count == 3
+    assert asset.resource_counts == {"document": 1, "other": 1, "cad": 1}
+
+
 def test_files_under_a_folder_with_no_demo_type_are_orphans():
     """295 top-level folders lack a Demo Type; their files must not be
     silently attached to some other asset."""

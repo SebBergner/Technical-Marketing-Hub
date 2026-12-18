@@ -1767,15 +1767,17 @@ function renderFileList(page, asset, openTab) {
   }
   select(active);
 
-  // Only counted, never listed, and said so rather than left as a gap
-  // between "9 files" and four rows.
-  var hidden = (asset.resource_count || 0) - files.length;
+  // CAD is only counted, never listed, and said so rather than left as a gap
+  // between "9 files" and four rows. Every other file is listed (2026-12-18),
+  // so the note names CAD and nothing else -- it once said "mostly CAD
+  // parts" over a kit whose only hidden file was a Markdown script.
+  var hidden = Math.min(counts.cad || 0, (asset.resource_count || 0) - files.length);
   if (hidden > 0) {
     var note = document.createElement("div");
     note.className = "vp-files__note";
-    note.textContent = hidden + " more file" + (hidden === 1 ? "" : "s")
-      + " not listed \u2014 mostly CAD parts, which are counted rather than "
-      + "browsed. Open the folder in SharePoint to see everything.";
+    note.textContent = hidden + " CAD file" + (hidden === 1 ? "" : "s")
+      + " not listed \u2014 counted rather than browsed. "
+      + "Open the folder in SharePoint to see them.";
     box.appendChild(note);
   }
 

@@ -400,7 +400,7 @@ def build_assets(items: list[dict]) -> tuple[list[Asset], SyncResult]:
 #: deployment rebuilds its mirror once on the next sync rather than waiting
 #: for something in SharePoint to change (delta reports "unchanged" and the
 #: old rows would stay). 2: kit dates from their files (2026-10-14).
-MAPPING_VERSION = 5          # 5: which values are assumed (2026-10-28); 4: Demo Owner, product version, thumbnail
+MAPPING_VERSION = 6          # 6: only CAD unlisted, .md is a document (2026-12-18); 5: which values are assumed (2026-10-28); 4: Demo Owner, product version, thumbnail
 
 
 def sync_catalogue(client: GraphClient, repo, site: SiteRef | None = None,

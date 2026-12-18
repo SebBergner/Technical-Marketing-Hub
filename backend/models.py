@@ -604,7 +604,7 @@ class Asset(AssetBase):
     rails: list[str] = Field(default_factory=list)
     is_editor_pick: bool = False
 
-    #: Only the kinds a person would browse. CAD is excluded — 42% of the
+    #: Every file but CAD. CAD is excluded — 42% of the
     #: catalogue's files are Creo version files (`part.prt.1`) that nobody picks
     #: from a list; `resource_counts` still reports them.
     resources: list[AssetResource] = Field(default_factory=list)

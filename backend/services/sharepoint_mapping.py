@@ -33,7 +33,8 @@ LANG_MAP = {
 }
 
 VIDEO_EXT = {"mp4", "mov", "wmv", "avi", "m4v", "mkv", "webm"}
-DOC_EXT = {"docx", "doc", "pptx", "ppt", "pdf", "xlsx", "xls", "txt", "aspx"}
+#: `md`: the `-xdp` Live Demo Kits carry their script as Markdown (2026-12-18).
+DOC_EXT = {"docx", "doc", "pptx", "ppt", "pdf", "xlsx", "xls", "txt", "aspx", "md", "markdown"}
 DATA_EXT = {"zip", "rar", "7z", "gz", "tar"}
 IMAGE_EXT = {"png", "jpg", "jpeg", "gif", "bmp", "svg"}
 CAD_EXT = {"creo", "xpr", "asm", "prt", "drw", "neu", "sec", "mcdx", "sdpc", "frm"}
@@ -57,8 +58,11 @@ DEPTH_RULES = [
     (re.compile(r"\bintroduction\b", re.I), "Technical Teaser"),
 ]
 
-#: Kinds a person would pick from a list. CAD is counted but never listed.
-BROWSABLE = {"video", "document", "dataset", "image"}
+#: Kinds a person would pick from a list. CAD is counted but never listed;
+#: everything else is listed, "other" included -- hiding an unrecognised
+#: extension hid the `-xdp` kits' Markdown files behind a note that called
+#: them CAD parts (Liwei, 2026-12-18).
+BROWSABLE = {"video", "document", "dataset", "image", "other"}
 
 
 def clean_text(value) -> str | None:
@@ -370,7 +374,8 @@ def derive_video_facts(asset: dict) -> None:
     """Fill resource counts, main_video, customer_facing and audio in place.
 
     Split resources into 'counted' and 'listed': CAD is 42% of the catalogue
-    and nobody picks a `part.prt.1` from a list, so it is counted only.
+    and nobody picks a `part.prt.1` from a list, so it is counted only. Every
+    other file is listed.
     Every derived value comes from what the filenames actually state.
     """
     import collections

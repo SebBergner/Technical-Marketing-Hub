@@ -254,8 +254,7 @@ function fillSidebarCounts(facets) {
     });
 
   // The type labels the nav uses are not our type values.
-  var typeLabels = { "Videos": "video", "LDKs": "ldk", "VDKs": "vdk",
-                     "CAD Dataset": "cad_model", "Virtual Machines": "vm" };
+  var typeLabels = NAV_TYPE;
   (facets.types || []).forEach(function (f) {
     Object.keys(typeLabels).forEach(function (label) {
       if (typeLabels[label] === f.value) counts[label] = f.count;

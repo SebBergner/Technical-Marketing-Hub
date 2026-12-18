@@ -5,6 +5,7 @@
  * 2026-10-14; static/js/hub/main.js loads it. */
 
 import { fetchJSON } from "../shared/http.js";
+import { TYPE_LONG } from "../shared/types.js";
 import { TYPE_CHIP } from "./cards.js";
 import { applyFilters, CONTROLS, navFilter } from "./filters.js";
 import { exitOverlays } from "./nav.js";
@@ -469,8 +470,6 @@ function usedByVmsCard(asset) {
  * than shown empty. Products are named in full -- this is where "and 2
  * more" on the card is answered. Tags stay clickable, as they were in the
  * old chip row (Liwei, 2026-09-16). */
-var TYPE_LONG = { video: "Video", ldk: "Live Demo Kit (LDK)", vdk: "Video Demo Kit (VDK)",
-                  vm: "Virtual Machine", cad_model: "CAD Dataset" };
 
 export {
   renderVmCards, TYPE_LONG

@@ -6,6 +6,7 @@
  * 2026-10-14; static/js/hub/main.js loads it. */
 
 import { dateLabel, durationLabel, LANGUAGE_LABEL, pill, segmentsOf } from "./util.js";
+import { TYPE_CHIP } from "../shared/types.js";
 import { familyDisplayName } from "./nav.js";
 import { openAssetDetail } from "./detail.js";
 import { openShareFor } from "./share.js";
@@ -179,14 +180,9 @@ function renderCardTags(card, a) {
 }
 
 /* Elio's static cards established the convention: a kit is a box, a VDK
- * a monitor, a recording a video camera. */
-var TYPE_CHIP = {
-  video: ["i-video", "Video"],
-  ldk:   ["i-box", "LDK"],
-  vdk:   ["i-monitor", "VDK"],
-  vm:    ["i-monitor", "Virtual Machine"],
-  cad_model: ["i-layers", "CAD Dataset"]
-};
+ * a monitor, a recording a video camera. The chips are named in
+ * shared/types.js and re-exported here for the modules that took them
+ * from cards.js. */
 var COLLECTION_CHIP = ["i-playlist", "Advanced Video Demo"];
 
 /* A card's markup, right the first time (2026-10-14). Until then it came

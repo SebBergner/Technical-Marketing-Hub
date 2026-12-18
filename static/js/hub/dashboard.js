@@ -18,13 +18,10 @@
  * below 3:1 on white, so every chart prints its numbers beside the marks
  * and the month chart has a table: nothing relies on colour or hover. */
 
-import { TYPE_LABELS } from "./util.js";
+import { TYPE_CLASS, TYPE_LABELS, TYPE_ORDER } from "../shared/types.js";
 import { navMarkHtml } from "./nav.js";
 import { el } from "../shared/dom.js";
 
-var TYPE_ORDER = ["video", "ldk", "vdk", "cad_model", "vm"];
-var TYPE_CLASS = { video: "hub-type--video", ldk: "hub-type--ldk", vdk: "hub-type--vdk",
-                   cad_model: "hub-type--cad_model", vm: "hub-type--vm" };
 
 function svgEl(tag, attrs) {
   var n = document.createElementNS("http://www.w3.org/2000/svg", tag);

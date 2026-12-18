@@ -18,6 +18,7 @@ import { report } from "./util.js";
 import { noteFeature } from "./features.js";
 import { el } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
+import { TYPE_WORD } from "../shared/types.js";
 import { stampDay } from "../shared/dates.js";
 
 function api(method, url, body) {
@@ -507,8 +508,6 @@ function addBox(d) {
   return box;
 }
 
-var TYPE_WORD = { video: "Video", ldk: "LDK", vdk: "VDK", vm: "Virtual Machine",
-                  cad_model: "CAD Dataset" };
 
 /* `keepSearch`: after adding from the search box, draw the list again
  * with the same search still open, so several can be added in a row. */

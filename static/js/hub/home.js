@@ -6,6 +6,7 @@
 import { fullDate } from "../shared/dates.js";
 import { escapeHtml } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
+import { TYPE_ORDER, TYPE_SENTENCE } from "../shared/types.js";
 import { assetHref, buildCard, cardImage, paintCoverInto, TYPE_CHIP, videoTypeOf } from "./cards.js";
 import { applyFilters, CONTROLS, navFilter } from "./filters.js";
 import { dateLabel } from "./util.js";
@@ -34,10 +35,8 @@ import {
  * Built here, replacing Elio's rails; shown only while nothing is
  * searched or filtered (LANDING). */
 var HOME_RECENT = 6;
-var HOME_TYPE_ORDER = ["video", "ldk", "vdk", "cad_model", "vm"];
-var HOME_TYPE_WORD = { video: ["video", "videos"], ldk: ["LDK", "LDKs"],
-                       vdk: ["VDK", "VDKs"], cad_model: ["CAD dataset", "CAD datasets"],
-                       vm: ["virtual machine", "virtual machines"] };
+var HOME_TYPE_ORDER = TYPE_ORDER;
+var HOME_TYPE_WORD = TYPE_SENTENCE;
 
 function homeSection(id, icon, title, sub) {
   var section = document.createElement("div");

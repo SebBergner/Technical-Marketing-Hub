@@ -6,6 +6,7 @@
  * 2026-10-14; static/js/hub/main.js loads it. */
 
 import { escapeHtml } from "../shared/dom.js";
+import { NAV_TYPE } from "../shared/types.js";
 import { applyFilters, clearAll, CONTROLS, navFilter, pushNextUrl } from "./filters.js";
 import { addActivityNav } from "./activity.js";
 import { addReviewNav } from "./review.js";
@@ -31,8 +32,6 @@ import { closeRequestView } from "./inquiry.js";
  * every filter EXCEPT its own, so with Type=Video the Type dropdown still
  * offers LDK 259 and VDK 196 rather than two dead zeroes.)
  */
-var NAV_TYPE = { "Videos": "video", "LDKs": "ldk", "VDKs": "vdk",
-                 "CAD Dataset": "cad_model", "Virtual Machines": "vm" };
 var navTargets = {};   // nav label -> {control, value, page}
 
 /* Umbrella families the sidebar and dropdown show under a different name

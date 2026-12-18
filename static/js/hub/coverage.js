@@ -18,13 +18,15 @@
  * chart has its numbers beside the marks. */
 
 import { el } from "../shared/dom.js";
+import { TYPE_CLASS, TYPE_LABELS, TYPE_WORD } from "../shared/types.js";
 import { report } from "./util.js";
 
 var TYPES = ["video", "ldk", "vdk"];
 var TYPE_NAME = { video: "Videos", ldk: "Live Demo Kits", vdk: "Video Demo Kits" };
-var TYPE_SHORT = { video: "Videos", ldk: "LDKs", vdk: "VDKs" };
-var TYPE_ONE = { video: "Video", ldk: "LDK", vdk: "VDK" };
-var TYPE_CLASS = { video: "hub-type--video", ldk: "hub-type--ldk", vdk: "hub-type--vdk" };
+//: Coverage counts customer-facing demos, so only these three; their short
+//: names and colours are the shared ones.
+var TYPE_SHORT = TYPE_LABELS;
+var TYPE_ONE = TYPE_WORD;
 var FRESHNESS = ["Fresh", "Aging", "Stale", "Not rated"];
 var NOT_TAGGED = "Not tagged";
 var NA = "n/a";

@@ -8,6 +8,7 @@
 
 import { fullDate, monthYear } from "../shared/dates.js";
 import { toaster } from "../shared/toast.js";
+import { TYPE_LABELS } from "../shared/types.js";
 
 function durationLabel(seconds) {
   if (!seconds) return "";
@@ -48,8 +49,6 @@ function setText(id, text) {
  * here ("Show all 274 Windchill demos", "Browse all 285 Windchill") were
  * removed on 2026-10-01 (Liwei): two more counts beside the result count,
  * telling people little the filters and Advanced Search do not. */
-var TYPE_LABELS = { video: "Videos", ldk: "LDKs", vdk: "VDKs",
-                    vm: "Virtual Machines", cad_model: "CAD Datasets" };
 
 //: The eight codes LANG_MAP (sharepoint_mapping.py) and Consensus's
 //: `language.code` both produce, measured against the live catalogue --

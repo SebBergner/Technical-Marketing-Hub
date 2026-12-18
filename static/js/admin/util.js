@@ -9,6 +9,7 @@
 
 import { dialog } from "../shared/dialog.js";
 import { el } from "../shared/dom.js";
+import { TYPE_WORD } from "../shared/types.js";
 
 var $ = function (id) { return document.getElementById(id); };
 
@@ -100,8 +101,6 @@ function closeSheet() {
   $("overlay").hidden = true;
   sheet().close();
 }
-var TYPE_WORD = { video: "Video", ldk: "LDK", vdk: "VDK", vm: "Virtual Machine",
-                  cad_model: "CAD Dataset" };
 
 /* "GXC only" after a GXC video's title in Admin lists (B10, 2026-11-03),
  * as on the Hub's cards: a GXC id begins "gxc-". */

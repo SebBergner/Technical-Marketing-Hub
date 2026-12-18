@@ -10,7 +10,7 @@
  * filters.js owns the query, the sort state and loading more; it calls
  * renderRows() where it used to append cards. */
 
-import { dateLabel, durationLabel, LANGUAGE_LABEL, report } from "./util.js";
+import { dateLabel, durationLabel, LANGUAGE_LABEL, report, segmentsOf } from "./util.js";
 import { fetchJSON } from "../shared/http.js";
 import { familyDisplayName } from "./nav.js";
 import { openAssetDetail } from "./detail.js";
@@ -80,7 +80,7 @@ function cellValues(a) {
     title: a.title || "",
     type: (TYPE_CHIP[a.type] || [])[1] || a.type || "",
     product: (a.product_families || []).map(familyDisplayName).join(", "),
-    segment: a.segment || "",
+    segment: segmentsOf(a).join(", "),
     language: a.language ? (LANGUAGE_LABEL[a.language] || a.language.toUpperCase()) : "",
     date: dateLabel(a),
     length: lengthLabel(a)

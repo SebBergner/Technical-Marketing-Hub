@@ -89,7 +89,7 @@ def _by_column(rows: list[dict], key, descending: bool, stats: dict) -> list[dic
 
 _MIRROR_FIELDS = (
     "id", "type", "source", "title", "description", "products", "funnel_stage", "content_depth",
-    "language", "segment", "industry", "value_drivers", "tags", "customer_facing",
+    "language", "segment", "segments", "industry", "value_drivers", "tags", "customer_facing",
     "has_narrated_audio", "named_customer", "uploaded_at", "date_stated", "assumed",
     "duration_seconds",
     "thumbnail_url", "thumbnail_chosen", "web_url", "source_item_id", "brightcove_id",
@@ -479,6 +479,20 @@ def _upload_people(records) -> dict[str, str]:
         if who and r.get("folder_id") and r.get("status") != "cancelled":
             out[r["folder_id"]] = _name_of(who, names)
     return out
+
+
+def _segments(record: dict) -> list[str]:
+    """Every segment of a record. A row synced before 2026-12-18, or from a
+    source with one segment (Consensus, a demo page), has only `segment`.
+
+    `segment` decides: the list counts only while it starts with it. A value
+    laid over the row that sets `segment` alone -- a Consensus override -- must
+    not be outvoted by the synced list it replaced."""
+    segment = record.get("segment")
+    segments = record.get("segments") or []
+    if segment and segments and segments[0] == segment:
+        return list(dict.fromkeys(segments))
+    return [segment] if segment else []
 
 
 def _video_types(record: dict) -> list[str]:
@@ -871,11 +885,14 @@ class JsonAssetRepository(AssetRepository):
             for field, wanted in (("type", query.types),
                                   ("source", query.sources),
                                   ("funnel_stage", query.funnel_stages),
-                                  ("segment", query.segments),
                                   ("industry", query.industries),
                                   ("language", query.languages)):
                 if wanted and record.get(field) not in wanted:
                     return False
+            # Any of the demo's segments: an XDP kit under ALM, CAD, PLM and SLM
+            # is found from each of the four (2026-12-18).
+            if query.segments and not (set(_segments(record)) & set(query.segments)):
+                return False
             if query.content_depths and not (set(_video_types(record)) & set(query.content_depths)):
                 return False
 
@@ -1321,7 +1338,7 @@ class JsonAssetRepository(AssetRepository):
                 " ".join(record.get("tags") or []),
                 " ".join(record.get("products") or []),
                 " ".join(record.get("value_drivers") or []),
-                record.get("segment"), record.get("content_depth"),
+                " ".join(_segments(record)), record.get("content_depth"),
                 record.get("industry")) if x)
             partial = query.partial
             own = relevance.score(query.text, title, details, partial, tolerance)
@@ -1367,7 +1384,7 @@ class JsonAssetRepository(AssetRepository):
         if base is None:
             return None
         families = set(taxonomy.families_of(base.get("products")))
-        segment, kind = base.get("segment"), base.get("type")
+        segments, kind = set(_segments(base)), base.get("type")
         language = base.get("language") or "en"
         stats = self._load("stats")
         listed = {r["id"]: r for r in self._rows(AssetQuery())}
@@ -1384,7 +1401,7 @@ class JsonAssetRepository(AssetRepository):
                 # Bobcat's Engineering video shares Creo, Windchill and
                 # Codebeamer with E&HT's ADAS; a Windchill-only one, one.
                 score += RELATED_WEIGHTS["family"] + shared - 1
-            if segment and record.get("segment") == segment:
+            if segments & set(_segments(record)):
                 score += RELATED_WEIGHTS["segment"]
             if not score:
                 continue
@@ -1607,7 +1624,8 @@ class JsonAssetRepository(AssetRepository):
             published=published,
             products=multi("products", "products"),
             funnel_stages=scalar("funnel_stage", "funnel_stages"),
-            segments=scalar("segment", "segments"),
+            segments=[FacetValue(value=v, count=n) for v, n in sorted(Counter(
+                s for r in rows_for("segments") for s in _segments(r)).items())],
             industries=scalar("industry", "industries"),
             value_drivers=[FacetValue(value=v, count=n) for v, n in sorted(Counter(
                 d for r in rows_for("value_drivers") for d in _drivers(r)).items())],
@@ -2282,7 +2300,8 @@ class JsonAssetRepository(AssetRepository):
             funnel_stage=record.get("funnel_stage"),
             content_depth=record.get("content_depth"),
             language=record.get("language") or "en",
-            segment=record.get("segment"), industry=record.get("industry"),
+            segment=record.get("segment"), segments=_segments(record),
+            industry=record.get("industry"),
             value_drivers=record.get("value_drivers") or [],
             tags=record.get("tags") or [],
             external_views=record.get("external_views"),

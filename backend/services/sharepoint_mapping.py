@@ -467,7 +467,7 @@ def blank_asset(asset_id: str, title: str, asset_type: str = "ldk") -> dict:
     return {
         "id": asset_id, "type": asset_type, "title": display_title(title),
         "description": None, "products": [], "funnel_stage": None,
-        "content_depth": None, "language": "en", "segment": None, "industry": None,
+        "content_depth": None, "language": "en", "segment": None, "segments": [], "industry": None,
         "value_drivers": [], "customer_facing": True, "has_narrated_audio": None,
         "named_customer": None, "uploaded_at": None, "duration_seconds": None,
         "thumbnail_url": None, "source_item_id": None, "brightcove_id": None,

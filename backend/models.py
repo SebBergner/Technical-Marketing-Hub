@@ -10,7 +10,8 @@ from datetime import date, datetime
 from enum import Enum
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+from pydantic import (BaseModel, ConfigDict, Field, computed_field, field_validator,
+                      model_validator)
 
 T = TypeVar("T")
 
@@ -406,6 +407,11 @@ class AssetBase(BaseModel):
     content_depth: VideoType | None = None
     language: str = "en"
     segment: str | None = None                # CAD / PLM / IPL
+    #: Every segment the demo is under, in SharePoint's order (2026-12-18): the
+    #: Segment column is a multi-choice, and an XDP kit ticks ALM, CAD, PLM and
+    #: SLM. `segment` is the first of them, for what needs exactly one: whose
+    #: owners a feedback report goes to, and sorting by segment.
+    segments: list[str] = Field(default_factory=list)
     industry: str | None = None
     value_drivers: list[str] = Field(default_factory=list)
     #: Free-form labels from the source platform, stored verbatim.
@@ -417,6 +423,18 @@ class AssetBase(BaseModel):
     #: vocabularies we have verified, and dropping the rest would throw away
     #: the signal a person deliberately added.
     tags: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _segment_is_the_first(self):
+        """`segment` and `segments` say the same thing: a record that has only
+        one of them (written before 2026-12-18, or by a source with a single
+        segment) gets the other."""
+        if self.segment is None and self.segments:
+            self.segment = self.segments[0]
+        if not self.segments or self.segments[0] != self.segment:
+            # `segment` decides, as in json_repo._segments.
+            self.segments = [self.segment] if self.segment else []
+        return self
 
     @field_validator("content_depth", mode="before")
     @classmethod

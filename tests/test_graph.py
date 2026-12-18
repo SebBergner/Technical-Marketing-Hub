@@ -461,7 +461,7 @@ def test_columns_map_through_shared_logic():
 
     assert asset.products == ["Creo Parametric", "Windchill PDMLink"]
     assert asset.segment == "IoT"
-    assert asset.rails == ["PLM"]          # extra segments become rails
+    assert asset.segments == ["IoT", "PLM"]  # every segment, the first as `segment`
     assert asset.language == "zh"
 
 

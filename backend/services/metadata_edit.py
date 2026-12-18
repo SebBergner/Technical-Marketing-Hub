@@ -290,7 +290,7 @@ def hub_shows(asset, values: dict) -> dict:
         "language": "English" if (asset.language or "en") == "en" else asset.language,
         "original_publish_date": None if asset.date_stated or not asset.uploaded_at
                                  else asset.uploaded_at.isoformat(),
-        "segment": ", ".join([s for s in [asset.segment, *(getattr(asset, "rails", None) or [])] if s]),
+        "segment": ", ".join(getattr(asset, "segments", None) or ([asset.segment] if asset.segment else [])),
         "products": ", ".join(asset.products or []),
         "description": asset.description,
     }
@@ -319,7 +319,7 @@ def hub_values(key: str, changed: dict) -> dict:
             out["products"] = v
         elif k == "segment":
             out["segment"] = (v or [None])[0]
-            out["rails"] = (v or [])[1:]
+            out["segments"] = list(v or [])
         elif k == "language":
             out["language"] = m.parse_language(v) if v else "en"
         elif k == "customer_facing":

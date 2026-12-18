@@ -5,6 +5,7 @@
  * 2026-10-14; static/js/hub/main.js loads it. */
 
 import { dialog } from "../shared/dialog.js";
+import { segmentsOf } from "./util.js";
 import { detailMessage } from "../shared/http.js";
 
 /* ---------------------------------------------- showing and hiding it */
@@ -232,7 +233,7 @@ async function submitShare() {
 function openShareFor(asset) {
   shareAsset = asset;
   shareRecipients = [];
-  var meta = [asset.segment, asset.funnel_stage].filter(Boolean).join(" \u00b7 ");
+  var meta = segmentsOf(asset).concat([asset.funnel_stage]).filter(Boolean).join(" \u00b7 ");
   openShareModal(asset.title, meta, asset.consensus_uuid);
 
   document.getElementById("shareOrg").value = "";

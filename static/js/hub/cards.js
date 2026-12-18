@@ -5,7 +5,7 @@
  * Part of the Hub page's script, split out of static/hub-api.js on
  * 2026-10-14; static/js/hub/main.js loads it. */
 
-import { dateLabel, durationLabel, LANGUAGE_LABEL, pill } from "./util.js";
+import { dateLabel, durationLabel, LANGUAGE_LABEL, pill, segmentsOf } from "./util.js";
 import { familyDisplayName } from "./nav.js";
 import { openAssetDetail } from "./detail.js";
 import { openShareFor } from "./share.js";
@@ -160,7 +160,7 @@ function renderCardTags(card, a) {
   }
   // No "2/11 on SharePoint" here (Liwei, 2026-12-01): it confused people;
   // whoever maintains content sees it on the demo's SharePoint tab.
-  if (a.segment) pills.appendChild(pill(a.segment, "segment"));
+  segmentsOf(a).forEach(function (s) { pills.appendChild(pill(s, "segment")); });
   if (a.named_customer) pills.appendChild(pill(a.named_customer, "customer"));
   meta.parentNode.insertBefore(pills, meta);
   var member = inCollectionsLine(a);

@@ -313,13 +313,15 @@ def build_asset(page: dict, fields: dict, folder: str | None, taken: set[str],
     asset = m.blank_asset("page-" + m.slugify(title, taken), title, demo_type)
     # On pages Segment is managed metadata ({"Label": "CAD", ...}), not the
     # Demo Catalog's plain text (measured 2026-10-05): labels first.
-    segment, _ = m.parse_segment(m.parse_lookup(fields.get("Segment")))
+    _, labels = m.parse_segment(m.parse_lookup(fields.get("Segment")))
+    segments = list(dict.fromkeys(s for s in map(taxonomy.normalise_segment, labels) if s))
     language = fields.get("Language")
     asset.update(
         description=m.clean_text(fields.get("ShortDescription") or fields.get("Description")
                                  or page.get("description")),
         products=m.parse_lookup(fields.get("Product")),
-        segment=taxonomy.normalise_segment(segment),
+        segment=segments[0] if segments else None,
+        segments=segments,
         language=m.parse_language(language[0] if isinstance(language, list) and language else language),
         uploaded_at=m.as_date(fields.get("Created") or page.get("createdDateTime")),
         thumbnail_url=page.get("thumbnailWebUrl") or None,

@@ -86,7 +86,7 @@ def summarize(items: list[dict]) -> dict:
     segments = collections.Counter()
     products = collections.Counter()
     for a in assets:
-        for s in dict.fromkeys([a.segment, *a.rails]):
+        for s in a.segments:
             if s:
                 segments[s] += 1
         for p in dict.fromkeys(hub_products[a.id]):

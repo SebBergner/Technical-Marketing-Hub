@@ -4,7 +4,7 @@
  * Part of the Hub page's script, split out of static/hub-api.js on
  * 2026-10-14; static/js/hub/main.js loads it. */
 
-import { debounce, LANGUAGE_LABEL, pill, TYPE_LABELS } from "./util.js";
+import { debounce, LANGUAGE_LABEL, pill, segmentsOf, TYPE_LABELS } from "./util.js";
 import { escapeHtml } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
 import { cardImage, paintCoverInto, TYPE_CHIP, videoTypeOf } from "./cards.js";
@@ -283,7 +283,7 @@ function renderAdvancedHit(hit, q) {
   // Every tag the demo carries, the ones the query names outlined, so a
   // hit on "details" shows where.
   var tagValues = [];
-  [videoTypeOf(a), a.segment].concat((a.product_families || []).map(familyDisplayName),
+  [videoTypeOf(a)].concat(segmentsOf(a), (a.product_families || []).map(familyDisplayName),
                                       a.tags || [], a.named_customer ? [a.named_customer] : [])
     .forEach(function (t) { if (t && tagValues.indexOf(t) === -1) tagValues.push(t); });
   if (tagValues.length) {

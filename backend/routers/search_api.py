@@ -55,6 +55,8 @@ class SearchHit(BaseModel):
     products: list[str] = Field(default_factory=list)
     families: list[str] = Field(default_factory=list)
     segment: str | None = None
+    #: Every segment, `segment` first (2026-12-18).
+    segments: list[str] = Field(default_factory=list)
     industry: str | None = None
     language: str
     published: str | None = None
@@ -140,6 +142,7 @@ def search(
         items.append(SearchHit(
             id=s.id, title=s.title, summary=_summary(s.description), type=s.type.value,
             products=s.products, families=s.product_families, segment=s.segment,
+            segments=s.segments,
             industry=s.industry, language=s.language,
             published=s.uploaded_at.isoformat() if s.uploaded_at else None,
             customer_facing=s.customer_facing, internal=s.internal,

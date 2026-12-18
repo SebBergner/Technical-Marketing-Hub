@@ -177,7 +177,7 @@ def for_asset(repo, asset_id: str, since: str | None, until: str | None) -> dict
 BREAKDOWNS = {
     "demo": lambda a: [a.id] if a else [],
     "product": lambda a: (a.product_families or ["(no product)"]) if a else [],
-    "segment": lambda a: [a.segment or "(no segment)"] if a else [],
+    "segment": lambda a: (list(a.segments) or ["(no segment)"]) if a else [],
     "source": lambda a: [getattr(a.source, "value", a.source) or "(unknown)"] if a else [],
     "type": lambda a: [getattr(a.type, "value", a.type) or "(unknown)"] if a else [],
 }

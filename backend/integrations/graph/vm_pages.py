@@ -931,7 +931,8 @@ def used_by_vms(asset: dict, vm_records: list[dict], limit: int = 6) -> list[Use
                 break
         else:
             for f in detail.get("supports") or []:
-                if f.get("segment") and f.get("segment") == asset.get("segment") \
+                if f.get("segment") and f.get("segment") in (asset.get("segments")
+                                                            or [asset.get("segment")]) \
                         and (not f.get("type") or f.get("type") == asset.get("type")):
                     slices.append(UsedByVm(asset_id=vm["id"], title=vm["title"], via="supports"))
                     break

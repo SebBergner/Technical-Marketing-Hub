@@ -6,7 +6,7 @@
  * 2026-10-14; static/js/hub/main.js loads it. */
 
 import {
-  dateLabel, debounce, durationLabel, LANGUAGE_LABEL, pill, report, setText
+  dateLabel, debounce, durationLabel, LANGUAGE_LABEL, pill, report, segmentsOf, setText
 } from "./util.js";
 import { fullDate } from "../shared/dates.js";
 import { dialog } from "../shared/dialog.js";
@@ -210,7 +210,7 @@ async function openAssetDetail(id, fileItemId, linkToken) {
     var typeLabel = (TYPE_CHIP[asset.type] || [])[1];
     if (typeLabel) meta.appendChild(pill(typeLabel, "customer"));
     if (videoTypeOf(asset)) meta.appendChild(pill(videoTypeOf(asset), "vtype"));
-    if (asset.segment) meta.appendChild(pill(asset.segment, "segment"));
+    segmentsOf(asset).forEach(function (s) { meta.appendChild(pill(s, "segment")); });
     renderAccessMark(meta, asset);
     renderAgeMark(meta, asset);
     if (asset.upload_review) {
@@ -1336,7 +1336,7 @@ function renderFactsTable(page, asset) {
     // "N/A" says no version applies (A11): nothing to show.
     ["Product version", /^n\/?a$/i.test((asset.product_version || "").trim()) ? null
                         : asset.product_version],
-    ["Segment", asset.segment, "segment"],
+    ["Segment", segmentsOf(asset).join(", "), "segment"],
     ["Stage", asset.funnel_stage, "funnel_stage"],
     ["Industry", asset.industry, "industry"],
     ["Customer", asset.named_customer],

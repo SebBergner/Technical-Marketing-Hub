@@ -87,7 +87,7 @@ DIMENSIONS = {
              lambda v: TYPE_LABEL.get(v, v), TYPE_ORDER, None),
     "product": ("Product", lambda a, t: list(a.umbrella_families) or [NOT_SET],
                 lambda v: PRODUCT_LABEL.get(v, v), None, None),
-    "segment": ("Segment", lambda a, t: [a.segment or NOT_SET], None, None, None),
+    "segment": ("Segment", lambda a, t: list(a.segments) or [NOT_SET], None, None, None),
     "language": ("Language", lambda a, t: [a.language or "en"],
                  lambda v: LANGUAGE_LABEL.get(v, v.upper()), None, None),
     "stage": ("Funnel stage", lambda a, t: [a.funnel_stage or NOT_SET], None,
@@ -153,6 +153,7 @@ NOTES = {
     "age": "Videos only, by publish date. A kit's date is its folder's last "
            "edit, so it would measure edits, not content.",
     "product": "A demo covering two products counts under both.",
+    "segment": "A demo under several segments counts under each.",
 }
 
 

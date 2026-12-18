@@ -290,7 +290,7 @@ def build_assets(items: list[dict]) -> tuple[list[Asset], SyncResult]:
                                             + m.parse_lookup(_field(fields, "hub_products")))),
                 language=m.parse_language(_field(fields, "language")),
                 segment=segment,
-                rails=all_segments[1:],
+                segments=all_segments,
                 content_depth=m.content_depth(name),
                 consensus_uuid=m.clean_text(_field(fields, "consensus_uuid")),
                 brightcove_id=m.clean_text(_field(fields, "brightcove_id")),
@@ -400,7 +400,7 @@ def build_assets(items: list[dict]) -> tuple[list[Asset], SyncResult]:
 #: deployment rebuilds its mirror once on the next sync rather than waiting
 #: for something in SharePoint to change (delta reports "unchanged" and the
 #: old rows would stay). 2: kit dates from their files (2026-10-14).
-MAPPING_VERSION = 6          # 6: only CAD unlisted, .md is a document (2026-12-18); 5: which values are assumed (2026-10-28); 4: Demo Owner, product version, thumbnail
+MAPPING_VERSION = 7          # 7: every segment, not the first (2026-12-18); 6: only CAD unlisted, .md is a document (2026-12-18); 5: which values are assumed (2026-10-28); 4: Demo Owner, product version, thumbnail
 
 
 def sync_catalogue(client: GraphClient, repo, site: SiteRef | None = None,

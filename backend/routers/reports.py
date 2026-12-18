@@ -231,7 +231,7 @@ def content_to_review(user: CurrentUser = Depends(_reviewer),
     for a in repo.list(_Q(limit=10 ** 6, include_older_vms=True)).items:
         rows.append({
             "asset_id": a.id, "title": a.title, "type": a.type,
-            "products": a.products, "segment": a.segment,
+            "products": a.products, "segment": a.segment, "segments": a.segments,
             "uploaded_at": str(a.uploaded_at) if a.uploaded_at else None,
             "date_stated": a.date_stated,
             "age_band": a.age_band,

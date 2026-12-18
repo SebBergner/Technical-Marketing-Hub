@@ -59,6 +59,14 @@ var LANGUAGE_LABEL = { en: "English", zh: "Chinese", de: "German",
                       fr: "French", es: "Spanish", it: "Italian",
                       ja: "Japanese", ko: "Korean" };
 
+/* Every segment a demo is under, in SharePoint's order (2026-12-18): an XDP
+ * kit ticks ALM, CAD, PLM and SLM. `segment` alone is the first of them;
+ * a record served before `segments` existed has only that. */
+function segmentsOf(a) {
+  if (a && a.segments && a.segments.length) return a.segments;
+  return a && a.segment ? [a.segment] : [];
+}
+
 /* The corner of the page: a toast, read out by screen readers
  * (static/js/shared/toast.js). Errors stay until the next message. */
 var corner = toaster("hubApiStatus", "hub-api-status", "hub-api-status--error");
@@ -67,5 +75,6 @@ function report(text, isError) {
 }
 
 export {
-  dateLabel, debounce, durationLabel, LANGUAGE_LABEL, pill, report, setText, TYPE_LABELS
+  dateLabel, debounce, durationLabel, LANGUAGE_LABEL, pill, report, segmentsOf, setText,
+  TYPE_LABELS
 };

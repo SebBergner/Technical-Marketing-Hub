@@ -299,7 +299,7 @@ function renderLibrary(host, d) {
   host.appendChild(el("div", "hub-act__sub hub-dash__intro", "What the Hub holds today: "
     + d.total.toLocaleString() + " items."));
 
-  // ── type and segment, as rings
+  // ── type as a ring, segment as bars
   var top = el("div", "hub-dash__grid");
   var types = card("By type", "Click a type to browse it.", function () {
     downloadCsv("hub-type", ["Type", "Count"], d.types.map(function (t) { return [t.label, t.count]; }));
@@ -310,15 +310,13 @@ function renderLibrary(host, d) {
   }), d.total, "items"));
   top.appendChild(types);
 
+  // Bars, not a ring (2026-12-18): a demo counts under each of its segments,
+  // so the parts add up to more than the whole -- as with products.
   var seg = dim(d, "segment");
   if (seg) {
-    var segCard = card("By segment", seg.of.toLocaleString() + " items.", csvOf(seg));
-    var slot = 0;
-    segCard.appendChild(donut(segCard, seg.buckets.map(function (b) {
-      var unset = b.value === "Not set";
-      return { label: b.label, count: b.count,
-               cls: unset ? "hub-dash__unset" : "hub-dash__c" + Math.min(++slot, 5) };
-    }), seg.of, "items"));
+    var segCard = card("By segment", seg.of.toLocaleString() + " items. " + (seg.note || ""),
+                       csvOf(seg));
+    segCard.appendChild(barList(segCard, seg.buckets, seg.of, { thick: true }));
     top.appendChild(segCard);
   }
   host.appendChild(top);

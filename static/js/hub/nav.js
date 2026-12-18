@@ -263,6 +263,11 @@ function markUnavailable(facets) {
   // list because its demos are being made now, so dimming it would report a
   // plan as a fault.
   (facets.umbrella_families || []).forEach(function (f) { live[f.value] = 1; });
+  // Items that exist only for some people (Enablement Kits, 2026-12-18):
+  // hidden in the markup, shown once this person's catalogue has one.
+  document.querySelectorAll("[data-shown-when-live]").forEach(function (item) {
+    item.style.display = live[item.getAttribute("data-shown-when-live")] ? "" : "none";
+  });
 
   document.querySelectorAll(".orion-navitem").forEach(function (item) {
     var name = navLabel(item);

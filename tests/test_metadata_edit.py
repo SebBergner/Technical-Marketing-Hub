@@ -303,14 +303,15 @@ def test_credit_order():
     assert _credit(dict(base), named, {})["creator"] == "Chen, Liwei"
 
 
-def test_a_kit_may_switch_between_ldk_and_vdk_only(client, fake):
+def test_a_kit_may_switch_between_ldk_vdk_and_enablement_kit_only(client, fake):
     """Liwei, 2026-11-08: PMs often pick the wrong Demo Type. A kit always
     lives in Demo Catalog, so LDK <-> VDK is safe; a video's type is not
-    offered, and neither is the library's "AR Experience"."""
+    offered, and neither is the library's "AR Experience". Enablement Kit
+    (2026-12-18) is how a kit uploaded as an LDK becomes one."""
     fake.fields["Demo_x0020_Type"] = "Live Demo Kit"
     form = client.get("/api/assets/kit/metadata", headers=EDITOR).json()
     field = next(f for f in form["fields"] if f["key"] == "demo_type")
-    assert field["choices"] == ["Live Demo Kit", "Virtual Demo Kit"]
+    assert field["choices"] == ["Live Demo Kit", "Virtual Demo Kit", "Enablement Kit"]
     assert form["values"]["demo_type"] == "Live Demo Kit"
     r = client.put("/api/assets/kit/metadata", headers=EDITOR, json={"etag": '"1"', "values": {
         "demo_type": "AR Experience"}})

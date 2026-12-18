@@ -236,7 +236,7 @@ def build_assets(items: list[dict], library: VideoLibrary = DEMO_VIDEO,
         demo_type = m.clean_text(_field(fields, "demo_type"))
         if not name:
             continue
-        if demo_type not in m.TYPE_MAP:
+        if demo_type not in m.TYPE_MAP or m.TYPE_MAP[demo_type] in m.FOLDER_ONLY_TYPES:
             result.skipped_no_demo_type += 1
             continue
 

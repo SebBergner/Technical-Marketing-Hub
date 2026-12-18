@@ -51,7 +51,7 @@ def _settings(repo: AssetRepository) -> dict | None:
     except (AttributeError, NotImplementedError):
         return None
     return {k: s.get(k) for k in ("show_page_only_demos", "show_demo_page_links",
-                                  "gxc_downloads")}
+                                  "gxc_downloads", "show_enablement_kits")}
 
 
 @router.get("")

@@ -26,9 +26,10 @@ from backend.repositories.base import AssetQuery, AssetRepository
 
 NOT_SET = "Not set"
 
-TYPE_ORDER = ["video", "ldk", "vdk", "cad_model", "vm"]
+TYPE_ORDER = ["video", "ldk", "vdk", "cad_model", "vm", "enablement_kit"]
 TYPE_LABEL = {"video": "Videos", "ldk": "LDKs", "vdk": "VDKs",
-              "cad_model": "CAD datasets", "vm": "Virtual machines"}
+              "cad_model": "CAD datasets", "vm": "Virtual machines",
+              "enablement_kit": "Enablement Kits"}
 
 #: LANGUAGE_LABEL in static/js/hub/util.js.
 LANGUAGE_LABEL = {"en": "English", "zh": "Chinese", "de": "German", "fr": "French",

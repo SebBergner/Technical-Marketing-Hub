@@ -36,6 +36,7 @@ import {
   collectionsRow, consensusRow, openCollection, renderPartOf, sharepointPane
 } from "./collections.js";
 import { openRequestView } from "./inquiry.js";
+import { fileByPath, isKit, kitBox, kitRow, launchButton, previewMark } from "./kits.js";
 
 /* ------------------------------------------------------- the details page */
 
@@ -111,8 +112,9 @@ function recordView(id) {
 }
 
 /* `fileItemId`: arrived on a shared file link (fileHash) -- open the page
- * and then that file's preview. */
-async function openAssetDetail(id, fileItemId, linkToken) {
+ * and then that file's preview. `filePath`: the same by the file's path in
+ * the kit (an Enablement Kit's talk track links its clips so, 2026-12-18). */
+async function openAssetDetail(id, fileItemId, linkToken, filePath) {
   // An Advanced Video Demo has its own page (collections.js, 2026-11-29),
   // whichever card, list or old link asked for it.
   if (/^collection-/.test(id || "")) {
@@ -129,6 +131,10 @@ async function openAssetDetail(id, fileItemId, linkToken) {
   // A's slower reply used to land last and show A under B's address.
   var seq = ++detailSeq;
   var page0 = document.getElementById("videoPreviewPage");
+  if (filePath && detailAsset && detailAsset.id === id) {
+    var known = fileByPath(detailAsset, filePath);
+    if (known && known.item_id) fileItemId = known.item_id;
+  }
   if (fileItemId && detailAsset && detailAsset.id === id
       && page0 && page0.classList.contains("active")) {
     // Already on this demo: just show the file, no reload.
@@ -176,6 +182,11 @@ async function openAssetDetail(id, fileItemId, linkToken) {
   // but not one of the demo's files to list.
   asset.resources = (asset.resources || []).filter(function (r) { return !r.hub_thumbnail; });
   detailAsset = asset;
+  if (filePath && !fileItemId) {
+    var byPath = fileByPath(asset, filePath);
+    if (byPath && byPath.item_id) fileItemId = byPath.item_id;
+    else console.warn("[hub-api] no file at", filePath, "in", asset.id);
+  }
   // The address bar takes the new id and, on a GXC video, the viewer's own
   // token, whoever's link opened it -- so what they copy is theirs (B10).
   if (location.hash.indexOf("#/asset/" + encodeURIComponent(asked)) === 0) {
@@ -194,7 +205,8 @@ async function openAssetDetail(id, fileItemId, linkToken) {
   if (titleEl && asset.id) titleEl.appendChild(starButton(asset.id, "hub-star--title"));
   // Same call as the card's duration-chip, same reason to skip it for LDK
   // -- see cardShell().
-  setText("vpDuration", asset.type === "ldk" ? "" : durationLabel(asset.duration_seconds));
+  setText("vpDuration", asset.type === "ldk" || isKit(asset)
+                          ? "" : durationLabel(asset.duration_seconds));
   // Hidden when empty: its dark background otherwise shows as a small bar
   // in the corner of every LDK and of any kit without a length (2026-10-01).
   var durationChip = document.getElementById("vpDuration");
@@ -213,6 +225,7 @@ async function openAssetDetail(id, fileItemId, linkToken) {
     segmentsOf(asset).forEach(function (s) { meta.appendChild(pill(s, "segment")); });
     renderAccessMark(meta, asset);
     renderAgeMark(meta, asset);
+    previewMark(meta, asset, pill);
     if (asset.upload_review) {
       var wait = pill(asset.upload_review === "sent_back" ? "Sent back" : "Not published",
                       "upload");
@@ -247,6 +260,14 @@ async function openAssetDetail(id, fileItemId, linkToken) {
     descEl.parentNode.insertBefore(partOf, descEl.nextSibling);
   }
   renderPartOf(partOf, asset);
+  // An Enablement Kit's demos, or a demo's kits (kits.js, 2026-12-18).
+  var kitHost = document.getElementById("vpKits");
+  if (!kitHost) {
+    kitHost = mk("div", "hub-kit");
+    kitHost.id = "vpKits";
+  }
+  if (partOf.nextSibling !== kitHost) partOf.parentNode.insertBefore(kitHost, partOf.nextSibling);
+  kitBox(kitHost, asset);
   renderFactsTable(page, asset);
   renderManage(asset);
 
@@ -286,9 +307,12 @@ async function openAssetDetail(id, fileItemId, linkToken) {
     // A VM has no kit to download: its page (vm.js) carries its own links
     // to the environment and the SharePoint page (stress test, 2026-11-06).
     if (asset.type === "vm") platformHref = null;
+    // An Enablement Kit with an app: launching it is the main action, and
+    // its files are second (kits.js, 2026-12-18).
+    var launches = isKit(asset) && asset.launch_label;
     if (platformHref) {
       actions.insertBefore(
-        linkButton("btn-primary-sm vp-platform",
+        linkButton((launches ? "btn-ghost" : "btn-primary-sm") + " vp-platform",
                    // Consensus keeps its wording; SharePoint's changed
                    // 2026-09-08 -- Liwei/Elio: with the file list now
                    // downloadable right here, "Download Kit" says what
@@ -322,6 +346,7 @@ async function openAssetDetail(id, fileItemId, linkToken) {
                    asset.source === "consensus" ? "i-send" : "i-file-text"),
         actions.firstChild);
     }
+    if (launches) actions.insertBefore(launchButton(asset.id, asset.launch_label), actions.firstChild);
 
     // A SharePoint video linked to its Consensus demo (2026-11-29): the
     // video plays here, from SharePoint; Consensus is one click away.
@@ -1344,7 +1369,7 @@ function renderFactsTable(page, asset) {
      "language"],
     ["Customer-facing", yesNo(asset.customer_facing), "customer_facing"],
     ["Narrated audio", yesNo(asset.has_narrated_audio), "has_narrated_audio"],
-    ["Length", asset.type === "ldk" ? null : durationLabel(asset.duration_seconds)],
+    ["Length", asset.type === "ldk" || isKit(asset) ? null : durationLabel(asset.duration_seconds)],
     // "Published" only for a date someone stated (dateLabel in util.js).
     [asset.date_stated ? "Published" : "Updated",
      asset.uploaded_at ? dateLabel(asset).replace(/^\S+ /, "") : null]
@@ -1861,6 +1886,15 @@ function routeFromHash() {
   // open for openAssetDetail() to find (Back returns to Advanced Search;
   // a file of the demo already showing opens without a reload); it closes
   // Advanced Search itself once the demo has loaded.
+  // A file by its path in the kit (an Enablement Kit's talk track, 2026-12-18):
+  // #/asset/<id>/file?path=clips/Market_1.1.mp4
+  var filePath = /^#\/asset\/([^/?]+)\/file\?path=(.+)$/.exec(hash);
+  if (filePath) {
+    closeOtherViews(["asset", "search", "preview"]);
+    openAssetDetail(decodeURIComponent(filePath[1]), null, linkToken,
+                    decodeURIComponent(filePath[2]));
+    return;
+  }
   var file = /^#\/asset\/([^/]+)\/file\/([^/]+)$/.exec(hash);
   if (file) {
     closeOtherViews(["asset", "search", "preview"]);
@@ -2064,6 +2098,12 @@ function refreshMarks(asset) {
 
 function accessRow(asset, may, view) {
   var r = manageRow("Access");
+  if (isKit(asset)) {
+    // Always PTC Only (services/enablement_kits.py): nothing to change here.
+    setState(r.state, "PTC Only", "An Enablement Kit is always PTC Only: PTC staff see it, "
+      + "partners never do.");
+    return r.row;
+  }
   var url = "/api/assets/" + encodeURIComponent(asset.id);
   var target = asset.internal ? "open" : "internal";
   var word = asset.internal ? "Open" : "PTC Only";
@@ -2176,7 +2216,7 @@ function stillCurrentRow(asset) {
    the Hub's lists only. "Archive content" decides who may. */
 function inSharePoint(asset) {
   return (asset.source || "sharepoint") === "sharepoint" && asset.id.indexOf("page-") !== 0
-    && ["video", "ldk", "vdk"].indexOf(asset.type) >= 0;
+    && ["video", "ldk", "vdk", "enablement_kit"].indexOf(asset.type) >= 0;
 }
 
 function archiveRow(asset) {
@@ -2477,6 +2517,11 @@ function renderManage(asset) {
             // The whole page again: its Open in Consensus button follows the link.
             if (detailAsset === asset) openAssetDetail(asset.id);
           }));
+      }
+      // An Enablement Kit (2026-12-18): its launch link and its demos.
+      if (isKit(asset) && may.manage) {
+        pane.appendChild(kitRow(asset, manageRow("Enablement Kit"), setState, manageButton,
+          function () { if (detailAsset === asset) openAssetDetail(asset.id); }));
       }
       if (spVideo && may.collections) {
         pane.appendChild(collectionsRow(asset, manageRow(LABEL_COLLECTIONS), setState,

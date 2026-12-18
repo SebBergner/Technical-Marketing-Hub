@@ -31,7 +31,7 @@ function base(asset) { return "/api/assets/" + encodeURIComponent(asset.id); }
  * only (the server says so too). */
 function editable(asset) {
   return (asset.source || "sharepoint") === "sharepoint" && asset.id.indexOf("page-") !== 0
-    && ["video", "ldk", "vdk"].indexOf(asset.type) >= 0;
+    && ["video", "ldk", "vdk", "enablement_kit"].indexOf(asset.type) >= 0;
 }
 
 /* A Consensus demo: the Hub never writes to Consensus, so its values are set

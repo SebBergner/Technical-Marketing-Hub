@@ -17,7 +17,8 @@ from backend.auth import (            # noqa: E402,F401
 )
 
 
-def build_repo(gxc: bool = True, gxc_granted: frozenset[str] = frozenset()) -> AssetRepository:
+def build_repo(gxc: bool = True, gxc_granted: frozenset[str] = frozenset(),
+               kits: bool = True) -> AssetRepository:
     """The catalogue, file-backed: SharePoint stays the system of record and
     the Portal keeps only a server-side index, so there is no database to
     provision. (A second, SQL-backed repository was removed on 2026-11-28:
@@ -28,8 +29,30 @@ def build_repo(gxc: bool = True, gxc_granted: frozenset[str] = frozenset()) -> A
     everything; a request sees what its person may (get_repo).
     `gxc_granted`: without `gxc`, the GXC videos a personal link opened for
     them (backend/gxc_shares.py).
+    `kits`: whether Enablement Kits exist for the caller
+    (services/enablement_kits.py).
     """
-    return JsonAssetRepository(settings.data_dir, gxc=gxc, gxc_granted=gxc_granted)
+    return JsonAssetRepository(settings.data_dir, gxc=gxc, gxc_granted=gxc_granted, kits=kits)
+
+
+def kits_for(user: CurrentUser) -> bool:
+    """Whether Enablement Kits exist for this person: PTC Only access, and
+    the Admin switch on -- or, while it is off, View Admin (a preview)."""
+    from backend.access import Perm
+    from backend.services import enablement_kits
+    if not user.can(Perm.INTERNAL):
+        return False
+    if user.can(Perm.VIEW_ADMIN):
+        return True
+    return enablement_kits.may_see(True, False, kits_switched_on())
+
+
+def kits_switched_on() -> bool:
+    from backend.services import enablement_kits
+    try:
+        return bool(build_repo().hub_settings().get(enablement_kits.SWITCH))
+    except (AttributeError, NotImplementedError):
+        return False
 
 
 def get_repo(user: CurrentUser = Depends(get_current_user)) -> AssetRepository:
@@ -39,8 +62,9 @@ def get_repo(user: CurrentUser = Depends(get_current_user)) -> AssetRepository:
     listed. Every route reads through this, so the rule is kept in one place."""
     from backend import gxc_shares
     from backend.access import Perm
+    kits = kits_for(user)
     if user.can(Perm.VIEW_GXC):
-        return build_repo(gxc=True)
+        return build_repo(gxc=True, kits=kits)
     granted = (gxc_shares.granted_ids(user.email) if gxc_shares.may_be_granted(user)
                else frozenset())
-    return build_repo(gxc=False, gxc_granted=granted)
+    return build_repo(gxc=False, gxc_granted=granted, kits=kits)

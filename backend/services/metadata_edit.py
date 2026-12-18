@@ -55,10 +55,13 @@ _OWNER_KEYS = {"demo_owner", "demo_owner_name"}
 #: often pick the wrong one. Only these two -- a kit always lives in Demo
 #: Catalog, while a video lives in other libraries too, so a video's type is
 #: never changed here. The library also offers "AR Experience", not offered.
-KIT_TYPES = ["Live Demo Kit", "Virtual Demo Kit"]
+#: "Enablement Kit" (2026-12-18): how a kit uploaded as an LDK becomes one
+#: (Bobcat XDP was, the day the type was agreed).
+KIT_TYPES = ["Live Demo Kit", "Virtual Demo Kit", "Enablement Kit"]
 DEMO_TYPE = ut.FieldSpec("demo_type", "Demo type", ut.CHOICE, required=True,
                          column="Demo_x0020_Type", choices_from="kit_types",
-                         help="Live Demo Kit (LDK) or Virtual Demo Kit (VDK).")
+                         help="Live Demo Kit (LDK), Virtual Demo Kit (VDK), or Enablement "
+                              "Kit: a presenter's kit for a demo, PTC staff only.")
 #: Pictures a card may show (B5): what a browser can draw.
 IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -82,7 +85,7 @@ def target_key(record: dict) -> str:
         raise NotEditable("This demo lives in Consensus; the Hub does not edit it.")
     if record["id"].startswith("page-"):
         raise NotEditable("This demo is a SharePoint page only; edit the page in SharePoint.")
-    if record.get("type") not in ("video", "ldk", "vdk"):
+    if record.get("type") not in ("video", "ldk", "vdk", "enablement_kit"):
         raise NotEditable("Only demo kits and videos are edited here.")
     if not record.get("source_item_id"):
         raise NotEditable("The Hub does not know this demo's SharePoint folder yet.")

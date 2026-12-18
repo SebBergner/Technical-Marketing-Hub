@@ -232,7 +232,8 @@ def _through_link(asset_id: str, token: str | None, repo: AssetRepository,
         if repo.get(asset_id) is None and _is_gxc_video(asset_id):
             granted = gxc_shares.grant(me, asset_id, sender)
             repo = build_repo(gxc=False, gxc_granted=(
-                getattr(repo, "gxc_granted", frozenset()) | {asset_id}))
+                getattr(repo, "gxc_granted", frozenset()) | {asset_id}),
+                kits=getattr(repo, "kits", False))
     if repo.get(asset_id) is not None:
         gxc_shares.record_open(asset_id, me, sender, granted)
     return repo
@@ -299,7 +300,74 @@ def get_asset(asset_id: str, repo: AssetRepository = Depends(get_repo),
     # The Value Roadmap index is unreviewed AI output: a test group's (2026-11-24).
     if asset.value_index is not None and not user.can(Perm.VIEW_ROADMAP):
         asset = asset.model_copy(update={"value_index": None})
+    # An Enablement Kit's launch address can carry an access token: only for
+    # whoever may change it; everyone else launches through /launch.
+    if asset.launch_url and not user.can(Perm.MAINTAIN):
+        asset = asset.model_copy(update={"launch_url": None})
     return asset
+
+
+# ─────────────────────────────────────────── Enablement Kits (2026-12-18)
+# services/enablement_kits.py says what they are. Both routes read through
+# get_repo, so a kit that does not exist for the person is a 404 here too.
+
+@router.get("/{asset_id}/launch")
+def launch(asset_id: str, repo: AssetRepository = Depends(get_repo),
+           user: CurrentUser = Depends(get_current_user)):
+    """Open a kit's app: counted (a "launch" event and stats.launches), then
+    a redirect to its address, which is never written to any log."""
+    from backend.services import enablement_kits
+    asset = repo.get(asset_id)
+    if asset is None or asset.type.value != enablement_kits.KIT_TYPE or asset.archived:
+        raise HTTPException(status_code=404, detail=f"no Enablement Kit with id '{asset_id}'")
+    if not asset.launch_url:
+        raise HTTPException(status_code=404, detail="This kit has no launch link.")
+    _record(repo, "launch", asset_id, user)
+    if not getattr(user, "view_as", None):
+        try:
+            repo.increment_stat(asset_id, "launches")
+        except Exception:                                    # noqa: BLE001
+            log.warning("could not count a launch", exc_info=True)
+    return RedirectResponse(asset.launch_url, status_code=302,
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+
+class EnablementIn(BaseModel):
+    launch_url: str | None = Field(default=None, max_length=4000)
+    for_demos: list[str] = Field(default_factory=list, max_length=50)
+
+
+@router.put("/{asset_id}/enablement")
+def set_enablement(asset_id: str, body: EnablementIn,
+                   repo: AssetRepository = Depends(get_repo),
+                   actor: str = Depends(require_perm(Perm.MAINTAIN))):
+    """A kit's launch link and the demos it is for (Edit metadata; in the
+    Admin log, with the link's query string left out)."""
+    from backend.services import enablement_kits
+    asset = repo.get(asset_id)
+    if asset is None or asset.type.value != enablement_kits.KIT_TYPE:
+        raise HTTPException(status_code=404, detail=f"no Enablement Kit with id '{asset_id}'")
+    try:
+        url = enablement_kits.clean_url(body.launch_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    demos = list(dict.fromkeys(d.strip() for d in body.for_demos if d and d.strip()))
+    if len(demos) > enablement_kits.MAX_DEMOS:
+        raise HTTPException(status_code=422,
+                            detail=f"A kit can be for at most {enablement_kits.MAX_DEMOS} demos.")
+    for demo_id in demos:
+        demo = repo.get(demo_id)
+        if demo is None:
+            raise HTTPException(status_code=422, detail=f"no demo with id '{demo_id}'")
+        if demo.type.value == enablement_kits.KIT_TYPE:
+            raise HTTPException(status_code=422, detail="A kit cannot be for another kit.")
+    try:
+        saved = repo.set_enablement(asset_id, url, demos, actor)
+    except (AttributeError, NotImplementedError):
+        raise HTTPException(status_code=501, detail="needs the file-backed catalogue")
+    return {"launch_url": saved["launch_url"],
+            "launch_label": enablement_kits.launch_label(saved["launch_url"]),
+            "for_demos": saved["for_demos"]}
 
 
 def _file_facts(repo: AssetRepository, asset_id: str, item_id: str) -> dict:
@@ -755,6 +823,10 @@ def set_access(asset_id: str, body: AccessIn, repo: AssetRepository = Depends(ge
     Internal until the folder is opened there."""
     if body.level not in ("open", "internal"):
         raise HTTPException(status_code=422, detail="level must be 'open' or 'internal'")
+    current = repo.get(asset_id)
+    if body.level == "open" and current is not None and current.type.value == "enablement_kit":
+        raise HTTPException(status_code=422,
+                            detail="An Enablement Kit is always PTC Only; it cannot be made Open.")
     if body.level == "internal":
         _not_customer_facing(repo, asset_id)
     try:

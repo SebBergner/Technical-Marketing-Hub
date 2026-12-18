@@ -1599,6 +1599,7 @@ a.hub-up__title:hover{text-decoration:underline}
 }
 .hub-type--video{--c:var(--type-video)}.hub-type--ldk{--c:var(--type-ldk)}.hub-type--vdk{--c:var(--type-vdk)}
 .hub-type--cad_model{--c:var(--viz-4)}.hub-type--vm{--c:var(--viz-5)}
+.hub-type--enablement_kit{--c:var(--viz-3)}
 .hub-cov__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:2px}
 .hub-cov__bar-left,.hub-cov__bar-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .hub-cov__product{font-size:16px;font-weight:700;color:var(--orion-text)}
@@ -2246,3 +2247,24 @@ select.hub-rvw__select:not([multiple]), select.hub-edit__input:not([multiple]),
 .hub-col__dtitle{font-size:13px;font-weight:600;color:var(--orion-link)}
 .hub-col__dfacts{font-size:12px;color:var(--orion-text-3);overflow-wrap:anywhere}
 .hub-col__ebar>button,.hub-col__bar>button,.hub-col .vp-actions>*{flex:0 0 auto;width:auto}
+
+/* Enablement Kits (static/js/hub/kits.js, 2026-12-18): a kit's demos, or a
+   demo's kits in a small box under the description. */
+.hub-kit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px}
+.hub-kit__label{font-size:12px;font-weight:600;color:var(--orion-text-2);margin-right:2px}
+.hub-kit__chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:var(--orion-radius-pill);
+  background:var(--orion-green-soft);color:var(--orion-green-ink);font-size:12px;text-decoration:none;border:1px solid transparent}
+a.hub-kit__chip:hover{border-color:var(--orion-green)}
+.hub-kit--box{display:block;padding:10px 12px;border:1px solid var(--orion-border);border-left:3px solid var(--orion-green);
+  border-radius:var(--orion-radius);background:var(--orion-surface)}
+.hub-kit__head{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:13px}
+.hub-kit__note{font-size:12px;color:var(--orion-text-2)}
+.hub-kit__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:4px 0}
+.hub-kit__actions{display:flex;gap:6px}
+.hub-kit__btn{font-size:12px;padding:4px 10px;white-space:nowrap}
+.hub-kit__chosen,.hub-kit__found{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.hub-kit__remove{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;color:var(--orion-text-2);padding:0 0 0 2px}
+.hub-kit__pick{border:1px solid var(--orion-border);background:var(--orion-surface);border-radius:6px;padding:3px 8px;
+  font-size:12px;cursor:pointer;color:var(--orion-text)}
+.hub-kit__pick:hover{border-color:var(--orion-green)}
+.hub-kit__form .hub-manage__input{width:100%;box-sizing:border-box;margin:2px 0 8px}

@@ -163,7 +163,13 @@ var HUB_SWITCHES = [
     note: "The “Demo page” link on a demo that has a SharePoint page, and the "
         + "“Open demo page” button on a demo known only from its page. Hidden, no "
         + "page address is sent to the browser. Download Kit and Open Video are not "
-        + "affected. Hidden by default." }
+        + "affected. Hidden by default." },
+  { key: "show_enablement_kits", title: "Enablement Kits", heading: "Enablement Kits",
+    note: "Presenter kits for a demo: recordings, a talk track, clips and a link that "
+        + "launches the app. Shown, every PTC employee sees them; partners never do. "
+        + "Hidden, only administrators see them, marked as a preview. This setting "
+        + "belongs to this environment: staging and production each keep their own. "
+        + "Hidden by default." }
 ];
 
 function renderHubSettings(s) {
@@ -177,6 +183,11 @@ function renderHubSettings(s) {
     s.changed_at ? "Last changed " + new Date(s.changed_at).toLocaleString()
                    + (s.changed_by ? " by " + s.changed_by : "") : "Never changed: the defaults apply.");
   HUB_SWITCHES.forEach(function (sw) {
+    if (sw.heading) {
+      var sub = el("div", "card-head");
+      sub.appendChild(el("h2", null, sw.heading));
+      host.appendChild(sub);
+    }
     var row = el("div", "promo-row");
     row.style.gridTemplateColumns = "1fr auto";
     var text = el("div");

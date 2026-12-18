@@ -48,6 +48,7 @@ from backend.models import (
 )
 from backend.repositories.base import AssetQuery, AssetRepository
 from backend.services import value_index
+from backend.services import enablement_kits
 from backend.services import content_age, listing, relevance, taxonomy, thumbnails
 from backend.clock import utcnow
 
@@ -146,6 +147,9 @@ VALUE_INDEX_FILE = "value_index.json"
 FILTER_TYPES = (
     AssetType.VIDEO, AssetType.LDK, AssetType.VDK, AssetType.VM, AssetType.CAD_MODEL,
 )
+#: ENABLEMENT_KIT is deliberately not in FILTER_TYPES: it is offered only to
+#: whoever kits exist for, and only once there is one (facets() appends any
+#: type it counts), so nobody else sees even a zero.
 
 
 #: The Hub's own files the catalogue is built from (`_build_mirror`).
@@ -155,6 +159,7 @@ _CATALOGUE_OWNED = (
     "identity", "hub_settings", "publish_dates", "upload_review", "uploads",
     "metadata_edits", "sync_state", "hidden", "archived", "content_review",
     "content_access", "upload_internal", "consensus_overrides", "collections",
+    enablement_kits.FILE,
 )
 #: data dir -> (key, rows): the catalogue every request in this worker reads.
 _catalogue_cache: dict[str, tuple[tuple, list[dict]]] = {}
@@ -541,7 +546,7 @@ class JsonAssetRepository(AssetRepository):
     _lock = threading.RLock()
 
     def __init__(self, data_dir: str, gxc: bool = True,
-                 gxc_granted: frozenset[str] = frozenset()):
+                 gxc_granted: frozenset[str] = frozenset(), kits: bool = True):
         self._mirror_cache = _mirror_files
         #: Whether GXC videos exist for whoever this repository serves
         #: (deps.get_repo). True for the Hub's own jobs -- syncs, the daily
@@ -551,6 +556,10 @@ class JsonAssetRepository(AssetRepository):
         #: (backend/gxc_shares.py, B10). They open -- page, files, thumbnail
         #: -- and are listed nowhere (_rows).
         self.gxc_granted = frozenset(gxc_granted)
+        #: Whether Enablement Kits exist for whoever this repository serves
+        #: (deps.get_repo, services/enablement_kits.py). True for the Hub's
+        #: own jobs. Without it a kit is out of every read, `get` included.
+        self.kits = kits
         self.dir = data_dir
         self.mirror_dir = os.path.join(data_dir, "mirror")
         self.owned_dir = os.path.join(data_dir, "owned")
@@ -606,6 +615,8 @@ class JsonAssetRepository(AssetRepository):
         those a personal link granted.
         """
         rows = self._shared_catalogue()
+        if not self.kits:
+            rows = [r for r in rows if r.get("type") != enablement_kits.KIT_TYPE]
         if self.gxc:
             return list(rows)
         return [r for r in rows if not r.get("gxc") or r["id"] in self.gxc_granted]
@@ -817,6 +828,9 @@ class JsonAssetRepository(AssetRepository):
                      "customer_facing_stated_yes": r.get("customer_facing", True) is not False}
                     if r.get("partner_restricted") or r["id"] in marked else r
                     for r in rows]
+        # Enablement Kits (2026-12-18): always PTC Only, with their launch
+        # link and the demos they are for (owned/enablement_kits.json).
+        rows = enablement_kits.apply(rows, self._load(enablement_kits.FILE) or {})
         return _with_value_index(rows, self.value_index_store())
 
     def _load(self, name: str) -> dict[str, dict]:
@@ -1290,6 +1304,9 @@ class JsonAssetRepository(AssetRepository):
                 "show_page_only_demos": bool(state.get("show_page_only_demos", True)),
                 # GXC videos download only when switched on (Liwei, 2026-10-29).
                 "gxc_downloads": bool(state.get("gxc_downloads")),
+                # Enablement Kits for PTC staff; off, administrators only
+                # (services/enablement_kits.py, 2026-12-18).
+                enablement_kits.SWITCH: bool(state.get(enablement_kits.SWITCH)),
                 "changed_by": state.get("changed_by"), "changed_at": state.get("changed_at")}
 
     def set_hub_settings(self, actor: str, **values) -> dict:
@@ -1394,6 +1411,9 @@ class JsonAssetRepository(AssetRepository):
         scored = []
         for record in listed.values():
             if record["id"] in skip:
+                continue
+            # A kit has its own place on its demo's page, not a related tile.
+            if record.get("type") == enablement_kits.KIT_TYPE:
                 continue
             score = 0
             shared = len(families & set(taxonomy.families_of(record.get("products"))))
@@ -1535,6 +1555,15 @@ class JsonAssetRepository(AssetRepository):
                    and not listing.is_superseded_vm(r)]
             if vms:
                 data["used_by_vms"] = used_by_vms(record, vms)
+        if record.get("type") == enablement_kits.KIT_TYPE or record.get("enablement_kits"):
+            by_id = {r["id"]: r for r in self._load_mirror()}
+            if record.get("type") == enablement_kits.KIT_TYPE:
+                data["launch_url"] = record.get("launch_url")
+                data["launch_label"] = enablement_kits.launch_label(record.get("launch_url"))
+                data["for_demos"] = enablement_kits.links(record.get("for_demos"), by_id)
+            elif self.kits:
+                data["enablement_kits"] = enablement_kits.links(
+                    record.get("enablement_kits"), by_id, with_launch=True)
         return Asset(**data)
 
     # ─────────────────────────────────────────── sealed VM page content
@@ -1656,6 +1685,18 @@ class JsonAssetRepository(AssetRepository):
             for rail in (own or {}).get("rails") or []:
                 out.setdefault(rail, []).append(((own or {}).get("rail_order") or 0, asset_id))
         return {rail: [aid for _, aid in sorted(items)] for rail, items in out.items()}
+
+    # ─────────────────────────────────────────── Enablement Kits
+    def set_enablement(self, kit_id: str, launch_url: str | None, for_demos: list[str],
+                       actor: str) -> dict:
+        """An Enablement Kit's launch link and the demos it is for
+        (owned/enablement_kits.json). The caller has checked both ids."""
+        with self._lock:
+            state = self._load(enablement_kits.FILE) or {}
+            state[kit_id] = {"launch_url": launch_url, "for_demos": list(for_demos),
+                             "by": actor, "at": utcnow().isoformat(timespec="seconds")}
+            self._save(enablement_kits.FILE, state)
+        return state[kit_id]
 
     # ------------------------------------------------------------------ write
     def increment_stat(self, asset_id: str, stat: str, amount: int = 1) -> None:
@@ -1971,7 +2012,9 @@ class JsonAssetRepository(AssetRepository):
     #: a decision to take deliberately, not to inherit by accident.
     #: "feature" (A16, 2026-11-16): somebody opened a Hub feature (My Hub, the
     #: User guide...), named in `feature`; backend/services/feature_usage.py.
-    USAGE_EVENTS = ("view", "preview", "download", "search", "feature")
+    #: "launch" (2026-12-18): an Enablement Kit's app launched, through
+    #: /api/assets/{id}/launch; the address is never recorded.
+    USAGE_EVENTS = ("view", "preview", "download", "search", "feature", "launch")
 
     def record_usage_event(self, event: str, asset_id: str | None = None,
                            **fields) -> None:

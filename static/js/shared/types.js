@@ -26,7 +26,13 @@ var TYPES = [
   { value: "cad_model", icon: "i-layers", one: "CAD Dataset", plural: "CAD Datasets",
     long: "CAD Dataset", nav: "CAD Dataset", word: ["CAD dataset", "CAD datasets"] },
   { value: "vm", icon: "i-monitor", one: "Virtual Machine", plural: "Virtual Machines",
-    long: "Virtual Machine", nav: "Virtual Machines", word: ["virtual machine", "virtual machines"] }
+    long: "Virtual Machine", nav: "Virtual Machines", word: ["virtual machine", "virtual machines"] },
+  // PTC staff only, behind an Admin switch (backend/services/enablement_kits.py,
+  // 2026-12-18): the server sends kits only to whoever may see them, so
+  // nothing here needs to hide them.
+  { value: "enablement_kit", icon: "i-users", one: "Enablement Kit", plural: "Enablement Kits",
+    long: "Enablement Kit (PTC staff only)", nav: "Enablement Kits",
+    word: ["Enablement Kit", "Enablement Kits"] }
 ];
 
 //: The order the Home page and the Dashboard list types in.

@@ -27,6 +27,10 @@ class AssetType(str, Enum):
     #: Catalog library) -- not a demo, has no Demo Type. 280 of these measured
     #: 2026-09-09, previously excluded from the catalogue entirely.
     CAD_MODEL = "cad_model"
+    #: A presenter's companion to a demo: recordings, a talk track, clips and
+    #: a link that launches the app. PTC staff only, behind an Admin switch
+    #: while new (services/enablement_kits.py, 2026-12-18).
+    ENABLEMENT_KIT = "enablement_kit"
 
 
 class FunnelStage(str, Enum):
@@ -374,6 +378,16 @@ class UsedByVm(BaseModel):
     via: str
 
 
+class KitLink(BaseModel):
+    """On a detail page: an Enablement Kit and the demo it is for, either way
+    round (services/enablement_kits.py)."""
+    asset_id: str
+    title: str
+    type: str | None = None
+    #: On a demo's page, a kit's launch button words; None when it has no link.
+    launch_label: str | None = None
+
+
 class AssetBase(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -681,6 +695,15 @@ class Asset(AssetBase):
     gxc_link_only: bool = False
     #: Every other asset: the VMs whose pages say they run it.
     used_by_vms: list[UsedByVm] = Field(default_factory=list)
+    #: An Enablement Kit: the words of its launch button (None: no link), and
+    #: the link itself for whoever may edit it -- everyone else launches
+    #: through /api/assets/{id}/launch and never sees the address.
+    launch_label: str | None = None
+    launch_url: str | None = None
+    #: An Enablement Kit: the demos it is the enablement for.
+    for_demos: list[KitLink] = Field(default_factory=list)
+    #: A demo: the Enablement Kits for it, for whoever may see them.
+    enablement_kits: list[KitLink] = Field(default_factory=list)
 
 
 class AdvancedSearchHit(BaseModel):

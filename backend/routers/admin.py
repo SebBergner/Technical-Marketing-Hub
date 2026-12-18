@@ -459,6 +459,9 @@ class HubSettingsIn(BaseModel):
     #: Demos known only from their SharePoint page (no project folder) listed
     #: in the Hub at all. On by default.
     show_page_only_demos: bool | None = None
+    #: Enablement Kits for PTC staff (services/enablement_kits.py). Off by
+    #: default: administrators only, as a preview.
+    show_enablement_kits: bool | None = None
 
 
 @router.get("/hub-settings", dependencies=[VIEW_ADMIN])

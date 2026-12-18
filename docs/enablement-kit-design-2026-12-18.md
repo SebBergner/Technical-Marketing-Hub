@@ -1,0 +1,287 @@
+# Enablement Kit: a new asset type (design, 2026-12-18)
+
+Request: Serge / Sebastian, discussed with Liwei on 2026-12-17. Source folder:
+`C:\Work\TDD Hub\New Type Request_ Enablement Kit\`. Status: **design only, nothing built.**
+All ten open questions were answered by Liwei on 2026-12-18; the decisions are in section 9 and the
+sections below already follow them.
+
+## 1. What was asked
+
+> New asset type "Enablement Kit" for the XDP demo: scripted video recording, linked from the IPL demos,
+> plus a link to the platform where Andre's and Cath's team stream the app. PTC only, not customer facing.
+> (Requirement.txt, paraphrased)
+
+The first kit is **Bobcat XDP**. What the folder holds (measured 2026-12-18 from the files themselves):
+
+| Item | Facts |
+|---|---|
+| XDP Hub launch link | `https://xdp-hub.ptcxc.com/launch/bobcat-industrial-interactive-app?s=…` The `s=` parameter looks like an access token (not verified with the XDP team). |
+| `Bobcat Industrial XDP Walkthrough.mp4` | 17:18, 139.6 MB (duration read from the MP4 header, not played) |
+| `Pune XDP Presenter Enablement  Bobcat XDP-20261209_063439-Meeting Recording.mp4` | 87:00, 711.4 MB (Teams recording of 2026-12-09) |
+| `Bobcat_IPL_Talk_Track.docx` | 2.8 MB. 30-minute talk track "as delivered at PTC NEXT Barcelona": sections 0–7, 28 tiles, 31 embedded images, a "Tile to clip" table at the end |
+| `clips.zip` | 24 MP4 clips, 6.4 MB in total, under `clips/`; plus `__MACOSX/` resource forks to drop. The doc says none of them has audio |
+
+The script links to its clips: 72 hyperlinks to 24 distinct targets, all relative (`clips/Market_1.1.mp4`).
+Each of the 24 targets matches one clip in the zip, and each clip is linked. The link text says
+`Market/1.1.mp4` while the target is `clips/Market_1.1.mp4`. Clip numbering is not the doc's section numbering
+(`EngineeringData_3.x` = section 3 Collaboration, `Prototype_3.x` = section 4, `Manufacturing_4.x` = section 5,
+`Service_5.x` = section 6).
+
+Bobcat in the Hub today (production snapshot of 2026-11-28, not live):
+- `bobcat-intelligent-product-lifecycle`: VDK, Demo Catalog folder
+- `page-industrial-bobcat-e17z-intelligent-product-lifecycle`: VDK, Demo Catalog page (one of the 4 story pages)
+- 9 `video-bobcat-*` videos in Demo Video (6 walkthrough chapters and 3 overviews)
+- `bobcat-data`: CAD dataset
+
+## 2. How it differs from what we have
+
+| | Video | LDK / VDK | **Enablement Kit** |
+|---|---|---|---|
+| Main action | Play | Download Kit | **Launch the app on XDP Hub** (external) |
+| Audience | Customer-facing or internal | Mostly customer-facing | **Presenters only: PTC staff, never partners or customers** |
+| Stands alone | Yes | Yes | **No. It is the companion of a demo** (Bobcat IPL) |
+| Content | One video | A folder of files | Folder: 2 long videos, a script, 24 clips that the script links to |
+
+Two things in the code don't fit as they are:
+- **PTC Only today locks only the files.** A partner still sees the card, the title, the description and the
+  page, and from Advanced Search the files are hidden. (`assets.py:195-206`, `tests/test_content_access.py:63-72`)
+  An enablement kit carries a launch link with a token, so it must not exist for partners at all.
+- **Related demos are untyped.** (`owned/related_picks.json`) "This kit is the enablement for that demo" needs
+  its own link, shown in its own place on the demo page, rather than as one more related tile.
+
+## 3. Options considered
+
+1. **A Demo Catalog folder with a new Demo Type "Enablement Kit".** This is recommended.
+   - It reuses everything a kit already has:
+     - the upload wizard, including chunked Graph upload sessions for the 711 MB file
+     - sync and identity
+     - file preview, playback through Graph, and Download Kit
+     - metadata edit and archive
+   - The kit's files stay in SharePoint, as every other kit's do.
+   - What it needs in SharePoint: one new choice value on the Demo Catalog's Demo Type column (Liwei adds it).
+2. **Experience Asset videos in Demo Video** (subtypes *Presenter Support* and *XDP Clip* already exist).
+   This would add 26 separate tiles to the catalogue, 24 of them one-second stills. It has no folder to hold
+   the script, and nothing ties the pieces together. Rejected.
+3. **A Hub-owned bundle, like Advanced Video Demos** (`owned/collections.json`). Its members must be video
+   assets in their own right, so this has the same tile problem as option 2, and the Hub has no file store
+   for the docx. Rejected.
+
+## 4. Design (option 1)
+
+### 4.1 SharePoint layout
+
+```
+Demo Catalog/Bobcat XDP/                    Demo Type = Enablement Kit, Customer Facing = No
+  Bobcat Industrial XDP Walkthrough.mp4     PreviewVideo ✓ (hero player)
+  Bobcat XDP Presenter Enablement (Pune, 2026-12-09).mp4
+  Bobcat_IPL_Talk_Track.docx                links already rewritten to the Hub (4.6)
+  clips/Market_1.1.mp4 … Service_5.5.mp4    24 files, original names kept (decision 7)
+```
+
+### 4.2 Type and mapping
+
+- Add `AssetType.ENABLEMENT_KIT = "enablement_kit"` (`models.py:19`). Its label is "Enablement Kit" and its
+  plural is "Enablement Kits".
+- Map the new Demo Type value:
+  - `sharepoint_mapping.TYPE_MAP`: `"Enablement Kit" → enablement_kit`
+  - `demo_pages.PAGE_TYPE_MAP`: add the same value
+  - `sync.py:282-345`: it then admits the folder with no further change
+- Add the type to `json_repo.FILTER_TYPES` as the last entry.
+- Add it to `metadata_edit` (`target_key`, `KIT_TYPES`) and to `edit.js editable()`, so its metadata can be edited.
+
+### 4.3 Who sees it: the kit is not in the catalogue for anyone without PTC Only access
+
+- **Server**
+  - Every enablement kit is `internal=True`, `customer_facing=False`. This is forced in `_build_mirror` by type,
+    whatever the folder says.
+  - For users without `Perm.INTERNAL` (all partners), kits are dropped the same way GXC rows are dropped for
+    users without View GXC (`deps.get_repo`, `json_repo._load_mirror` and `_filter`). That covers lists,
+    search, facets, related demos, thumbnails, `get` (404), file routes and `/api/v1/search`.
+  - The reverse link on a demo page (4.4) is computed after that filter, so a partner never sees it.
+- **Upload**: the wizard fixes Customer Facing = No and PTC Only for this kind (`upload_internal.json`).
+- **Not done for kits**: Consensus linking, DemoBoard, and Share externally.
+
+### 4.4 The link to its demo(s)
+
+- Store the links in a new owned file, `owned/enablement_kits.json`:
+  ```json
+  {"bobcat-xdp": {"launch_url": "https://xdp-hub.ptcxc.com/launch/...",
+                  "for_demos": ["bobcat-intelligent-product-lifecycle"],
+                  "by": "user:…", "at": "2026-12-…"}}
+  ```
+  - Add it to `_CATALOGUE_OWNED`.
+  - A renamed folder gives a new id, and the links must be set again (`adopt_new_ids` covers GXC only).
+- **Kit → demo**: `Asset.for_demos` holds the summaries of the demos the kit is for.
+- **Demo → kit**: `Asset.enablement_kits` is computed in `_asset`.
+- **Editing**: on the kit's Manage tab, with Maintain permission. Each change goes to the Admin log.
+
+### 4.5 Launch link
+
+- `Asset.launch_url` comes from the same owned file. It is optional and must be https; any host is
+  accepted (decision 2).
+- Button label: "Launch on XDP Hub" when the host is `xdp-hub.ptcxc.com`, otherwise "Launch app".
+  A kit without a link has no launch button.
+- The button calls a new route, `GET /api/assets/{id}/launch`. The route:
+  - checks access,
+  - records a `launch` usage event (a new value in `USAGE_EVENTS`),
+  - increments `stats.launches` (the counter exists today and nothing increments it),
+  - replies 302 to the XDP URL.
+- The button opens in a new tab with `rel=noopener noreferrer`.
+- The URL is never written to logs or to usage events.
+
+### 4.6 The script's links to the clips
+
+The Hub already has a file deep link, `#/asset/<id>/file/<item_id>`, and since 35f8968 the whole address,
+fragment included, survives sign-in. Item ids only exist after the upload, though, and the Hub has no
+"replace one file in a kit" flow. Rewriting the docx after upload would therefore mean replacing it by hand
+in SharePoint.
+
+Proposal:
+- **A path-based deep link**: `#/asset/<id>/file?path=clips/Market_1.1.mp4`.
+  - `detail.js` resolves it against `resources` by `subfolder/name`, the same key the overview sections use
+    (`detail.js:1616`), and opens the file preview.
+  - It also keeps working when a clip is re-uploaded, because the item id changes and the path doesn't.
+- **A local script**, `scripts/relink_docx.py <in.docx> <out.docx> --kit-id bobcat-xdp --base https://tmh.ptcxc.com`.
+  - It rewrites every relationship target `clips/<name>` into the Hub link.
+  - It leaves the visible text and everything else untouched.
+  - It fails if a target has no matching file in the clips folder.
+  - `--dry-run` prints the mapping.
+  - It makes no network calls.
+- **Order of work**:
+  1. Run the script with the kit id the folder name will give (`slugify("Bobcat XDP")` → `bobcat-xdp`).
+  2. Upload the kit.
+  3. After the sync, check that the id matches. Re-run only if it doesn't.
+- The links point at **production**: staging and production read the same SharePoint, and presenters use
+  production.
+
+### 4.7 Hub UI
+
+- **Labels**
+  - Add the type to every type map the subagent found:
+    - `cards.js TYPE_CHIP`, `util.js TYPE_LABELS`, `vm.js TYPE_LONG`
+    - `nav.js NAV_TYPE`/`UNAVAILABLE`, `filters.js typeLabels`, `home.js`, `dashboard.js`, `playlists.js`
+    - `admin/util.js TYPE_WORD`, `hub.css .hub-type--enablement_kit`
+    - `index.html` (sidebar, type filter), `guide.js`
+  - That is 12 hand-kept copies. They are folded into one `static/js/shared/types.js` first, in a
+    separate commit that changes nothing on screen; the new type is then added there (decision 10).
+- **Sidebar "Browse by type"**: an "Enablement Kits" item, shown only to users with PTC Only access.
+- **Kit page**
+  - Primary button: **Launch on XDP Hub**.
+  - A line "Enablement for: Bobcat – Intelligent Product Lifecycle" that links to the demo.
+  - The hero player plays the walkthrough. The PTC Only pill is always on.
+  - Files are grouped as *Enablement videos*, *Script* and *Clips*, taken from the folder layout. The page
+    has no Length.
+- **Demo page** (e.g. the Bobcat IPL VDK): for PTC staff only, a small "Presenter enablement" box.
+  It shows the kit's title, **Launch on XDP Hub**, and **Open kit**.
+- **Cards**: the type chip, plus the existing PTC Only pill.
+
+### 4.8 Upload wizard (phase 2)
+
+Add the kind `enablement_kit` to the `DEMO_CATALOG` target, with `demo_type="Enablement Kit"`
+(`upload_targets.py:127-145`). The `resolve()` step already refuses a kind whose Demo Type value is missing
+in SharePoint.
+
+Extra fields:
+- **Launch URL**: optional (decision 2)
+- **Enablement for**: a picker over LDK, VDK and video assets
+- **Customer Facing**: fixed to No, and hidden
+- **Narrated audio**: Yes
+
+Folder upload already keeps sub-folders, so `clips/` arrives intact.
+
+### 4.9 Reporting and checks
+
+- **Content dashboard and usage breakdowns**: add the type label, and count `launch` events per kit.
+- **Coverage**: leave kits out. Its unit is customer-facing demos.
+- **Content health**: two new checks:
+  - "Enablement kit without a launch link"
+  - "Enablement kit not linked to any demo"
+- The search-term synonyms get "Enablement Kit" in the Asset type group.
+
+## 5. Phases
+
+- **Phase 1** (enough to publish Bobcat XDP):
+  - 4.2 type and mapping
+  - 4.3 visibility
+  - 4.4 the links, set from the Manage tab
+  - 4.5 launch
+  - 4.6 deep link and script
+  - 4.7 UI
+  - tests
+- **Phase 2**:
+  - 4.8 wizard kind
+  - 4.9 checks and dashboard
+  - (Request forms: not changed, decision 9)
+
+## 6. Tests to add
+
+- `TYPE_MAP` maps "Enablement Kit"
+- Every kit is internal and not customer-facing, whatever SharePoint says
+- For a partner, every route returns 404 or leaves the kit out:
+  - list, search, facets, related, get, files, launch, `/api/v1/search`
+- A partner sees no `enablement_kits` on the demo page
+- Launch records one event and one `launches`, and returns 302 to the stored URL
+- Launch is refused for a kit without a URL
+- Editing the links writes the owned file and the Admin log.
+- `relink_docx`:
+  - rewrites all 72 targets
+  - leaves the text untouched
+  - fails on a missing clip
+- Front end: resolving the path deep link
+
+## 7. Bobcat XDP rollout
+
+Phase 1 ships behind an Admin switch, **Admin → Hub settings → Enablement Kits** (`show_enablement_kits`,
+off by default; staging and production keep their own settings). While it is off only View Admin sees
+kits, with a "Preview" pill on the kit and demo pages; everyone else gets 404 and no kit in lists, search,
+facets or the demo's enablement box. So phase 1 is pushed to staging like any other change, and a slot
+swap brings the code to production without showing anything.
+
+Since 2026-12-18 Jorge has uploaded the Bobcat package to the Hub as an **LDK** (Sebastian's call, so
+Sales has it now). Moving it over to the new type:
+
+1. In production, check the LDK's folder name: it gives the kit's id (`bobcat-xdp` only if the folder
+   is "Bobcat XDP"). Not known yet.
+2. Run `scripts/relink_docx.py <talk track> <out> --kit-id <that id> --files clips.zip --dry-run`, then for
+   real (measured on the original file 2026-12-18: 72 links, 24 clips, all found in clips.zip; only
+   `word/_rels/document.xml.rels` changes).
+3. Replace the docx in the kit's SharePoint folder with the relinked one.
+4. Change its Demo Type to "Enablement Kit" (Hub Edit dialog, which offers LDK / VDK / Enablement Kit for
+   a kit, or SharePoint).
+5. After the sync, on the kit's Manage tab set the launch link and "Enablement for: Bobcat IPL".
+6. Check as admin with the switch off (Preview pill), then turn the switch on and check as a PTC user and
+   as a partner test account.
+
+## 8. Not checked
+
+- Whether the `s=` token is personal or shared, and whether it expires.
+- Whether partners who can open the Demo Catalog in SharePoint can read its columns (said in question 4,
+  not measured). The decision to keep the link in the Hub doesn't depend on it.
+- Whether a 711 MB, 87-minute file plays acceptably through Graph in the Hub's player. The largest video in
+  the Hub today was not measured.
+- Whether Word Online, Word desktop and Teams all open `https://tmh.ptcxc.com/#/…` links with the fragment
+  intact.
+- The Admin switch's toggle on the Admin page (local Admin shows the old login view; the switch was set
+  through `PUT /api/admin/hub-settings` locally, and `renderHubSettings` drew both headings when called).
+
+## 9. Decisions (Liwei, 2026-12-18)
+
+1. **Who sees kits**: all PTC staff (the "Access PTC Only content" permission). Partners don't see kits at
+   all (4.3). Every kit is not customer-facing.
+2. **Kits other than XDP**: the launch link is optional and may be any https host. The button reads
+   "Launch on XDP Hub" for `xdp-hub.ptcxc.com`, otherwise "Launch app".
+3. **Bobcat XDP links to** the VDK `bobcat-intelligent-product-lifecycle` only. More can be added later on
+   the kit's Manage tab.
+4. **Launch link and demo links** are kept in the Hub, in `owned/enablement_kits.json`, edited on the
+   Manage tab with Maintain permission, and logged in the Admin log.
+5. **SharePoint**: Liwei has added "Enablement Kit" to **both** Demo Type columns of the Demo Catalog
+   (not yet checked read-only from here). The first kit's folder is "Bobcat XDP", so its Hub id is expected
+   to be `bobcat-xdp`.
+6. **The 87-minute recording** is uploaded as it is, renamed to
+   "Bobcat XDP Presenter Enablement (Pune, 2026-12-09).mp4". The walkthrough is the preview video.
+7. **Clip names** stay as they are (`Market_1.3.mp4` …).
+8. **Script links**: path links (`#/asset/bobcat-xdp/file?path=clips/…`, on tmh.ptcxc.com), written into
+   the docx before upload by `scripts/relink_docx.py`.
+9. **Request New Asset and New Asset Inquiry**: not changed for now.
+10. **Front-end type maps**: folded into one shared module in a separate commit, before the new type
+    is added.

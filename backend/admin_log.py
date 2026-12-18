@@ -88,6 +88,7 @@ ACTIONS: dict[tuple[str, str], str] = {
     ("PATCH", "/api/collections/{collection_id}"): "Changed an Advanced Video Demo",
     ("DELETE", "/api/collections/{collection_id}"): "Deleted an Advanced Video Demo",
     ("PUT", "/api/assets/{asset_id}/preview-video"): "Chose a demo's preview video",
+    ("PUT", "/api/assets/{asset_id}/enablement"): "Set an Enablement Kit's launch link or demos",
     ("PUT", "/api/assets/{asset_id}/thumbnail"): "Chose a demo's picture",
     ("DELETE", "/api/assets/{asset_id}/thumbnail"): "Reset a demo's picture",
     ("PUT", "/api/assets/{asset_id}/related/{other_id}"): "Picked a related demo",
@@ -113,7 +114,8 @@ _LOGGED_READS = {route for (method, route) in ACTIONS if method == "GET"}
 WATCHED = re.compile(r"^/api/(admin|graph|consensus/(sync|oauth)|curation/proposals|migration)/"
                      r"|^/api/content-health/(hidden|access-requests|searches/refresh|products)(/|$)"
                      r"|^/api/assets/[^/]+/(access|still-current|archive"
-                     r"|metadata|consensus-metadata|consensus-link|preview-video|thumbnail)$"
+                     r"|metadata|consensus-metadata|consensus-link|preview-video|thumbnail"
+                     r"|enablement)$"
                      r"|^/api/collections(/|$)"
                      r"|^/api/assets/[^/]+/(related|not-related)/[^/]+$"
                      r"|^/api/assets/[^/]+/access-requests(/|$)"
@@ -288,9 +290,22 @@ def to_csv(rows: list[dict]) -> str:
     return out.getvalue()
 
 
+#: Addresses that can carry an access token in their query string (an
+#: Enablement Kit's launch link, 2026-12-18): logged without it.
+_URL_WITH_TOKEN = frozenset({"launch_url"})
+
+
+def _without_query(value):
+    if isinstance(value, str) and "?" in value:
+        return value.split("?", 1)[0] + "?•••"
+    return value
+
+
 def _redact(value):
     if isinstance(value, dict):
-        return {k: ("•••" if _SECRET.search(str(k)) else _redact(v)) for k, v in value.items()}
+        return {k: ("•••" if _SECRET.search(str(k))
+                    else _without_query(v) if k in _URL_WITH_TOKEN else _redact(v))
+                for k, v in value.items()}
     if isinstance(value, list):
         return [_redact(v) for v in value]
     return value

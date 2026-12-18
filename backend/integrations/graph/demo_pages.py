@@ -54,7 +54,8 @@ SHRINK_GUARD_FROM = 50
 #: The page's Demo Type column says "Video Demo Kit" where the Demo Catalog's
 #: says "Virtual Demo Kit" (both measured 2026-10-05); either is a VDK.
 PAGE_TYPE_MAP = {"live demo kit": "ldk", "video demo kit": "vdk",
-                 "virtual demo kit": "vdk", "video": "video"}
+                 "virtual demo kit": "vdk", "video": "video",
+                 "enablement kit": "enablement_kit"}
 
 #: A Demo Catalog folder inside a link or a web part property. Stops at "&"
 #: (the Document library web part's `selectedFolderKey` appends

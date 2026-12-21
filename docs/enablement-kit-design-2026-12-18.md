@@ -350,7 +350,7 @@ Liwei, 2026-12-21:
 - **Download Kit** downloads the full package (`/files/<zip>/download`, counted as a download)
   when the kit has one; otherwise it opens the SharePoint folder as before.
 - Upload convention for an XDK: the full package, the script and the long videos at the top of the folder,
-  the clips in `clips/`. A package that also holds the 87-minute recording is about 850 MB.
+  the clips in `clips/`, the local app build and its setup README in `app/` (added 2026-12-21, section 14). A package that also holds the 87-minute recording is about 850 MB.
 
 ## 12. Existing XDP kits: to move into the XDK type later (recorded 2026-12-21)
 
@@ -425,15 +425,29 @@ the whole of one.
 | Documents: the script (.docx, links to `clips/`) and any others | `Bobcat_IPL_Talk_Track.docx` |
 | The script's clips | `clips/*.mp4` |
 | The full package: one zip of the kit material | `Bobcat XDK - Script and Clips.zip` |
-| **The app package: the local build of the XDP app** | `Bobcat Build 2.2 Windows.zip` (6018 MB) |
-| **The app's setup instructions** | `XDP App Local Setup README.md` |
+| **The app package: the local build of the XDP app**, in `app/` | `app/Bobcat Build 2.2 Windows.zip` (6018 MB) |
+| **The app's setup instructions**, in `app/` | `app/XDP App Local Setup README.md` |
 
-**Not decided yet (proposal, nothing built).** The page today puts every .zip at the top of the folder under
-"Full package", and Download Kit takes the first one it finds (`kits.js fullPackage`). With the 6 GB app
-build at the top as well, Download Kit could take the app instead of the kit. A sub-folder needs no code
-change: the page already shows any sub-folder as a group named after it, closed. So the proposal is an
-`app/` sub-folder holding the build and its README, shown as an "App" group, and the full package kept
-without the app. Whether it needs its own wording ("Run it locally") or a button is open.
+**Decision (Liwei, 2026-12-21): the app goes in an `app/` sub-folder,** the build and its setup README
+together, never at the top of the folder. Why: the page puts every .zip at the top of the folder under
+"Full package", and Download Kit takes the first one it finds (`kits.js fullPackage`), so a 6 GB app build
+at the top could be what Download Kit hands out instead of the kit. In `app/` it needs no code change: the
+page already shows any sub-folder as a group named after it, closed, so it appears as its own "App" group,
+after the top-level groups. Open: whether that group wants its own line of text (as "Script clips" has) or a button.
+
+Kit folder layout, complete:
+
+```
+<Demo> - XDK/
+  <Demo> - Full Package.zip        full package (kit material, not the app)
+  <Demo>_Talk_Track.docx            script, links to clips/...
+  <other documents>
+  <Demo> Walkthrough.mp4            walkthrough and enablement videos
+  <Demo> Presenter Enablement.mp4
+  Hub thumbnail.jpg
+  clips/                            the script's clips
+  app/                              the local app build and its setup README
+```
 
 **Questions for the meeting with the XDP uploaders (2026-12-22):**
 1. Where is the complete material for each of the six demos (AI Overview, Bobcat, E&HT ADAS, Hill
@@ -442,8 +456,9 @@ without the app. Whether it needs its own wording ("Run it locally") or a button
    `Bobcat-IPL_Interactive-Script.zip`? The presenter view reads .docx only.
 3. Is there one app build per demo, or one XDP app for several demos? Windows only? Which version is current,
    and who replaces it when a new build comes out?
-4. Is the app build in the kit folder (`app/`), or kept elsewhere and linked?
-5. What goes in the full package: the kit material only (as in the test kit), or the app as well?
+4. The app build and its README go in the kit's `app/` sub-folder (decided): can they upload it there,
+   or is the build too large or updated too often for that and better kept elsewhere and linked?
+5. The full package: the kit material only, as in the test kit, with the app apart in `app/`; agreed?
 6. Who uploads the finished kits, and do they follow the folder layout above?
 
 **Hold (Liwei, 2026-12-21):** the six XDP folders in SharePoint are not usable as XDKs as they are. Nothing

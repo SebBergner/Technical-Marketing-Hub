@@ -352,3 +352,27 @@ Liwei, 2026-12-21:
 - Upload convention for an XDK: the full package, the script and the long videos at the top of the folder,
   the clips in `clips/`. A package that also holds the 87-minute recording is about 850 MB.
 
+## 12. Existing XDP kits: to move into the XDK type later (recorded 2026-12-21)
+
+Six Demo Catalog folders for the XDP stations exist today as **LDKs** (read-only Graph listing,
+2026-12-21). All were created on 2026-12-18:
+
+| Folder | Demo Type (`Demo_x0020_Type`, what the Hub reads) | Twin column (`Demo_x0020_Type0`) |
+|---|---|---|
+| AI Overview - XDP | Live Demo Kit | Enablement Kit (old value, kept after the choice was renamed) |
+| Bobcat - XDP | Live Demo Kit | Live Demo Kit |
+| E&HT ADAS - XDP | Live Demo Kit | Live Demo Kit |
+| Hill Helicopters - XDP | Live Demo Kit | Live Demo Kit |
+| Lamborghini - XDP | Live Demo Kit | Live Demo Kit |
+| Software-Defined Vehicle (SDV) - XDP | Live Demo Kit | Live Demo Kit |
+
+**Decision (Liwei, 2026-12-21):** leave them as they are for now. Once the XDK type is complete, move
+them into it (Demo Type "Experiential Demo Kit"), retiring the LDK entries rather than keeping both.
+Until then nothing in SharePoint changes, the twin column's old value on "AI Overview - XDP" included.
+
+SharePoint, 2026-12-21: the Demo Type choice "Enablement Kit" was renamed "Experiential Demo Kit" in
+both Demo Catalog Demo Type columns (classic column settings, in Chrome). Graph read back: both columns
+list it; no item uses it in `Demo_x0020_Type`; the 4 "AI Overview - XDP" rows above still read
+"Enablement Kit" in the twin column, because a renamed choice does not rewrite existing values.
+Demo Video, GXC Video and Gallery_Brightcove_Test never had the choice.
+

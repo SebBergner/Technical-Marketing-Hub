@@ -463,3 +463,27 @@ Kit folder layout, complete:
 
 **Hold (Liwei, 2026-12-21):** the six XDP folders in SharePoint are not usable as XDKs as they are. Nothing
 goes to production until the sources of all the material are confirmed in that meeting.
+
+## 15. Uploading an XDK: not built yet (recorded 2026-12-21)
+
+What exists is the viewing side only: the type, the kit page (Launch, Presenter view, Download Kit, files in
+groups), the presenter view, the launch link and linked demos in the Manage tab, the Admin switch.
+
+**The upload page (Create New Demo) has no XDK.** `upload_targets.DEMO_CATALOG` offers two kinds, Live
+Demo Kit and Virtual Demo Kit. What it already does that an XDK needs (read from the code, 2026-12-21):
+- a dropped folder keeps its sub-folders (`upload.js`, `uploads.py` → `ensure_subfolders`), so `clips/`
+  and `app/` arrive as they are;
+- files go straight to SharePoint in upload sessions, in chunks, so large files are possible in principle.
+  **Not tested** with a 6 GB app build.
+
+Today's way round: upload as an LDK, then Edit → Demo type "Experiential Demo Kit" on the kit page
+(`metadata_edit.KIT_TYPES`). Until that edit it shows as an LDK, production included.
+
+**To decide after the meeting of 2026-12-22 (nothing built):**
+1. An XDK kind in the upload form (Demo Type "Experiential Demo Kit").
+2. Layout checks before the upload starts: one .zip at the top (the full package); a .docx script at the
+   top; a `clips/` folder; the app build and its README in `app/`, not at the top. Which of these block the
+   upload and which only warn.
+3. Launch link and linked demos asked in the form, instead of filled in the Manage tab afterwards.
+4. Fields that may not apply to an XDK: Customer facing (an XDK is PTC only anyway), Narrated audio.
+5. Who uploads, and whether the form is the way they upload at all (the answer to meeting question 6).

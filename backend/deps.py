@@ -29,28 +29,28 @@ def build_repo(gxc: bool = True, gxc_granted: frozenset[str] = frozenset(),
     everything; a request sees what its person may (get_repo).
     `gxc_granted`: without `gxc`, the GXC videos a personal link opened for
     them (backend/gxc_shares.py).
-    `kits`: whether Enablement Kits exist for the caller
-    (services/enablement_kits.py).
+    `kits`: whether XDKs exist for the caller
+    (services/xdk.py).
     """
     return JsonAssetRepository(settings.data_dir, gxc=gxc, gxc_granted=gxc_granted, kits=kits)
 
 
 def kits_for(user: CurrentUser) -> bool:
-    """Whether Enablement Kits exist for this person: PTC Only access, and
+    """Whether XDKs exist for this person: PTC Only access, and
     the Admin switch on -- or, while it is off, View Admin (a preview)."""
     from backend.access import Perm
-    from backend.services import enablement_kits
+    from backend.services import xdk
     if not user.can(Perm.INTERNAL):
         return False
     if user.can(Perm.VIEW_ADMIN):
         return True
-    return enablement_kits.may_see(True, False, kits_switched_on())
+    return xdk.may_see(True, False, kits_switched_on())
 
 
 def kits_switched_on() -> bool:
-    from backend.services import enablement_kits
+    from backend.services import xdk
     try:
-        return bool(build_repo().hub_settings().get(enablement_kits.SWITCH))
+        return bool(build_repo().hub_settings().get(xdk.SWITCH))
     except (AttributeError, NotImplementedError):
         return False
 

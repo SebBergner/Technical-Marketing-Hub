@@ -1599,7 +1599,7 @@ a.hub-up__title:hover{text-decoration:underline}
 }
 .hub-type--video{--c:var(--type-video)}.hub-type--ldk{--c:var(--type-ldk)}.hub-type--vdk{--c:var(--type-vdk)}
 .hub-type--cad_model{--c:var(--viz-4)}.hub-type--vm{--c:var(--viz-5)}
-.hub-type--enablement_kit{--c:var(--viz-3)}
+.hub-type--xdk{--c:var(--viz-3)}
 .hub-cov__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:2px}
 .hub-cov__bar-left,.hub-cov__bar-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .hub-cov__product{font-size:16px;font-weight:700;color:var(--orion-text)}
@@ -2248,7 +2248,7 @@ select.hub-rvw__select:not([multiple]), select.hub-edit__input:not([multiple]),
 .hub-col__dfacts{font-size:12px;color:var(--orion-text-3);overflow-wrap:anywhere}
 .hub-col__ebar>button,.hub-col__bar>button,.hub-col .vp-actions>*{flex:0 0 auto;width:auto}
 
-/* Enablement Kits (static/js/hub/kits.js, 2026-12-18): a kit's demos, or a
+/* XDKs (static/js/hub/kits.js, 2026-12-18): a kit's demos, or a
    demo's kits in a small box under the description. */
 .hub-kit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px}
 .hub-kit__label{font-size:12px;font-weight:600;color:var(--orion-text-2);margin-right:2px}
@@ -2269,7 +2269,7 @@ a.hub-kit__chip:hover{border-color:var(--orion-green)}
 .hub-kit__pick:hover{border-color:var(--orion-green)}
 .hub-kit__form .hub-manage__input{width:100%;box-sizing:border-box;margin:2px 0 8px}
 
-/* An Enablement Kit's presenter view (presenter.js, 2026-12-21): the script
+/* An XDK's presenter view (presenter.js, 2026-12-21): the script
    on the left scrolls on its own, the player stays in view on the right. */
 .hub-pv.active{display:flex;flex-direction:column;height:100vh;box-sizing:border-box;overflow:hidden;padding-bottom:20px}
 .hub-pv__top{display:flex;align-items:flex-start;gap:18px;flex:0 0 auto}

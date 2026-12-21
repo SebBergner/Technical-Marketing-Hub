@@ -25,7 +25,7 @@ openpyxl==3.1.5
 # Makes the SharePoint pictures the Hub serves small (backend/services/thumbnails.py,
 # 2026-11-04): 91 KB -> 19 KB on average. Optional at runtime.
 Pillow==13.0.0
-# Draws an Enablement Kit's Word script in its presenter view
+# Draws an XDK's Word script in its presenter view
 # (backend/services/presenter_view.py, 2026-12-21). Pure Python, BSD-2.
 mammoth==1.13.1
 

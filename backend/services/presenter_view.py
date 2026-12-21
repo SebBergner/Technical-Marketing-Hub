@@ -1,4 +1,4 @@
-"""An Enablement Kit's presenter view (2026-12-21).
+"""An XDK's presenter view (2026-12-21).
 
 The talk track of a kit (Bobcat XDP: a 30-minute script, 28 tiles, 31
 pictures) links the clips it plays: `clips/Market_1.1.mp4`, or after
@@ -15,7 +15,7 @@ a click inside a frame from another origin never reaches the Hub. So the
 pictures, links), cleaned to a short list of tags (`clean`), and each link
 to a clip of the kit becomes a link the page can play.
 
-Decisions (Liwei, 2026-12-21): Enablement Kits only; opening the view is one
+Decisions (Liwei, 2026-12-21): XDKs only; opening the view is one
 "preview" event of the script and playing its clips counts nothing more;
 a clip stops on its last frame, no next clip and no loop.
 

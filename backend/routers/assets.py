@@ -300,15 +300,15 @@ def get_asset(asset_id: str, repo: AssetRepository = Depends(get_repo),
     # The Value Roadmap index is unreviewed AI output: a test group's (2026-11-24).
     if asset.value_index is not None and not user.can(Perm.VIEW_ROADMAP):
         asset = asset.model_copy(update={"value_index": None})
-    # An Enablement Kit's launch address can carry an access token: only for
+    # An XDK's launch address can carry an access token: only for
     # whoever may change it; everyone else launches through /launch.
     if asset.launch_url and not user.can(Perm.MAINTAIN):
         asset = asset.model_copy(update={"launch_url": None})
     return asset
 
 
-# ─────────────────────────────────────────── Enablement Kits (2026-12-18)
-# services/enablement_kits.py says what they are. Both routes read through
+# ─────────────────────────────────────────── XDKs (2026-12-18)
+# services/xdk.py says what they are. Both routes read through
 # get_repo, so a kit that does not exist for the person is a 404 here too.
 
 @router.get("/{asset_id}/launch")
@@ -316,10 +316,10 @@ def launch(asset_id: str, repo: AssetRepository = Depends(get_repo),
            user: CurrentUser = Depends(get_current_user)):
     """Open a kit's app: counted (a "launch" event and stats.launches), then
     a redirect to its address, which is never written to any log."""
-    from backend.services import enablement_kits
+    from backend.services import xdk
     asset = repo.get(asset_id)
-    if asset is None or asset.type.value != enablement_kits.KIT_TYPE or asset.archived:
-        raise HTTPException(status_code=404, detail=f"no Enablement Kit with id '{asset_id}'")
+    if asset is None or asset.type.value != xdk.KIT_TYPE or asset.archived:
+        raise HTTPException(status_code=404, detail=f"no XDK with id '{asset_id}'")
     if not asset.launch_url:
         raise HTTPException(status_code=404, detail="This kit has no launch link.")
     _record(repo, "launch", asset_id, user)
@@ -343,44 +343,44 @@ def set_enablement(asset_id: str, body: EnablementIn,
                    actor: str = Depends(require_perm(Perm.MAINTAIN))):
     """A kit's launch link and the demos it is for (Edit metadata; in the
     Admin log, with the link's query string left out)."""
-    from backend.services import enablement_kits
+    from backend.services import xdk
     asset = repo.get(asset_id)
-    if asset is None or asset.type.value != enablement_kits.KIT_TYPE:
-        raise HTTPException(status_code=404, detail=f"no Enablement Kit with id '{asset_id}'")
+    if asset is None or asset.type.value != xdk.KIT_TYPE:
+        raise HTTPException(status_code=404, detail=f"no XDK with id '{asset_id}'")
     try:
-        url = enablement_kits.clean_url(body.launch_url)
+        url = xdk.clean_url(body.launch_url)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     demos = list(dict.fromkeys(d.strip() for d in body.for_demos if d and d.strip()))
-    if len(demos) > enablement_kits.MAX_DEMOS:
+    if len(demos) > xdk.MAX_DEMOS:
         raise HTTPException(status_code=422,
-                            detail=f"A kit can be for at most {enablement_kits.MAX_DEMOS} demos.")
+                            detail=f"A kit can be for at most {xdk.MAX_DEMOS} demos.")
     for demo_id in demos:
         demo = repo.get(demo_id)
         if demo is None:
             raise HTTPException(status_code=422, detail=f"no demo with id '{demo_id}'")
-        if demo.type.value == enablement_kits.KIT_TYPE:
+        if demo.type.value == xdk.KIT_TYPE:
             raise HTTPException(status_code=422, detail="A kit cannot be for another kit.")
     try:
         saved = repo.set_enablement(asset_id, url, demos, actor)
     except (AttributeError, NotImplementedError):
         raise HTTPException(status_code=501, detail="needs the file-backed catalogue")
     return {"launch_url": saved["launch_url"],
-            "launch_label": enablement_kits.launch_label(saved["launch_url"]),
+            "launch_label": xdk.launch_label(saved["launch_url"]),
             "for_demos": saved["for_demos"]}
 
 
-# ─────────────────────────────── An Enablement Kit's presenter view (2026-12-21)
+# ─────────────────────────────── An XDK's presenter view (2026-12-21)
 # services/presenter_view.py says why the Hub draws the script itself.
 
 def _kit_file(repo: AssetRepository, user: CurrentUser, asset_id: str, item_id: str):
     """(kit, file) for the presenter view's routes: a kit this person can
     see (get_repo hides it from everybody else: a 404), Preview, and a file
     listed on it that they may open."""
-    from backend.services import enablement_kits
+    from backend.services import xdk
     asset = repo.get(asset_id)
-    if asset is None or asset.type.value != enablement_kits.KIT_TYPE or asset.archived:
-        raise HTTPException(status_code=404, detail=f"no Enablement Kit with id '{asset_id}'")
+    if asset is None or asset.type.value != xdk.KIT_TYPE or asset.archived:
+        raise HTTPException(status_code=404, detail=f"no XDK with id '{asset_id}'")
     _require_perm(user, Perm.PREVIEW)
     _require_listed_file(asset_id, item_id, repo)
     _require_partner_access(asset_id, repo, user)
@@ -918,9 +918,9 @@ def set_access(asset_id: str, body: AccessIn, repo: AssetRepository = Depends(ge
     if body.level not in ("open", "internal"):
         raise HTTPException(status_code=422, detail="level must be 'open' or 'internal'")
     current = repo.get(asset_id)
-    if body.level == "open" and current is not None and current.type.value == "enablement_kit":
+    if body.level == "open" and current is not None and current.type.value == "xdk":
         raise HTTPException(status_code=422,
-                            detail="An Enablement Kit is always PTC Only; it cannot be made Open.")
+                            detail="An XDK is always PTC Only; it cannot be made Open.")
     if body.level == "internal":
         _not_customer_facing(repo, asset_id)
     try:

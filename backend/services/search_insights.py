@@ -386,7 +386,7 @@ _FILTERS = (("type", "types", "Type"), ("umbrella", "umbrella_families", "Produc
             ("tag", "tags", "Tag"), ("customer_facing", None, "Customer facing"),
             ("archived", None, "Archived"))
 _TYPE_WORDS = {"video": "Video", "ldk": "LDK", "vdk": "VDK", "vm": "Virtual Machine",
-               "cad_model": "CAD Dataset", "enablement_kit": "Enablement Kit"}
+               "cad_model": "CAD Dataset", "xdk": "XDK"}
 
 
 def filters_words(key: tuple) -> str | None:

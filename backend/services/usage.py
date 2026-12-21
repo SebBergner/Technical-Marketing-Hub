@@ -185,7 +185,7 @@ BREAKDOWNS = {
 #: "AssetType.CAD_MODEL" until 2026-10-14).
 _BREAKDOWN_LABEL = {"type": {"video": "Videos", "ldk": "LDKs", "vdk": "VDKs",
                              "cad_model": "CAD datasets", "vm": "Virtual machines",
-                             "enablement_kit": "Enablement Kits"},
+                             "xdk": "XDKs"},
                     "source": {"sharepoint": "SharePoint", "consensus": "Consensus"}}
 
 

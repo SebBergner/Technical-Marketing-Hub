@@ -164,7 +164,7 @@ var HUB_SWITCHES = [
         + "“Open demo page” button on a demo known only from its page. Hidden, no "
         + "page address is sent to the browser. Download Kit and Open Video are not "
         + "affected. Hidden by default." },
-  { key: "show_enablement_kits", title: "Enablement Kits", heading: "Enablement Kits",
+  { key: "show_xdks", title: "XDKs", heading: "XDKs",
     note: "Presenter kits for a demo: recordings, a talk track, clips and a link that "
         + "launches the app. Shown, every PTC employee sees them; partners never do. "
         + "Hidden, only administrators see them, marked as a preview. This setting "

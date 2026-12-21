@@ -78,6 +78,7 @@ DEFAULTS: list[tuple[list[str], str]] = [
     (["VDK", "Video Demo Kit", "Virtual Demo Kit"], "Asset type"),
     (["LDK", "Live Demo Kit"], "Asset type"),
     (["VM", "Virtual Machine"], "Asset type"),
+    (["XDK", "Experiential Demo Kit", "Enablement Kit"], "Asset type"),
 ]
 
 _lock = threading.Lock()

@@ -114,7 +114,7 @@ function recordView(id) {
 
 /* `fileItemId`: arrived on a shared file link (fileHash) -- open the page
  * and then that file's preview. `filePath`: the same by the file's path in
- * the kit (an Enablement Kit's talk track links its clips so, 2026-12-18). */
+ * the kit (an XDK's talk track links its clips so, 2026-12-18). */
 async function openAssetDetail(id, fileItemId, linkToken, filePath) {
   // An Advanced Video Demo has its own page (collections.js, 2026-11-29),
   // whichever card, list or old link asked for it.
@@ -261,7 +261,7 @@ async function openAssetDetail(id, fileItemId, linkToken, filePath) {
     descEl.parentNode.insertBefore(partOf, descEl.nextSibling);
   }
   renderPartOf(partOf, asset);
-  // An Enablement Kit's demos, or a demo's kits (kits.js, 2026-12-18).
+  // An XDK's demos, or a demo's kits (kits.js, 2026-12-18).
   var kitHost = document.getElementById("vpKits");
   if (!kitHost) {
     kitHost = mk("div", "hub-kit");
@@ -308,7 +308,7 @@ async function openAssetDetail(id, fileItemId, linkToken, filePath) {
     // A VM has no kit to download: its page (vm.js) carries its own links
     // to the environment and the SharePoint page (stress test, 2026-11-06).
     if (asset.type === "vm") platformHref = null;
-    // An Enablement Kit with an app: launching it is the main action, and
+    // An XDK with an app: launching it is the main action, and
     // its files are second (kits.js, 2026-12-18).
     var launches = isKit(asset) && asset.launch_label;
     if (platformHref) {
@@ -1891,14 +1891,14 @@ function routeFromHash() {
   // open for openAssetDetail() to find (Back returns to Advanced Search;
   // a file of the demo already showing opens without a reload); it closes
   // Advanced Search itself once the demo has loaded.
-  // An Enablement Kit's presenter view: its script, the clips beside it (2026-12-21).
+  // An XDK's presenter view: its script, the clips beside it (2026-12-21).
   var presenter = /^#\/asset\/([^/?]+)\/presenter\/([^/?]+)$/.exec(hash);
   if (presenter) {
     closeOtherViews("presenter");
     openPresenter(decodeURIComponent(presenter[1]), decodeURIComponent(presenter[2]));
     return;
   }
-  // A file by its path in the kit (an Enablement Kit's talk track, 2026-12-18):
+  // A file by its path in the kit (an XDK's talk track, 2026-12-18):
   // #/asset/<id>/file?path=clips/Market_1.1.mp4
   var filePath = /^#\/asset\/([^/?]+)\/file\?path=(.+)$/.exec(hash);
   if (filePath) {
@@ -2111,8 +2111,8 @@ function refreshMarks(asset) {
 function accessRow(asset, may, view) {
   var r = manageRow("Access");
   if (isKit(asset)) {
-    // Always PTC Only (services/enablement_kits.py): nothing to change here.
-    setState(r.state, "PTC Only", "An Enablement Kit is always PTC Only: PTC staff see it, "
+    // Always PTC Only (services/xdk.py): nothing to change here.
+    setState(r.state, "PTC Only", "An XDK is always PTC Only: PTC staff see it, "
       + "partners never do.");
     return r.row;
   }
@@ -2228,7 +2228,7 @@ function stillCurrentRow(asset) {
    the Hub's lists only. "Archive content" decides who may. */
 function inSharePoint(asset) {
   return (asset.source || "sharepoint") === "sharepoint" && asset.id.indexOf("page-") !== 0
-    && ["video", "ldk", "vdk", "enablement_kit"].indexOf(asset.type) >= 0;
+    && ["video", "ldk", "vdk", "xdk"].indexOf(asset.type) >= 0;
 }
 
 function archiveRow(asset) {
@@ -2530,9 +2530,9 @@ function renderManage(asset) {
             if (detailAsset === asset) openAssetDetail(asset.id);
           }));
       }
-      // An Enablement Kit (2026-12-18): its launch link and its demos.
+      // An XDK (2026-12-18): its launch link and its demos.
       if (isKit(asset) && may.manage) {
-        pane.appendChild(kitRow(asset, manageRow("Enablement Kit"), setState, manageButton,
+        pane.appendChild(kitRow(asset, manageRow("XDK"), setState, manageButton,
           function () { if (detailAsset === asset) openAssetDetail(asset.id); }));
       }
       if (spVideo && may.collections) {

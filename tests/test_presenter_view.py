@@ -1,4 +1,4 @@
-"""An Enablement Kit's presenter view (2026-12-21): services/presenter_view.py
+"""An XDK's presenter view (2026-12-21): services/presenter_view.py
 and its routes. The script is drawn by the Hub, cleaned to a short list of
 tags; its links to the kit's clips play beside it. Opening the view counts
 once, the clips nothing (Liwei, 2026-12-21). Graph is a fake here."""
@@ -18,7 +18,7 @@ from backend.config import settings
 from backend.models import ResourceKind
 from backend.repositories.json_repo import JsonAssetRepository
 from backend.routers.graph import require_client
-from backend.services import enablement_kits as ek
+from backend.services import xdk as ek
 from backend.services import presenter_view as pv
 from tests.test_auth import easyauth_headers
 
@@ -194,7 +194,7 @@ def repo(tmp_path, monkeypatch):
              {"name": "Notes.pdf", "kind": "document", "extension": "pdf", "item_id": "PDF"},
              {"name": "Market_1.1.mp4", "kind": "video", "subfolder": "clips", "item_id": "C-1"},
              {"name": "Market_1.2.mp4", "kind": "video", "subfolder": "clips", "item_id": "C-2"}]
-    rows = [{"id": "bobcat-xdp", "type": "enablement_kit", "title": "Bobcat XDP",
+    rows = [{"id": "bobcat-xdp", "type": "xdk", "title": "Bobcat XDP",
              "products": ["Creo"], "source_item_id": "F-XDP", "resources": files},
             {"id": "bobcat-ipl", "type": "vdk", "title": "Bobcat IPL", "products": ["Creo"],
              "source_item_id": "F-IPL", "customer_facing": True,

@@ -1,4 +1,7 @@
-"""Enablement Kits: a presenter's companion to a demo (2026-12-18).
+"""XDKs, Experiential Demo Kits: a presenter's companion to a demo (2026-12-18).
+
+First called "Enablement Kit"; renamed XDK on 2026-12-21 to match LDK and VDK
+(XDP is the Experiential Demo Platform), before it reached staging.
 
 Asked for by Serge and Sebastian on 2026-12-17; design and decisions in
 docs/enablement-kit-design-2026-12-18.md. The first one is Bobcat XDP: the
@@ -26,10 +29,10 @@ What sets a kit apart from an LDK or a VDK:
 * **It can launch an app.** `launch_url`, optional, https only. The button
   goes through /api/assets/{id}/launch, which counts the launch.
 
-Where it lives: a Demo Catalog folder whose Demo Type is "Enablement Kit"
+Where it lives: a Demo Catalog folder whose Demo Type is "Experiential Demo Kit"
 (sharepoint_mapping.TYPE_MAP), so upload, sync, preview, playback, metadata
 edits and archive are an LDK's. The launch link and the demos it belongs to
-are the Hub's own, in owned/enablement_kits.json (`FILE`):
+are the Hub's own, in owned/xdks.json (`FILE`):
 
     {"<kit id>": {"launch_url": "https://...", "for_demos": ["<demo id>", ...],
                   "by": "user:...", "at": "2026-12-18T10:00:00"}}
@@ -41,11 +44,11 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
-KIT_TYPE = "enablement_kit"
+KIT_TYPE = "xdk"
 #: owned/<FILE>.json
-FILE = "enablement_kits"
+FILE = "xdks"
 #: The Admin switch in owned/hub_settings.json. Off by default.
-SWITCH = "show_enablement_kits"
+SWITCH = "show_xdks"
 #: The launch button's words for an XDP Hub app; any other host reads "Launch app".
 XDP_HOSTS = frozenset({"xdp-hub.ptcxc.com"})
 MAX_URL = 2000
@@ -86,7 +89,7 @@ def launch_label(url: str | None) -> str | None:
 def apply(rows: list[dict], state: dict) -> list[dict]:
     """The catalogue with every kit PTC Only and not customer facing, its
     launch link and demos from `state`, and each demo naming the kits that
-    are for it (`enablement_kits`, ids; who may see them is decided when a
+    are for it (`xdks`, ids; who may see them is decided when a
     page is answered)."""
     if not any(r.get("type") == KIT_TYPE for r in rows):
         return rows
@@ -109,7 +112,7 @@ def apply(rows: list[dict], state: dict) -> list[dict]:
                  "launch_url": own.get("launch_url"),
                  "for_demos": [d for d in own.get("for_demos") or [] if d not in kits]}
         elif r["id"] in for_demo:
-            r = {**r, "enablement_kits": for_demo[r["id"]]}
+            r = {**r, "xdks": for_demo[r["id"]]}
         out.append(r)
     return out
 

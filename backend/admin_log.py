@@ -88,7 +88,7 @@ ACTIONS: dict[tuple[str, str], str] = {
     ("PATCH", "/api/collections/{collection_id}"): "Changed an Advanced Video Demo",
     ("DELETE", "/api/collections/{collection_id}"): "Deleted an Advanced Video Demo",
     ("PUT", "/api/assets/{asset_id}/preview-video"): "Chose a demo's preview video",
-    ("PUT", "/api/assets/{asset_id}/enablement"): "Set an Enablement Kit's launch link or demos",
+    ("PUT", "/api/assets/{asset_id}/enablement"): "Set an XDK's launch link or demos",
     ("PUT", "/api/assets/{asset_id}/thumbnail"): "Chose a demo's picture",
     ("DELETE", "/api/assets/{asset_id}/thumbnail"): "Reset a demo's picture",
     ("PUT", "/api/assets/{asset_id}/related/{other_id}"): "Picked a related demo",
@@ -291,7 +291,7 @@ def to_csv(rows: list[dict]) -> str:
 
 
 #: Addresses that can carry an access token in their query string (an
-#: Enablement Kit's launch link, 2026-12-18): logged without it.
+#: XDK's launch link, 2026-12-18): logged without it.
 _URL_WITH_TOKEN = frozenset({"launch_url"})
 
 

@@ -1,4 +1,4 @@
-"""Enablement Kits (2026-12-18): services/enablement_kits.py.
+"""XDKs (2026-12-18): services/xdk.py.
 
 PTC staff only, behind an Admin switch (administrators preview while it is
 off), linked to the demos they are for, with a launch link that is counted
@@ -15,7 +15,7 @@ from backend.auth import AuthMode
 from backend.config import settings
 from backend.repositories.base import AssetQuery
 from backend.repositories.json_repo import JsonAssetRepository
-from backend.services import enablement_kits as ek
+from backend.services import xdk as ek
 from backend.services import sharepoint_mapping as m
 from tests.test_auth import easyauth_headers
 
@@ -30,7 +30,7 @@ def repo(tmp_path, monkeypatch):
     rows = [{"id": "bobcat-ipl", "type": "vdk", "title": "Bobcat IPL", "products": ["Creo"],
              "segment": "PLM", "source_item_id": "F-IPL", "customer_facing": True,
              "resources": [{"name": "Bobcat.mp4", "kind": "video", "item_id": "I-1"}]},
-            {"id": "bobcat-xdp", "type": "enablement_kit", "title": "Bobcat XDP",
+            {"id": "bobcat-xdp", "type": "xdk", "title": "Bobcat XDP",
              "products": ["Creo"], "segment": "PLM", "source_item_id": "F-XDP",
              "customer_facing": True,
              "resources": [{"name": "Market_1.1.mp4", "kind": "video", "subfolder": "clips",
@@ -67,7 +67,8 @@ def listed(client, who):
 # ─────────────────────────────────────────────────────────── mapping
 
 def test_the_demo_type_maps_and_stays_out_of_the_video_libraries():
-    assert m.TYPE_MAP["Enablement Kit"] == ek.KIT_TYPE
+    assert m.TYPE_MAP["Experiential Demo Kit"] == ek.KIT_TYPE
+    assert m.TYPE_MAP["Enablement Kit"] == ek.KIT_TYPE          # its first name
     assert ek.KIT_TYPE in m.FOLDER_ONLY_TYPES
 
 
@@ -121,15 +122,15 @@ def test_kit_and_demo_name_each_other_for_whoever_may_see_kits(client, repo):
     assert [d["asset_id"] for d in kit["for_demos"]] == ["bobcat-ipl"]
     assert kit["launch_label"] == "Launch on XDP Hub"
     demo = get(client, ADMIN, "/api/assets/bobcat-ipl").json()
-    assert demo["enablement_kits"] == [{"asset_id": "bobcat-xdp", "title": "Bobcat XDP",
+    assert demo["xdks"] == [{"asset_id": "bobcat-xdp", "title": "Bobcat XDP",
                                         "type": ek.KIT_TYPE,
                                         "launch_label": "Launch on XDP Hub"}]
     # Switched off: staff and partners see the demo without its kit.
     for who in (STAFF, PARTNER):
-        assert get(client, who, "/api/assets/bobcat-ipl").json()["enablement_kits"] == []
+        assert get(client, who, "/api/assets/bobcat-ipl").json()["xdks"] == []
     switch_on(repo)
-    assert get(client, STAFF, "/api/assets/bobcat-ipl").json()["enablement_kits"]
-    assert get(client, PARTNER, "/api/assets/bobcat-ipl").json()["enablement_kits"] == []
+    assert get(client, STAFF, "/api/assets/bobcat-ipl").json()["xdks"]
+    assert get(client, PARTNER, "/api/assets/bobcat-ipl").json()["xdks"] == []
 
 
 def test_the_launch_address_reaches_only_whoever_may_change_it(client, repo):

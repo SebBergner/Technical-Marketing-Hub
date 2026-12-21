@@ -1,8 +1,8 @@
-/* Enablement Kits on the demo page (2026-12-18).
+/* XDKs on the demo page (2026-12-18).
  *
  * A kit is a presenter's companion to a demo: recordings, a talk track,
  * clips and a link that launches the app (backend/services/
- * enablement_kits.py). The server sends a kit only to PTC staff, and while
+ * xdk.py). The server sends a kit only to PTC staff, and while
  * the Admin switch is off only to administrators; this module draws what it
  * is sent and never decides who may see it.
  *
@@ -16,7 +16,7 @@
 import { el } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
 
-var KIT = "enablement_kit";
+var KIT = "xdk";
 
 function isKit(asset) { return !!asset && asset.type === KIT; }
 
@@ -63,7 +63,7 @@ function kitBox(host, asset) {
     demos.forEach(function (d) { host.appendChild(assetLink(d)); });
     return;
   }
-  var kits = asset.enablement_kits || [];
+  var kits = asset.xdks || [];
   host.style.display = kits.length ? "" : "none";
   if (!kits.length) return;
   host.classList.add("hub-kit--box");
@@ -92,7 +92,7 @@ function kitsSwitchedOn() {
   if (!switchState) {
     switchState = fetch("/api/status")
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { return !!(d && d.hub_settings && d.hub_settings.show_enablement_kits); })
+      .then(function (d) { return !!(d && d.hub_settings && d.hub_settings.show_xdks); })
       .catch(function () { return true; });
   }
   return switchState;
@@ -101,12 +101,12 @@ function kitsSwitchedOn() {
 /* Beside the title: while the switch is off, only administrators see kits,
  * and they should know nobody else does. */
 function previewMark(meta, asset, pill) {
-  if (!isKit(asset) && !(asset.enablement_kits || []).length) return;
+  if (!isKit(asset) && !(asset.xdks || []).length) return;
   kitsSwitchedOn().then(function (on) {
     if (on || meta.querySelector(".hub-kit__preview")) return;
-    var p = pill("Preview: Enablement Kits are hidden from users", "upload");
+    var p = pill("Preview: XDKs are hidden from users", "upload");
     p.classList.add("hub-kit__preview");
-    p.title = "Admin → Hub display → Enablement Kits is off: only administrators "
+    p.title = "Admin → Hub display → XDKs is off: only administrators "
       + "see kits until it is turned on.";
     meta.appendChild(p);
   });

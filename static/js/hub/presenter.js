@@ -1,10 +1,10 @@
-/* An Enablement Kit's presenter view (2026-12-21): #/asset/<kit>/presenter/<script>.
+/* An XDK's presenter view (2026-12-21): #/asset/<kit>/presenter/<script>.
  *
  * The kit's talk track on the left, as the Hub draws it
  * (backend/services/presenter_view.py), and a player on the right. A click
  * on a clip link in the script plays that clip in the player. Liwei's
  * decisions, 2026-12-21:
- *   - Enablement Kits only; opened from the kit's page;
+ *   - XDKs only; opened from the kit's page;
  *   - opening the view counts once (the server counts it); clips do not;
  *   - a clip stops on its last frame: no next clip on its own, no loop.
  *
@@ -19,7 +19,7 @@ import { fetchJSON } from "../shared/http.js";
 import { closeAdvancedSearch } from "./search.js";
 import { clearNavActive } from "./nav.js";
 
-var KIT = "enablement_kit";
+var KIT = "xdk";
 
 function scripts(asset) {
   if (!asset || asset.type !== KIT || asset.files_locked) return [];

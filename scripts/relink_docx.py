@@ -1,6 +1,6 @@
-"""Point a talk track's links to its clips at the Hub (Enablement Kits, 2026-12-18).
+"""Point a talk track's links to its clips at the Hub (XDKs, 2026-12-18).
 
-An Enablement Kit's script (Bobcat XDP's Bobcat_IPL_Talk_Track.docx) links
+An XDK's script (Bobcat XDP's Bobcat_IPL_Talk_Track.docx) links
 each tile to its clip by a path next to the document -- "clips/Market_1.1.mp4".
 Opened from SharePoint or the Hub, such a link goes nowhere. This rewrites
 every such link to the Hub's link for that file in the kit:

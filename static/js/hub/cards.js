@@ -256,9 +256,9 @@ function cardShell(a) {
   // demo takes 13:15, but that number is the recording's own length --
   // a live demo can run well past it. Elio: hide it; time only matters
   // for a customer-facing (i.e. actually-watched) video.
-  // An Enablement Kit neither (2026-12-18): its length adds up recordings
+  // An XDK neither (2026-12-18): its length adds up recordings
   // and clips, which says nothing.
-  var duration = a.type === "ldk" || a.type === "enablement_kit"
+  var duration = a.type === "ldk" || a.type === "xdk"
     ? "" : durationLabel(a.duration_seconds);
   if (duration) {
     var time = document.createElement("span");

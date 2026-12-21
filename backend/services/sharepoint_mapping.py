@@ -18,11 +18,13 @@ from urllib.parse import urlparse
 #: the Brightcove Gallery migration writes (HLR-B5); it maps onto the same
 #: type as a Consensus video, so one Type filter covers both. Proven against
 #: the Gallery_Brightcove test library, docs/brightcove-migration-plan.md §9.
-#: "Enablement Kit" (2026-12-18, services/enablement_kits.py): Demo Catalog
+#: "Experiential Demo Kit", the XDK (2026-12-18, services/xdk.py): Demo Catalog
 #: folders only -- FOLDER_ONLY_TYPES keeps it out of the video libraries.
 TYPE_MAP = {"Live Demo Kit": "ldk", "Virtual Demo Kit": "vdk", "Video": "video",
-            "Enablement Kit": "enablement_kit"}
-FOLDER_ONLY_TYPES = frozenset({"enablement_kit"})
+            "Experiential Demo Kit": "xdk",
+            # Its first name (2026-12-18 to 12-21), until SharePoint's choice is renamed.
+            "Enablement Kit": "xdk"}
+FOLDER_ONLY_TYPES = frozenset({"xdk"})
 
 LANG_MAP = {
     "English": "en",

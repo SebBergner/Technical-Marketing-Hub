@@ -40,9 +40,9 @@ def test_a_reader_token_sees_the_release_status(client, token):
     assert body["version"] == app_version()
     assert set(body["sync"]) >= {"sharepoint", "demo_video", "consensus"}
     assert set(body["hub_settings"]) == {"show_page_only_demos", "show_demo_page_links",
-                                         "gxc_downloads", "show_enablement_kits"}
+                                         "gxc_downloads", "show_xdks"}
     assert body["hub_settings"]["show_page_only_demos"] is True
-    assert body["hub_settings"]["show_enablement_kits"] is False
+    assert body["hub_settings"]["show_xdks"] is False
     assert body["auto_sync"]["last_run"] is None
 
 

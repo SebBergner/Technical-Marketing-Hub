@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from backend.access import Perm
@@ -368,6 +368,100 @@ def set_enablement(asset_id: str, body: EnablementIn,
     return {"launch_url": saved["launch_url"],
             "launch_label": enablement_kits.launch_label(saved["launch_url"]),
             "for_demos": saved["for_demos"]}
+
+
+# ─────────────────────────────── An Enablement Kit's presenter view (2026-12-21)
+# services/presenter_view.py says why the Hub draws the script itself.
+
+def _kit_file(repo: AssetRepository, user: CurrentUser, asset_id: str, item_id: str):
+    """(kit, file) for the presenter view's routes: a kit this person can
+    see (get_repo hides it from everybody else: a 404), Preview, and a file
+    listed on it that they may open."""
+    from backend.services import enablement_kits
+    asset = repo.get(asset_id)
+    if asset is None or asset.type.value != enablement_kits.KIT_TYPE or asset.archived:
+        raise HTTPException(status_code=404, detail=f"no Enablement Kit with id '{asset_id}'")
+    _require_perm(user, Perm.PREVIEW)
+    _require_listed_file(asset_id, item_id, repo)
+    _require_partner_access(asset_id, repo, user)
+    return asset, next(r for r in asset.resources if r.item_id == item_id)
+
+
+@router.get("/{asset_id}/presenter/{item_id}")
+def presenter_view(asset_id: str, item_id: str,
+                   repo: AssetRepository = Depends(get_repo),
+                   user: CurrentUser = Depends(get_current_user)):
+    """A kit's script as HTML, its links to the kit's clips made playable.
+
+    Converted once per version of the file and cached; Graph is asked only
+    when the cache has no page for it. Each call is one opening of the view,
+    so it is counted once here, as a preview of the script (Liwei,
+    2026-12-21); the clips it plays (`/clip`) are not counted."""
+    from backend.integrations import http_policy
+    from backend.integrations.graph.client import get_graph_client
+    from backend.services import presenter_view as pv
+    asset, script = _kit_file(repo, user, asset_id, item_id)
+    if not pv.is_script(script):
+        raise HTTPException(status_code=415,
+                            detail="The presenter view opens a Word (.docx) script only.")
+    key = pv.cache_key(asset_id, script)
+    page = pv.cached(repo.mirror_dir, key)
+    if page is None:
+        client = get_graph_client()
+        if client is None:
+            raise HTTPException(status_code=503, detail="SharePoint is not connected here.")
+        try:
+            with http_policy.interactive():
+                drive = _asset_drive(client, asset_id)
+                data = client.download_bytes(drive.drive_id, item_id, pv.MAX_BYTES)
+        except GraphError as exc:
+            log.warning("presenter script %s/%s failed: %s", asset_id, item_id, exc)
+            raise HTTPException(status_code=502, detail=GRAPH_UNAVAILABLE) from exc
+        if data is None:
+            raise HTTPException(status_code=404, detail="SharePoint no longer has this file.")
+        try:
+            page = pv.build(repo.mirror_dir, key, data, asset_id=asset_id, item_id=item_id,
+                            base_folder=script.subfolder or "",
+                            clips=pv.clip_index(asset.resources))
+        except Exception as exc:                             # noqa: BLE001
+            log.warning("presenter script %s/%s could not be read", asset_id, item_id,
+                        exc_info=True)
+            raise HTTPException(status_code=422,
+                                detail="This script could not be read as a Word file.") from exc
+    _record(repo, "preview", asset_id, user, source="presenter",
+            **_file_facts(repo, asset_id, item_id))
+    return JSONResponse(
+        {"asset_id": asset_id, "title": asset.title, "item_id": item_id, "file": script.name,
+         "html": page["html"], "clip_links": page["clip_links"], "clips": page["clips"],
+         "missing": page["missing"]},
+        headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/{asset_id}/presenter/{item_id}/img/{n}")
+def presenter_image(asset_id: str, item_id: str, n: int,
+                    repo: AssetRepository = Depends(get_repo),
+                    user: CurrentUser = Depends(get_current_user)):
+    """A picture of the script, from the cache the view itself filled."""
+    from backend.services import presenter_view as pv
+    _, script = _kit_file(repo, user, asset_id, item_id)
+    found = pv.image(repo.mirror_dir, pv.cache_key(asset_id, script), n)
+    if found is None:
+        raise HTTPException(status_code=404, detail="no such picture")
+    kind, data = found
+    return Response(data, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.get("/{asset_id}/files/{item_id}/clip")
+def presenter_clip(asset_id: str, item_id: str,
+                   repo: AssetRepository = Depends(get_repo),
+                   client: GraphClient = Depends(require_client),
+                   user: CurrentUser = Depends(get_current_user)):
+    """A kit's video played from its presenter view: /play without the
+    event, since opening the view was already counted (Liwei, 2026-12-21)."""
+    _, clip = _kit_file(repo, user, asset_id, item_id)
+    if clip.kind.value != "video":
+        raise HTTPException(status_code=415, detail="Only a video plays here.")
+    return RedirectResponse(_signed_file_url(client, asset_id, item_id), status_code=302)
 
 
 def _file_facts(repo: AssetRepository, asset_id: str, item_id: str) -> dict:

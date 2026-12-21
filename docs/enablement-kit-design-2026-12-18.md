@@ -285,3 +285,42 @@ Sales has it now). Moving it over to the new type:
 9. **Request New Asset and New Asset Inquiry**: not changed for now.
 10. **Front-end type maps**: folded into one shared module in a separate commit, before the new type
     is added.
+
+## 10. Presenter view (2026-12-21)
+
+Asked by Liwei on 2026-12-21: show the talk track in the Hub and play a clip beside it when its link is
+clicked, instead of Word in one tab and each clip in another.
+
+Why the Hub draws the script itself: SharePoint's Office viewer does not run inside another site's frame
+(`detail.js`, PREVIEWABLE_KINDS), and a click inside a frame from another origin never reaches the Hub.
+
+**Decisions (Liwei, 2026-12-21)**
+1. A separate page, opened from the kit's page: button **Presenter view**, address
+   `#/asset/<kit>/presenter/<script item id>`. One button per Word script in the kit.
+2. Enablement Kits only.
+3. Opening the view counts once: a `preview` event of the script with `source: "presenter"`.
+   Clips played in it count nothing.
+4. A clip stops on its last frame: no next clip on its own and no loop. Previous / Next clip are buttons.
+5. The 1-second clips (Market_1.1 and 1.2) are the content owners' choice, not the Hub's.
+
+**How it works**
+- `GET /api/assets/{id}/presenter/{item}`: the .docx from Graph, converted with mammoth
+  (pinned 1.13.1), cleaned to a short list of tags (`presenter_view.clean`), cached under
+  `mirror/private/presenter/<key>` (key: kit, item id, size, modified time). JSON with the HTML.
+- Links in the script:
+  - to a video of the kit, relative (`clips/Market_1.1.mp4`, from the script's folder) or the Hub's
+    path link to this kit, play in the view;
+  - to a heading (the table of contents) scroll the script;
+  - http(s) elsewhere open in a new tab;
+  - anything else, and a path with no file in the kit, become plain text (the path is listed as missing).
+- Pictures: `GET .../presenter/{item}/img/{n}`, from the cache (Bobcat: 33 pictures; page 68 KB, not 3.9 MB inline).
+- Clips: `GET /api/assets/{id}/files/{item}/clip`, `/play` without the event; a kit's videos only.
+- Every route goes through `get_repo`: a partner, or anyone while the switch is off and they are not
+  View Admin, gets a 404.
+
+**Measured on 2026-12-21** (local preview, the real talk track, original and relinked): 96 clip links to
+24 clips, none missing; 33 pictures, none broken; 40 table-of-contents entries.
+Clip lengths 10–63 s, except Market_1.1 and 1.2 (1 s). All 960×540, no audio.
+
+**Not checked:** playback through Graph's signed URL on staging (locally the clips came from a static
+server); Word features mammoth drops (text boxes, colours, fonts, the Title and TOC styles); a phone.

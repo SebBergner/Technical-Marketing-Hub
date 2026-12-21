@@ -37,6 +37,7 @@ import {
 } from "./collections.js";
 import { openRequestView } from "./inquiry.js";
 import { fileByPath, isKit, kitBox, kitRow, launchButton, previewMark } from "./kits.js";
+import { openPresenter, presenterButtons } from "./presenter.js";
 
 /* ------------------------------------------------------- the details page */
 
@@ -347,6 +348,10 @@ async function openAssetDetail(id, fileItemId, linkToken, filePath) {
         actions.firstChild);
     }
     if (launches) actions.insertBefore(launchButton(asset.id, asset.launch_label), actions.firstChild);
+    // Its script with the clips playing beside it (presenter.js, 2026-12-21),
+    // after the main button (Launch, or Download Kit): that stays first.
+    var pvAt = actions.firstChild ? actions.firstChild.nextSibling : null;
+    presenterButtons(asset).forEach(function (b) { actions.insertBefore(b, pvAt); });
 
     // A SharePoint video linked to its Consensus demo (2026-11-29): the
     // video plays here, from SharePoint; Consensus is one click away.
@@ -1886,6 +1891,13 @@ function routeFromHash() {
   // open for openAssetDetail() to find (Back returns to Advanced Search;
   // a file of the demo already showing opens without a reload); it closes
   // Advanced Search itself once the demo has loaded.
+  // An Enablement Kit's presenter view: its script, the clips beside it (2026-12-21).
+  var presenter = /^#\/asset\/([^/?]+)\/presenter\/([^/?]+)$/.exec(hash);
+  if (presenter) {
+    closeOtherViews("presenter");
+    openPresenter(decodeURIComponent(presenter[1]), decodeURIComponent(presenter[2]));
+    return;
+  }
   // A file by its path in the kit (an Enablement Kit's talk track, 2026-12-18):
   // #/asset/<id>/file?path=clips/Market_1.1.mp4
   var filePath = /^#\/asset\/([^/?]+)\/file\?path=(.+)$/.exec(hash);

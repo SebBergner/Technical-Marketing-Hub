@@ -36,7 +36,9 @@ import {
   collectionsRow, consensusRow, openCollection, renderPartOf, sharepointPane
 } from "./collections.js";
 import { openRequestView } from "./inquiry.js";
-import { fileByPath, isKit, kitBox, kitRow, launchButton, previewMark } from "./kits.js";
+import {
+  fileByPath, fullPackage, isKit, kitBox, kitRow, kitSections, launchButton, previewMark
+} from "./kits.js";
 import { openPresenter, presenterButtons } from "./presenter.js";
 
 /* ------------------------------------------------------- the details page */
@@ -308,12 +310,18 @@ async function openAssetDetail(id, fileItemId, linkToken, filePath) {
     // A VM has no kit to download: its page (vm.js) carries its own links
     // to the environment and the SharePoint page (stress test, 2026-11-06).
     if (asset.type === "vm") platformHref = null;
-    // An XDK with an app: launching it is the main action, and
-    // its files are second (kits.js, 2026-12-18).
+    // An XDK: launching its app and its presenter view are the main
+    // actions, side by side and alike (Liwei, 2026-12-21); its files are
+    // second (kits.js). Download Kit takes its full package, a .zip at the
+    // top of the folder, when it has one -- not SharePoint's page.
     var launches = isKit(asset) && asset.launch_label;
+    var pvButtons = presenterButtons(asset);
+    var kitMain = launches || pvButtons.length;
+    var pkg = isKit(asset) && !asset.files_locked ? fullPackage(asset) : null;
+    if (pkg && platformHref) platformHref = fileDownloadUrl(asset.id, pkg.item_id);
     if (platformHref) {
       actions.insertBefore(
-        linkButton((launches ? "btn-ghost" : "btn-primary-sm") + " vp-platform",
+        linkButton((kitMain ? "btn-ghost" : "btn-primary-sm") + " vp-platform",
                    // Consensus keeps its wording; SharePoint's changed
                    // 2026-09-08 -- Liwei/Elio: with the file list now
                    // downloadable right here, "Download Kit" says what
@@ -344,14 +352,13 @@ async function openAssetDetail(id, fileItemId, linkToken, filePath) {
                      : isPageOnly(asset) ? "Open demo page"
                      : asset.type === "video" ? "Open Video" : "Download Kit",
                    platformHref,
-                   asset.source === "consensus" ? "i-send" : "i-file-text"),
+                   asset.source === "consensus" ? "i-send" : "i-file-text",
+                   pkg ? "Download the full package: " + pkg.name : undefined),
         actions.firstChild);
     }
+    // Launch, then Presenter view, then Download Kit.
+    pvButtons.slice().reverse().forEach(function (b) { actions.insertBefore(b, actions.firstChild); });
     if (launches) actions.insertBefore(launchButton(asset.id, asset.launch_label), actions.firstChild);
-    // Its script with the clips playing beside it (presenter.js, 2026-12-21),
-    // after the main button (Launch, or Download Kit): that stays first.
-    var pvAt = actions.firstChild ? actions.firstChild.nextSibling : null;
-    presenterButtons(asset).forEach(function (b) { actions.insertBefore(b, pvAt); });
 
     // A SharePoint video linked to its Consensus demo (2026-11-29): the
     // video plays here, from SharePoint; Consensus is one click away.
@@ -1669,7 +1676,7 @@ function renderStorySections(box, asset, sections) {
   sections.forEach(function (s) {
     var group = document.createElement("details");
     group.className = "hub-story__section" + (s.other ? " hub-story__section--other" : "");
-    group.open = first && !s.other;
+    group.open = s.open !== undefined ? s.open : first && !s.other;
     first = false;
     var head = document.createElement("summary");
     head.className = "hub-story__head";
@@ -1747,8 +1754,10 @@ function renderFileList(page, asset, openTab) {
    * a folder rarely holds more than a couple of those. A tab with nothing
    * in it stays visible, disabled, so "no videos" reads as a fact rather
    * than a missing control. */
-  // The author's sections and order, when the demo's page has them.
-  var story = !openTab && storySections(asset);
+  // The author's sections and order, when the demo's page has them; an
+  // XDK's files grouped by folder (kits.js, 2026-12-21), always.
+  var story = isKit(asset) ? kitSections(asset) : !openTab && storySections(asset);
+  if (story && !story.length) story = null;
   if (story) {
     renderStorySections(box, asset, story);
     (document.getElementById("vpPaneFiles") || page).appendChild(box);

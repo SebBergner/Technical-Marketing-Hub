@@ -37,7 +37,8 @@ function presenterHash(assetId, itemId) {
 function presenterButtons(asset) {
   var list = scripts(asset);
   return list.map(function (f) {
-    var a = el("a", "btn-ghost vp-platform hub-pv__open");
+    // As prominent as Launch beside it (Liwei, 2026-12-21).
+    var a = el("a", "btn-primary-sm vp-platform hub-pv__open");
     a.href = presenterHash(asset.id, f.item_id);
     a.title = "The script with its clips playing beside it";
     a.innerHTML = '<svg class="orion-ico orion-ico--sm"><use href="#i-file-text"/></svg> ';

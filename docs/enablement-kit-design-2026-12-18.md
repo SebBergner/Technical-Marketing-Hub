@@ -1,5 +1,13 @@
 # Enablement Kit: a new asset type (design, 2026-12-18)
 
+> **Renamed 2026-12-21: XDK, Experiential Demo Kit** (Liwei, after his manager asked for a name that
+> matches LDK and VDK; XDP is the Experiential Demo Platform). Done before the type reached staging, so
+> nothing was migrated: type value `xdk`, `backend/services/xdk.py`, `owned/xdks.json`, Admin switch
+> `show_xdks`. SharePoint's Demo Type choice is to read "Experiential Demo Kit"; the Hub also accepts
+> "Enablement Kit" until it does. The Hub says "XDK" where it says "LDK", and "Experiential Demo Kit (XDK)"
+> where it says "Live Demo Kit (LDK)". VDK's "Virtual" / "Video" mismatch is left as it is (Liwei).
+> The sections below keep the old name as written on 2026-12-18.
+
 Request: Serge / Sebastian, discussed with Liwei on 2026-12-17. Source folder:
 `C:\Work\TDD Hub\New Type Request_ Enablement Kit\`. Status: **design only, nothing built.**
 All ten open questions were answered by Liwei on 2026-12-18; the decisions are in section 9 and the
@@ -324,3 +332,23 @@ Clip lengths 10–63 s, except Market_1.1 and 1.2 (1 s). All 960×540, no audio.
 
 **Not checked:** playback through Graph's signed URL on staging (locally the clips came from a static
 server); Word features mammoth drops (text boxes, colours, fonts, the Title and TOC styles); a phone.
+
+## 11. Kit page: buttons and files (2026-12-21)
+
+Liwei, 2026-12-21:
+- **Presenter view** is a green primary button like **Launch on XDP Hub**, right after it
+  (Launch, Presenter view, then Download Kit).
+- **Files in groups**, by where they sit in the kit folder (`kits.js kitSections`), not by what the script links:
+
+  | Group | What | Shown |
+  |---|---|---|
+  | Full package | a .zip at the top of the folder | open |
+  | Documents | other files at the top that are not videos | open |
+  | Walkthrough and enablement videos | videos at the top | open |
+  | Script clips | `clips/`; any other sub-folder is a group named after it | closed |
+
+- **Download Kit** downloads the full package (`/files/<zip>/download`, counted as a download)
+  when the kit has one; otherwise it opens the SharePoint folder as before.
+- Upload convention for an XDK: the full package, the script and the long videos at the top of the folder,
+  the clips in `clips/`. A package that also holds the 87-minute recording is about 850 MB.
+

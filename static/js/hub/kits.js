@@ -12,6 +12,8 @@
  *   previewMark   "Preview" beside the title while the switch is off
  *   kitRow        Manage tab: the launch link and the demos it is for
  *   fileByPath    a script's link to a clip: #/asset/<id>/file?path=<path>
+ *   fullPackage   the .zip Download Kit takes
+ *   kitSections   the files in groups, for the file list
  */
 import { el } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
@@ -120,6 +122,60 @@ function fileByPath(asset, path) {
   return (asset.resources || []).find(function (f) {
     return ((f.subfolder ? f.subfolder + "/" : "") + (f.name || "")).toLowerCase() === want;
   }) || null;
+}
+
+/* ── an XDK's files, in groups (Liwei, 2026-12-21) ─────────────────── */
+
+function isZip(f) { return String(f.extension || "").toLowerCase() === "zip"; }
+
+/* The kit's full package: a .zip at the top of its folder. Download Kit
+ * takes it, rather than SharePoint's page. */
+function fullPackage(asset) {
+  return (asset.resources || []).find(function (f) {
+    return !f.subfolder && isZip(f) && f.item_id;
+  }) || null;
+}
+
+function folderTitle(name) {
+  if (name.toLowerCase() === "clips") return "Script clips";
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/* Groups by where a file sits in the folder, not by what the script links:
+ * the top of the folder holds the full package, the documents and the
+ * long videos; each sub-folder (clips/) is a group of its own, closed until
+ * opened, so 24 clips do not make one long list. Empty groups are left out.
+ * The shape is detail.js's story sections: {title, text, files, open}. */
+function kitSections(asset) {
+  var top = { zip: [], doc: [], video: [] };
+  var folders = {};
+  var order = [];
+  (asset.resources || []).forEach(function (f) {
+    if (f.subfolder) {
+      var name = String(f.subfolder).split("/")[0];
+      if (!folders[name]) { folders[name] = []; order.push(name); }
+      folders[name].push(f);
+    } else if (isZip(f)) {
+      top.zip.push(f);
+    } else if (f.kind === "video") {
+      top.video.push(f);
+    } else {
+      top.doc.push(f);
+    }
+  });
+  var out = [
+    { title: "Full package", files: top.zip, open: true,
+      text: [{ text: "Everything in this kit, in one download." }] },
+    { title: "Documents", files: top.doc, open: true, text: [] },
+    { title: "Walkthrough and enablement videos", files: top.video, open: true, text: [] }
+  ];
+  order.forEach(function (name) {
+    var clips = name.toLowerCase() === "clips";
+    out.push({ title: folderTitle(name), files: folders[name], open: false,
+               text: clips ? [{ text: "The clips the script plays. Presenter view plays "
+                                      + "them beside the script." }] : [] });
+  });
+  return out.filter(function (s) { return s.files.length; });
 }
 
 /* ── Manage tab ───────────────────────────────────────────────────── */
@@ -232,4 +288,6 @@ function kitForm(asset, refresh) {
   return form;
 }
 
-export { fileByPath, isKit, kitBox, kitRow, launchButton, previewMark };
+export {
+  fileByPath, fullPackage, isKit, kitBox, kitRow, kitSections, launchButton, previewMark
+};

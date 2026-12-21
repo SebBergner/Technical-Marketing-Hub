@@ -376,3 +376,36 @@ list it; no item uses it in `Demo_x0020_Type`; the 4 "AI Overview - XDP" rows ab
 "Enablement Kit" in the twin column, because a renamed choice does not rewrite existing values.
 Demo Video, GXC Video and Gallery_Brightcove_Test never had the choice.
 
+
+## 13. Bobcat - XDP checked; a test kit in SharePoint (2026-12-21)
+
+**Bobcat - XDP does not fit the XDK layout,** so its Demo Type was left at Live Demo Kit. Its folder holds
+`Bobcat Build 2.2 Windows.zip` (6018 MB, the XDP app build), `Bobcat-IPL_Interactive-Script.zip` (7.6 MB),
+`Hub thumbnail.jpg` and `XDP App Local Setup README.md`, with no sub-folders. The script zip carries an HTML
+talk track whose clip addresses are built by JavaScript (`'clips/' + cl.file + '.mp4'`), a plain-text copy,
+and `clips/`, `posters/`, `screens/`; no .docx. The presenter view needs a .docx at the folder root and the
+clips as separate files in `clips/`, so it cannot open this kit. A Demo Type change would also have dropped
+the kit from production, whose v2026.3.259 does not map "Experiential Demo Kit".
+
+**Test kit "Bobcat - XDK Test"** (Demo Catalog, created 2026-12-21 with Liwei's approval; kit id
+`bobcat-xdk-test`), built from the requester's material in the XDK layout:
+
+| Where | File |
+|---|---|
+| root | `Bobcat XDK - Script and Clips.zip` (8.8 MB: the docx and `clips/`), the full package |
+| root | `Bobcat_IPL_Talk_Track.docx`, the requester's original, relative `clips/...` links |
+| root | `Bobcat Industrial XDP Walkthrough.mp4` (140 MB), `Pune XDP Presenter Enablement ... Meeting Recording.mp4` (711 MB) |
+| root | `Hub thumbnail.jpg` (copied from Bobcat - XDP, HubThumbnail ticked) |
+| `clips/` | the 24 clips |
+
+Columns copied from Bobcat - XDP (description prefixed "TEST ... not for use", Segment, Language, Owned By);
+both Demo Type columns "Experiential Demo Kit"; the Image column not copied (Graph cannot write its type).
+No launch link yet: added in staging Admin when wanted.
+
+Staging v2026.3.260 after a manual sync, 2026-12-21: the kit is type `xdk`, Preview pill, PTC Only; files
+in four groups (Full package, Documents, Walkthrough and enablement videos, Script clips closed); Download
+Kit takes the zip; the presenter view found 96 clip links, 33 pictures and 24 clips; Market_1.2 played and
+stopped on its last frame, Next clip played Market_1.3 (25.8 s), no loop, no console errors. Production was
+not checked: v2026.3.259 skips the unknown type, so the folder should not appear there.
+
+Delete the test folder once Bobcat - XDP itself is moved into the XDK type.

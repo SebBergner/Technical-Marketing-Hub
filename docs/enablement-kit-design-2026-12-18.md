@@ -1,6 +1,6 @@
 # Enablement Kit: a new asset type (design, 2026-12-18)
 
-> **Renamed 2026-12-21: XDK, Experiential Demo Kit** (Liwei, after his manager asked for a name that
+> **Renamed 2026-12-21: XDK, Experiential Demo Kit** (Liwei, after Liwei's manager asked for a name that
 > matches LDK and VDK; XDP is the Experiential Demo Platform). Done before the type reached staging, so
 > nothing was migrated: type value `xdk`, `backend/services/xdk.py`, `owned/xdks.json`, Admin switch
 > `show_xdks`. SharePoint's Demo Type choice is to read "Experiential Demo Kit"; the Hub also accepts
@@ -409,3 +409,42 @@ stopped on its last frame, Next clip played Market_1.3 (25.8 s), no loop, no con
 not checked: v2026.3.259 skips the unknown type, so the folder should not appear there.
 
 Delete the test folder once Bobcat - XDP itself is moved into the XDK type.
+
+## 14. The local app is part of an XDK (Liwei, 2026-12-21)
+
+Liwei looked at the six XDP folders in SharePoint: they hold the XDP app's local build, its setup README and
+a short script, not the kit material the type was designed around. **Reading:** whoever uploaded them had
+one kind of XDK resource, running the app locally, and uploaded only that. It is one part of an XDK, not
+the whole of one.
+
+**A complete XDK holds all of these:**
+
+| Part | Example (Bobcat) |
+|---|---|
+| Videos: walkthrough and presenter enablement | `Bobcat Industrial XDP Walkthrough.mp4`, the Pune enablement recording |
+| Documents: the script (.docx, links to `clips/`) and any others | `Bobcat_IPL_Talk_Track.docx` |
+| The script's clips | `clips/*.mp4` |
+| The full package: one zip of the kit material | `Bobcat XDK - Script and Clips.zip` |
+| **The app package: the local build of the XDP app** | `Bobcat Build 2.2 Windows.zip` (6018 MB) |
+| **The app's setup instructions** | `XDP App Local Setup README.md` |
+
+**Not decided yet (proposal, nothing built).** The page today puts every .zip at the top of the folder under
+"Full package", and Download Kit takes the first one it finds (`kits.js fullPackage`). With the 6 GB app
+build at the top as well, Download Kit could take the app instead of the kit. A sub-folder needs no code
+change: the page already shows any sub-folder as a group named after it, closed. So the proposal is an
+`app/` sub-folder holding the build and its README, shown as an "App" group, and the full package kept
+without the app. Whether it needs its own wording ("Run it locally") or a button is open.
+
+**Questions for the meeting with the XDP uploaders (2026-12-22):**
+1. Where is the complete material for each of the six demos (AI Overview, Bobcat, E&HT ADAS, Hill
+   Helicopters, Lamborghini, SDV): videos, script, clips, launch link? Who owns each?
+2. Does every demo have a .docx script with clip links, or are some HTML only, like Bobcat's
+   `Bobcat-IPL_Interactive-Script.zip`? The presenter view reads .docx only.
+3. Is there one app build per demo, or one XDP app for several demos? Windows only? Which version is current,
+   and who replaces it when a new build comes out?
+4. Is the app build in the kit folder (`app/`), or kept elsewhere and linked?
+5. What goes in the full package: the kit material only (as in the test kit), or the app as well?
+6. Who uploads the finished kits, and do they follow the folder layout above?
+
+**Hold (Liwei, 2026-12-21):** the six XDP folders in SharePoint are not usable as XDKs as they are. Nothing
+goes to production until the sources of all the material are confirmed in that meeting.

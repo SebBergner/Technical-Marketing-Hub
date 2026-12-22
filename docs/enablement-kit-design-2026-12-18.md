@@ -397,6 +397,8 @@ the kit from production, whose v2026.3.259 does not map "Experiential Demo Kit".
 | root | `Bobcat Industrial XDP Walkthrough.mp4` (140 MB), `Pune XDP Presenter Enablement ... Meeting Recording.mp4` (711 MB) |
 | root | `Hub thumbnail.jpg` (copied from Bobcat - XDP, HubThumbnail ticked) |
 | `clips/` | the 24 clips |
+| `app/` | `Bobcat Build 2.2 Windows.zip` (**a 214-byte placeholder** for the 6 GB build, Liwei's), `XDP App Local Setup README.md` (added 2026-12-21) |
+| `Interactive script (HTML)/` | `Bobcat-IPL_Interactive-Script.zip`, Jorge's HTML talk track, same bytes as in Bobcat - XDP (added 2026-12-21) |
 
 Columns copied from Bobcat - XDP (description prefixed "TEST ... not for use", Segment, Language, Owned By);
 both Demo Type columns "Experiential Demo Kit"; the Image column not copied (Graph cannot write its type).
@@ -407,6 +409,12 @@ in four groups (Full package, Documents, Walkthrough and enablement videos, Scri
 Kit takes the zip; the presenter view found 96 clip links, 33 pictures and 24 clips; Market_1.2 played and
 stopped on its last frame, Next clip played Market_1.3 (25.8 s), no loop, no console errors. Production was
 not checked: v2026.3.259 skips the unknown type, so the folder should not appear there.
+
+Second staging check, 2026-12-21, after adding Jorge's material: Files (32) in six groups, Full package,
+Documents, Walkthrough and enablement videos, Script clips, App, Interactive script (HTML), the last three
+closed; Download Kit still takes the kit zip, not the app. No code changed: the page titles a sub-folder group
+with the folder's own name, so the folder was named "Interactive script (HTML)". No Launch button yet: the
+launch link lives per environment in `owned/xdks.json`, and none has been entered for this kit on staging.
 
 Delete the test folder once Bobcat - XDP itself is moved into the XDK type.
 

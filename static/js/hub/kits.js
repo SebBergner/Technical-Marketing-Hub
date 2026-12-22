@@ -179,7 +179,10 @@ function kitSections(asset) {
   });
   var out = [
     { title: "Documents", files: top.doc, open: true, text: [] },
-    { title: "Walkthrough and enablement videos", files: top.video, open: true, text: [] }
+    // "Videos", not "Walkthrough and enablement videos": a file's name says
+    // nothing reliable about which it is, and a kit may have only one
+    // (Liwei, 2026-12-22).
+    { title: "Videos", files: top.video, open: true, text: [] }
   ];
   order.forEach(function (name) {
     out.push({ title: folderTitle(name), files: folders[name], open: false, text: [] });

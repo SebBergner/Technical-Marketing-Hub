@@ -344,7 +344,7 @@ Liwei, 2026-12-21:
   |---|---|---|
   | ~~Full package~~ | ~~a .zip at the top of the folder~~ (removed 2026-12-22, section 17) | |
   | Documents | other files at the top that are not videos | open |
-  | Walkthrough and enablement videos | videos at the top | open |
+  | Walkthrough and enablement videos (**Videos** since 2026-12-22) | videos at the top | open |
   | Script clips | `clips/`; any other sub-folder is a group named after it | closed |
 
 - ~~**Download Kit** downloads the full package (`/files/<zip>/download`, counted as a download)~~
@@ -500,6 +500,20 @@ Today's way round: upload as an LDK, then Edit → Demo type "Experiential Demo 
 4. Fields that may not apply to an XDK: Customer facing (an XDK is PTC only anyway), Narrated audio.
 5. Who uploads, and whether the form is the way they upload at all (the answer to meeting question 6).
 
+**Upload rules agreed (Liwei, 2026-12-22; for the upload page, nothing built):**
+
+| What the PM uploads | Where it goes | How the kit page shows it |
+|---|---|---|
+| Word script (.docx), if they have one | top of the folder | Documents, for people to download |
+| Interactive script (the generator's .zip) | `Interactive script (HTML)/` | hidden; Presenter view is drawn from it, or from the Word script when there is no readable one (section 16) |
+| Videos (.mp4) | top of the folder | **Videos** (one group, whatever the files are called) |
+| The script's clips | `clips/`, all of them | hidden; played by Presenter view |
+| The app build (.zip) and its setup README (.md) | `app/`, always its own folder | App (closed) |
+| Any other .zip | top of the folder | Documents |
+| The thumbnail | chosen by the PM in the upload form | the kit's picture, not in the file list |
+
+Later, not now: making the Word script from the interactive script, for kits that come with HTML only.
+
 ## 16. Presenter view from the interactive script; clips hidden (Liwei and Seb, 2026-12-22)
 
 Liwei and Seb looked at the test kit together on 2026-12-22. Spectrum will provide the full material for
@@ -563,7 +577,8 @@ and the Hub must not look as if it made one. So the kit page has no "Full packag
   root on 2026-12-22 at Liwei's request, through Graph; it is in the site's recycle bin. Nothing else in the
   folder changed. Root now: the Word script, the two videos, `Hub thumbnail.jpg`, `clips/`, `app/`,
   `Interactive script (HTML)/`.
-- Local preview (scratch data): Files groups Documents and Walkthrough and enablement videos; Download Kit
+- Local preview (scratch data): Files groups Documents and Walkthrough and enablement videos (renamed
+  Videos the same day, section 15); Download Kit
   points at the SharePoint folder; no console errors.
 
 **Not checked yet:** staging (needs a push and a sync to drop the deleted file from the mirror).

@@ -94,7 +94,8 @@ _KEEP = frozenset({"p", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em",
                    "td", "th", "a", "img"})
 _VOID = frozenset({"br", "img"})
 #: Dropped with everything inside them.
-_SKIP = frozenset({"script", "style", "iframe", "object", "embed", "svg", "math", "template"})
+_SKIP = frozenset({"script", "style", "iframe", "object", "embed", "svg", "math", "template",
+                   "title"})
 _ANCHOR = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
 
 
@@ -113,8 +114,9 @@ class _Cleaner(HTMLParser):
     * anything else       -> the link is dropped, its text kept
     """
 
-    def __init__(self, link, image):
+    def __init__(self, link, image, keep=_KEEP):
         super().__init__(convert_charrefs=True)
+        self.keep = keep
         self.out: list[str] = []
         self.open: list[str] = []          # what was written, to close in order
         self.skip = 0
@@ -124,7 +126,7 @@ class _Cleaner(HTMLParser):
         if tag in _SKIP:
             self.skip += 1
             return
-        if self.skip or tag not in _KEEP:
+        if self.skip or tag not in self.keep:
             return
         a = dict(attrs)
         attrs_out: list[tuple[str, str]] = []
@@ -143,6 +145,10 @@ class _Cleaner(HTMLParser):
             if src is None:
                 return
             attrs_out = [("src", src), ("alt", (a.get("alt") or "")[:300]), ("loading", "lazy")]
+        elif tag == "em" and (a.get("class") or "").split() == ["beat"]:
+            # A stage direction in an interactive script ([tap ...]): drawn
+            # as one (presenter_html; Liwei and Seb, 2026-12-22).
+            attrs_out = [("class", "tt-beat")]
         elif tag in ("td", "th"):
             for name in ("colspan", "rowspan"):
                 if (a.get(name) or "").isdigit():
@@ -156,7 +162,7 @@ class _Cleaner(HTMLParser):
         if tag in _SKIP:
             self.skip = max(0, self.skip - 1)
             return
-        if self.skip or tag not in _KEEP or tag in _VOID:
+        if self.skip or tag not in self.keep or tag in _VOID:
             return
         # Close back to the nearest open `tag`; a dropped <a> closes to nothing.
         for i in range(len(self.open) - 1, -1, -1):

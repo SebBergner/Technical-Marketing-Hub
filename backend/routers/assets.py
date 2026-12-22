@@ -387,51 +387,105 @@ def _kit_file(repo: AssetRepository, user: CurrentUser, asset_id: str, item_id: 
     return asset, next(r for r in asset.resources if r.item_id == item_id)
 
 
+def _script_bytes(asset_id: str, item_id: str, max_bytes: int) -> bytes:
+    """A kit file's content for the presenter view, from SharePoint."""
+    from backend.integrations import http_policy
+    from backend.integrations.graph.client import get_graph_client
+    client = get_graph_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail="SharePoint is not connected here.")
+    try:
+        with http_policy.interactive():
+            drive = _asset_drive(client, asset_id)
+            data = client.download_bytes(drive.drive_id, item_id, max_bytes)
+    except GraphError as exc:
+        log.warning("presenter script %s/%s failed: %s", asset_id, item_id, exc)
+        raise HTTPException(status_code=502, detail=GRAPH_UNAVAILABLE) from exc
+    if data is None:
+        raise HTTPException(status_code=404, detail="SharePoint no longer has this file.")
+    return data
+
+
+def _interactive_page(repo: AssetRepository, asset, script) -> dict | None:
+    """The page drawn from the kit's interactive script, or None when it
+    holds no talk track the Hub can read (then the Word script is used)."""
+    from backend.services import presenter_html as ph
+    from backend.services import presenter_view as pv
+    clips = pv.clip_index(asset.resources)
+    key = ph.cache_key(asset.id, script, clips)
+    page = pv.cached(repo.mirror_dir, key)
+    if page is None:
+        if (script.size_bytes or 0) > ph.MAX_BYTES:
+            return None
+        data = _script_bytes(asset.id, script.item_id, ph.MAX_BYTES)
+        try:
+            page = ph.build(repo.mirror_dir, key, data, asset_id=asset.id,
+                            item_id=script.item_id, clips=clips)
+        except ph.NotATalkTrack:
+            log.info("interactive script %s/%s holds no talk track; Word is used",
+                     asset.id, script.item_id)
+            page = ph.mark_unreadable(repo.mirror_dir, key)
+    return None if page.get("unreadable") else page
+
+
+def _word_page(repo: AssetRepository, asset, script) -> dict:
+    from backend.services import presenter_view as pv
+    key = pv.cache_key(asset.id, script)
+    page = pv.cached(repo.mirror_dir, key)
+    if page is None:
+        data = _script_bytes(asset.id, script.item_id, pv.MAX_BYTES)
+        try:
+            page = pv.build(repo.mirror_dir, key, data, asset_id=asset.id,
+                            item_id=script.item_id, base_folder=script.subfolder or "",
+                            clips=pv.clip_index(asset.resources))
+        except Exception as exc:                             # noqa: BLE001
+            log.warning("presenter script %s/%s could not be read", asset.id, script.item_id,
+                        exc_info=True)
+            raise HTTPException(status_code=422,
+                                detail="This script could not be read as a Word file.") from exc
+    return page
+
+
 @router.get("/{asset_id}/presenter/{item_id}")
 def presenter_view(asset_id: str, item_id: str,
                    repo: AssetRepository = Depends(get_repo),
                    user: CurrentUser = Depends(get_current_user)):
     """A kit's script as HTML, its links to the kit's clips made playable.
 
+    Two sources: the kit's interactive script (a zip in its `Interactive
+    script (HTML)/` folder, services/presenter_html.py), drawn from the data
+    inside it; or a Word script (.docx, services/presenter_view.py). Opened
+    on the interactive script, it falls back to the kit's first Word script
+    when the zip holds no talk track the Hub can read (Liwei and Seb,
+    2026-12-22).
+
     Converted once per version of the file and cached; Graph is asked only
     when the cache has no page for it. Each call is one opening of the view,
-    so it is counted once here, as a preview of the script (Liwei,
+    so it is counted once here, as a preview of the script shown (Liwei,
     2026-12-21); the clips it plays (`/clip`) are not counted."""
-    from backend.integrations import http_policy
-    from backend.integrations.graph.client import get_graph_client
+    from backend.services import presenter_html as ph
     from backend.services import presenter_view as pv
     asset, script = _kit_file(repo, user, asset_id, item_id)
-    if not pv.is_script(script):
+    page = None
+    if ph.is_package(script):
+        page = _interactive_page(repo, asset, script)
+        if page is None:
+            script = next((r for r in asset.resources if r.item_id and pv.is_script(r)), None)
+            if script is None:
+                raise HTTPException(status_code=422,
+                                    detail="This interactive script has no talk track the Hub "
+                                           "can read, and the kit has no Word script.")
+    elif not pv.is_script(script):
         raise HTTPException(status_code=415,
-                            detail="The presenter view opens a Word (.docx) script only.")
-    key = pv.cache_key(asset_id, script)
-    page = pv.cached(repo.mirror_dir, key)
+                            detail="The presenter view opens a Word (.docx) script or the "
+                                   "kit's interactive script only.")
     if page is None:
-        client = get_graph_client()
-        if client is None:
-            raise HTTPException(status_code=503, detail="SharePoint is not connected here.")
-        try:
-            with http_policy.interactive():
-                drive = _asset_drive(client, asset_id)
-                data = client.download_bytes(drive.drive_id, item_id, pv.MAX_BYTES)
-        except GraphError as exc:
-            log.warning("presenter script %s/%s failed: %s", asset_id, item_id, exc)
-            raise HTTPException(status_code=502, detail=GRAPH_UNAVAILABLE) from exc
-        if data is None:
-            raise HTTPException(status_code=404, detail="SharePoint no longer has this file.")
-        try:
-            page = pv.build(repo.mirror_dir, key, data, asset_id=asset_id, item_id=item_id,
-                            base_folder=script.subfolder or "",
-                            clips=pv.clip_index(asset.resources))
-        except Exception as exc:                             # noqa: BLE001
-            log.warning("presenter script %s/%s could not be read", asset_id, item_id,
-                        exc_info=True)
-            raise HTTPException(status_code=422,
-                                detail="This script could not be read as a Word file.") from exc
+        page = _word_page(repo, asset, script)
     _record(repo, "preview", asset_id, user, source="presenter",
-            **_file_facts(repo, asset_id, item_id))
+            **_file_facts(repo, asset_id, script.item_id))
     return JSONResponse(
-        {"asset_id": asset_id, "title": asset.title, "item_id": item_id, "file": script.name,
+        {"asset_id": asset_id, "title": asset.title, "item_id": script.item_id,
+         "file": script.name, "source": page.get("source") or "docx",
          "html": page["html"], "clip_links": page["clip_links"], "clips": page["clips"],
          "missing": page["missing"]},
         headers={"Cache-Control": "private, no-store"})
@@ -442,9 +496,12 @@ def presenter_image(asset_id: str, item_id: str, n: int,
                     repo: AssetRepository = Depends(get_repo),
                     user: CurrentUser = Depends(get_current_user)):
     """A picture of the script, from the cache the view itself filled."""
+    from backend.services import presenter_html as ph
     from backend.services import presenter_view as pv
-    _, script = _kit_file(repo, user, asset_id, item_id)
-    found = pv.image(repo.mirror_dir, pv.cache_key(asset_id, script), n)
+    asset, script = _kit_file(repo, user, asset_id, item_id)
+    key = (ph.cache_key(asset_id, script, pv.clip_index(asset.resources))
+           if ph.is_package(script) else pv.cache_key(asset_id, script))
+    found = pv.image(repo.mirror_dir, key, n)
     if found is None:
         raise HTTPException(status_code=404, detail="no such picture")
     kind, data = found

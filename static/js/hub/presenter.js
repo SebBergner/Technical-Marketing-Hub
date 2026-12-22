@@ -8,8 +8,9 @@
  *   - opening the view counts once (the server counts it); clips do not;
  *   - a clip stops on its last frame: no next clip on its own, no loop.
  *
- * The script's HTML comes cleaned from the server (tags and links from a
- * short list); this module only adds behaviour to it.
+ * The script's HTML comes from the server: a Word script cleaned to a short
+ * list of tags and links, or an interactive script drawn from its data
+ * (2026-12-22); this module only adds behaviour to it.
  *
  *   presenterButtons  the kit page's "Presenter view" button(s)
  *   openPresenter / closePresenter   the page itself, for the router
@@ -21,11 +22,23 @@ import { clearNavActive } from "./nav.js";
 
 var KIT = "xdk";
 
+/* The kit's interactive script: a zip in its "Interactive script (HTML)"
+ * folder (backend/services/presenter_html.py). */
+function interactive(f) {
+  var top = String(f.subfolder || "").split("/")[0].trim().toLowerCase();
+  return String(f.extension || "").toLowerCase() === "zip" && top.indexOf("interactive script") === 0;
+}
+
+/* What the presenter view opens: the interactive script when the kit has
+ * one, drawn from the data inside it (the server falls back to the Word
+ * script when it cannot read it; Liwei and Seb, 2026-12-22); else each
+ * Word script. */
 function scripts(asset) {
   if (!asset || asset.type !== KIT || asset.files_locked) return [];
-  return (asset.resources || []).filter(function (f) {
-    return f.item_id && String(f.extension || "").toLowerCase() === "docx";
-  });
+  var files = (asset.resources || []).filter(function (f) { return f.item_id; });
+  var html = files.find(interactive);
+  if (html) return [html];
+  return files.filter(function (f) { return String(f.extension || "").toLowerCase() === "docx"; });
 }
 
 function presenterHash(assetId, itemId) {
@@ -156,7 +169,13 @@ function onDocClick(e) {
     e.preventDefault();
     var target = document.getElementById(anchor.getAttribute("data-to"));
     // A jump, not a glide: the table of contents is far from most headings.
-    if (target) target.scrollIntoView({ block: "start" });
+    // Below an interactive script's section bar, which stays at the top.
+    var doc = document.getElementById("pvDoc");
+    var bar = doc.querySelector(".tt-toc");
+    if (target) {
+      doc.scrollTop += target.getBoundingClientRect().top - doc.getBoundingClientRect().top
+                       - (bar ? bar.offsetHeight + 8 : 0);
+    }
   }
 }
 
@@ -177,7 +196,8 @@ function load(assetId, itemId) {
             + encodeURIComponent(itemId)).then(function (d) {
     if (state !== seq) return;
     document.getElementById("pvTitle").textContent = d.title;
-    var sub = d.file + " · " + d.clips + (d.clips === 1 ? " clip" : " clips");
+    var sub = (d.source === "html" ? "Interactive script" : d.file)
+      + " · " + d.clips + (d.clips === 1 ? " clip" : " clips");
     if (d.missing && d.missing.length) {
       sub += " · " + d.missing.length + " linked file"
         + (d.missing.length === 1 ? " is" : "s are") + " not in the kit";

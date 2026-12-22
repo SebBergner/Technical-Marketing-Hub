@@ -37,7 +37,8 @@ import {
 } from "./collections.js";
 import { openRequestView } from "./inquiry.js";
 import {
-  fileByPath, fullPackage, isKit, kitBox, kitRow, kitSections, launchButton, previewMark
+  fileByPath, fullPackage, isKit, kitBox, kitCounts, kitRow, kitSections, launchButton,
+  previewMark
 } from "./kits.js";
 import { openPresenter, presenterButtons } from "./presenter.js";
 
@@ -1332,9 +1333,10 @@ function settleSectionTabs(asset) {
   // "Preview the Value Roadmap" (2026-11-24); hidden for everyone else, as
   // it has been since Seb's 2026-10-28 release list.
   var hasRoadmap = !!asset.value_index && asset.type !== "vm";
-  var counts = asset.resource_counts || {};
+  // A kit counts the files its page lists (kits.js kitFiles).
+  var counts = isKit(asset) ? kitCounts(asset) : asset.resource_counts || {};
   var fileTotal = Object.keys(counts).reduce(function (n, k) { return n + (counts[k] || 0); }, 0)
-                  || (asset.resources || []).length;
+                  || (isKit(asset) ? 0 : (asset.resources || []).length);
   sections.querySelectorAll(".hub-sections__tab").forEach(function (t) {
     if (t.dataset.section === "files") {
       t.disabled = !hasFiles;
@@ -1716,7 +1718,7 @@ function renderFileList(page, asset, openTab) {
   if (existing) existing.remove();
 
   var files = asset.resources || [];
-  var counts = asset.resource_counts || {};
+  var counts = isKit(asset) ? kitCounts(asset) : asset.resource_counts || {};
   if (!files.length && !asset.resource_count) return;
 
   var box = document.createElement("div");

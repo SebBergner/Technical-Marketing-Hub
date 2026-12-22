@@ -495,3 +495,53 @@ Today's way round: upload as an LDK, then Edit → Demo type "Experiential Demo 
 3. Launch link and linked demos asked in the form, instead of filled in the Manage tab afterwards.
 4. Fields that may not apply to an XDK: Customer facing (an XDK is PTC only anyway), Narrated audio.
 5. Who uploads, and whether the form is the way they upload at all (the answer to meeting question 6).
+
+## 16. Presenter view from the interactive script; clips hidden (Liwei and Seb, 2026-12-22)
+
+Liwei and Seb looked at the test kit together on 2026-12-22. Spectrum will provide the full material for
+the other five XDP kits (videos, scripts and the rest) once the sources are confirmed.
+
+**Decisions**
+1. The file list hides `clips/` and `Interactive script (HTML)/` **for everybody**, administrators
+   included. The Files tab and the summary count only what is listed (`kits.js kitFiles`, `kitCounts`).
+   Presenter view still finds the clips; the full package holds both folders for anyone who wants them.
+2. The presenter view is drawn from the **interactive script** when the kit has one; the Word talk track
+   stays in Documents for people to download. The Word file was made from the same page, so this removes
+   one conversion step for the people who make kits.
+3. The zip stays as uploaded, in `Interactive script (HTML)/`; the server reads it and caches the result.
+4. Stills from the zip are shown: the clip posters, the station photos per section and tile, the stand
+   layout.
+5. Spectrum's other kits are expected to come from the same generator. Where a zip holds no readable data,
+   the view falls back to the kit's Word script.
+
+**What the page in the zip is** (read 2026-12-22, `Bobcat_IPL_Talk_Track.html`, 55,670 bytes): a
+generator's output with an empty body. The whole script is one JSON block,
+`<script type="application/json" id="data">`: 8 sections, 28 tiles; per tile the number, title, persona,
+length, the line to say while clicking (`move`), an on-screen prompt, the narration (`say`), clips
+(`file`, `secs`, `note`, `poster`), station photos and the PTC products. A script in the page draws it.
+
+**How it works** (`backend/services/presenter_html.py`)
+- The kit's interactive script is the first .zip in a sub-folder whose name starts with
+  "Interactive script". Presenter view opens it instead of the Word script (one button).
+- The server downloads the zip (100 MB at most; Bobcat's is 7.6 MB), finds the page with the JSON block
+  and draws the script itself. **The page's own script never runs in the Hub.** Every field is escaped;
+  the narration keeps only inline tags (`em`, `strong`, `b`, `i`, `u`, `br`, `sub`, `sup`), and
+  `<em class="beat">` stage directions are shown in blue. The page's own heading and introduction, up to
+  its sections, go through the same cleaner as a Word script.
+- Each clip plays the kit's own `clips/<file>.mp4` (or a video of that name anywhere in the kit) in the
+  view's player, with Previous / Next as before. A clip not in the kit is shown greyed, "not in the kit",
+  and listed as missing.
+- A bar of section buttons stays at the top of the script; a click jumps to the section below the bar.
+- Cache: `mirror/private/presenter/<key>`, the key made from the zip's id, size, modified time and the
+  kit's clips, so a clip added later redraws the page. A zip with no readable data is remembered as such,
+  so the fallback to Word does not download it again.
+- Counting is unchanged: one `preview` event per opening, of the file actually shown (the zip, or the
+  Word script after a fallback).
+
+**Measured on 2026-12-22** (local preview, the real zip from Bobcat - XDP, scratch data): 8 sections,
+28 tiles, 24 clip cards matched to 24 clips, none missing; 33 pictures; a section jump lands 7 px below the
+bar; Market_1.3 played in the player; no console errors. Tests: `tests/test_presenter_html.py` (15).
+
+**Not checked:** staging (it needs a push); a zip from another generator (none available); a phone.
+
+Correction: earlier on 2026-12-22 I said in chat that the page had 25 tiles. It has 28, as section 1 says.

@@ -13,7 +13,8 @@
  *   kitRow        Manage tab: the launch link and the demos it is for
  *   fileByPath    a script's link to a clip: #/asset/<id>/file?path=<path>
  *   fullPackage   the .zip Download Kit takes
- *   kitSections   the files in groups, for the file list
+ *   kitSections   the files in groups, for the file list (clips/ and the
+ *                 interactive script left out: kitFiles, kitCounts)
  */
 import { el } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
@@ -136,8 +137,33 @@ function fullPackage(asset) {
   }) || null;
 }
 
+/* Sub-folders the file list leaves out, for everybody (Liwei and Seb,
+ * 2026-12-22): the clips the script plays, and the interactive script the
+ * presenter view is drawn from. Presenter view still finds them; the full
+ * package holds them for anyone who wants the files. */
+function hiddenFolder(name) {
+  var n = String(name || "").toLowerCase();
+  return n === "clips" || n.indexOf("interactive script") === 0;
+}
+
+/* The files the kit's page lists: everything but the hidden sub-folders. */
+function kitFiles(asset) {
+  return (asset.resources || []).filter(function (f) {
+    return !(f.subfolder && hiddenFolder(String(f.subfolder).split("/")[0]));
+  });
+}
+
+/* kitFiles counted by kind, the shape of an asset's resource_counts. */
+function kitCounts(asset) {
+  var counts = {};
+  kitFiles(asset).forEach(function (f) {
+    var k = f.kind || "other";
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  return counts;
+}
+
 function folderTitle(name) {
-  if (name.toLowerCase() === "clips") return "Script clips";
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
@@ -150,7 +176,7 @@ function kitSections(asset) {
   var top = { zip: [], doc: [], video: [] };
   var folders = {};
   var order = [];
-  (asset.resources || []).forEach(function (f) {
+  kitFiles(asset).forEach(function (f) {
     if (f.subfolder) {
       var name = String(f.subfolder).split("/")[0];
       if (!folders[name]) { folders[name] = []; order.push(name); }
@@ -170,10 +196,7 @@ function kitSections(asset) {
     { title: "Walkthrough and enablement videos", files: top.video, open: true, text: [] }
   ];
   order.forEach(function (name) {
-    var clips = name.toLowerCase() === "clips";
-    out.push({ title: folderTitle(name), files: folders[name], open: false,
-               text: clips ? [{ text: "The clips the script plays. Presenter view plays "
-                                      + "them beside the script." }] : [] });
+    out.push({ title: folderTitle(name), files: folders[name], open: false, text: [] });
   });
   return out.filter(function (s) { return s.files.length; });
 }
@@ -289,5 +312,6 @@ function kitForm(asset, refresh) {
 }
 
 export {
-  fileByPath, fullPackage, isKit, kitBox, kitRow, kitSections, launchButton, previewMark
+  fileByPath, fullPackage, hiddenFolder, isKit, kitBox, kitCounts, kitRow, kitSections,
+  launchButton, previewMark
 };

@@ -37,7 +37,7 @@ import {
 } from "./collections.js";
 import { openRequestView } from "./inquiry.js";
 import {
-  fileByPath, fullPackage, isKit, kitBox, kitCounts, kitRow, kitSections, launchButton,
+  fileByPath, isKit, kitBox, kitCounts, kitRow, kitSections, launchButton,
   previewMark
 } from "./kits.js";
 import { openPresenter, presenterButtons } from "./presenter.js";
@@ -313,13 +313,11 @@ async function openAssetDetail(id, fileItemId, linkToken, filePath) {
     if (asset.type === "vm") platformHref = null;
     // An XDK: launching its app and its presenter view are the main
     // actions, side by side and alike (Liwei, 2026-12-21); its files are
-    // second (kits.js). Download Kit takes its full package, a .zip at the
-    // top of the folder, when it has one -- not SharePoint's page.
+    // second (kits.js). Download Kit opens its SharePoint folder, as on any
+    // demo: the Hub makes no package of a kit's files (Liwei, 2026-12-22).
     var launches = isKit(asset) && asset.launch_label;
     var pvButtons = presenterButtons(asset);
     var kitMain = launches || pvButtons.length;
-    var pkg = isKit(asset) && !asset.files_locked ? fullPackage(asset) : null;
-    if (pkg && platformHref) platformHref = fileDownloadUrl(asset.id, pkg.item_id);
     if (platformHref) {
       actions.insertBefore(
         linkButton((kitMain ? "btn-ghost" : "btn-primary-sm") + " vp-platform",
@@ -353,8 +351,7 @@ async function openAssetDetail(id, fileItemId, linkToken, filePath) {
                      : isPageOnly(asset) ? "Open demo page"
                      : asset.type === "video" ? "Open Video" : "Download Kit",
                    platformHref,
-                   asset.source === "consensus" ? "i-send" : "i-file-text",
-                   pkg ? "Download the full package: " + pkg.name : undefined),
+                   asset.source === "consensus" ? "i-send" : "i-file-text"),
         actions.firstChild);
     }
     // Launch, then Presenter view, then Download Kit.

@@ -342,14 +342,16 @@ Liwei, 2026-12-21:
 
   | Group | What | Shown |
   |---|---|---|
-  | Full package | a .zip at the top of the folder | open |
+  | ~~Full package~~ | ~~a .zip at the top of the folder~~ (removed 2026-12-22, section 17) | |
   | Documents | other files at the top that are not videos | open |
   | Walkthrough and enablement videos | videos at the top | open |
   | Script clips | `clips/`; any other sub-folder is a group named after it | closed |
 
-- **Download Kit** downloads the full package (`/files/<zip>/download`, counted as a download)
+- ~~**Download Kit** downloads the full package (`/files/<zip>/download`, counted as a download)~~
+  Since 2026-12-22 (section 17) Download Kit opens the SharePoint folder, as on any demo.
+  Before that it downloaded the full package (`/files/<zip>/download`, counted as a download)
   when the kit has one; otherwise it opens the SharePoint folder as before.
-- Upload convention for an XDK: the full package, the script and the long videos at the top of the folder,
+- Upload convention for an XDK (full package dropped 2026-12-22, section 17): the script and the long videos at the top of the folder,
   the clips in `clips/`, the local app build and its setup README in `app/` (added 2026-12-21, section 14). A package that also holds the 87-minute recording is about 850 MB.
 
 ## 12. Existing XDP kits: to move into the XDK type later (recorded 2026-12-21)
@@ -432,7 +434,8 @@ the whole of one.
 | Videos: walkthrough and presenter enablement | `Bobcat Industrial XDP Walkthrough.mp4`, the Pune enablement recording |
 | Documents: the script (.docx, links to `clips/`) and any others | `Bobcat_IPL_Talk_Track.docx` |
 | The script's clips | `clips/*.mp4` |
-| The full package: one zip of the kit material | `Bobcat XDK - Script and Clips.zip` |
+| ~~The full package: one zip of the kit material~~ (dropped 2026-12-22, section 17) | ~~`Bobcat XDK - Script and Clips.zip`~~ |
+| The interactive script (HTML), in `Interactive script (HTML)/` (added 2026-12-22, section 16) | `Bobcat-IPL_Interactive-Script.zip` |
 | **The app package: the local build of the XDP app**, in `app/` | `app/Bobcat Build 2.2 Windows.zip` (6018 MB) |
 | **The app's setup instructions**, in `app/` | `app/XDP App Local Setup README.md` |
 
@@ -447,13 +450,13 @@ Kit folder layout, complete:
 
 ```
 <Demo> - XDK/
-  <Demo> - Full Package.zip        full package (kit material, not the app)
   <Demo>_Talk_Track.docx            script, links to clips/...
   <other documents>
   <Demo> Walkthrough.mp4            walkthrough and enablement videos
   <Demo> Presenter Enablement.mp4
   Hub thumbnail.jpg
-  clips/                            the script's clips
+  clips/                            the script's clips (hidden on the page)
+  Interactive script (HTML)/        the generator's zip; presenter view reads it (hidden on the page)
   app/                              the local app build and its setup README
 ```
 
@@ -466,7 +469,8 @@ Kit folder layout, complete:
    and who replaces it when a new build comes out?
 4. The app build and its README go in the kit's `app/` sub-folder (decided): can they upload it there,
    or is the build too large or updated too often for that and better kept elsewhere and linked?
-5. The full package: the kit material only, as in the test kit, with the app apart in `app/`; agreed?
+5. ~~The full package: the kit material only, as in the test kit, with the app apart in `app/`; agreed?~~
+   Dropped 2026-12-22 (section 17): kits will not come with one.
 6. Who uploads the finished kits, and do they follow the folder layout above?
 
 **Hold (Liwei, 2026-12-21):** the six XDP folders in SharePoint are not usable as XDKs as they are. Nothing
@@ -489,7 +493,7 @@ Today's way round: upload as an LDK, then Edit → Demo type "Experiential Demo 
 
 **To decide after the meeting of 2026-12-22 (nothing built):**
 1. An XDK kind in the upload form (Demo Type "Experiential Demo Kit").
-2. Layout checks before the upload starts: one .zip at the top (the full package); a .docx script at the
+2. Layout checks before the upload starts (no full package since 2026-12-22, section 17): a .docx script at the
    top; a `clips/` folder; the app build and its README in `app/`, not at the top. Which of these block the
    upload and which only warn.
 3. Launch link and linked demos asked in the form, instead of filled in the Manage tab afterwards.
@@ -504,7 +508,8 @@ the other five XDP kits (videos, scripts and the rest) once the sources are conf
 **Decisions**
 1. The file list hides `clips/` and `Interactive script (HTML)/` **for everybody**, administrators
    included. The Files tab and the summary count only what is listed (`kits.js kitFiles`, `kitCounts`).
-   Presenter view still finds the clips; the full package holds both folders for anyone who wants them.
+   Presenter view still finds the clips; Download Kit opens the SharePoint folder that holds them
+   (the full package that held them was dropped the same day, section 17).
 2. The presenter view is drawn from the **interactive script** when the kit has one; the Word talk track
    stays in Documents for people to download. The Word file was made from the same page, so this removes
    one conversion step for the people who make kits.
@@ -545,3 +550,20 @@ bar; Market_1.3 played in the player; no console errors. Tests: `tests/test_pres
 **Not checked:** staging (it needs a push); a zip from another generator (none available); a phone.
 
 Correction: earlier on 2026-12-22 I said in chat that the page had 25 tiles. It has 28, as section 1 says.
+
+## 17. No full package (Liwei, 2026-12-22)
+
+Kits will not come with a zip of their material: Spectrum and future PMs are not expected to provide one,
+and the Hub must not look as if it made one. So the kit page has no "Full package" any more:
+- `kits.js`: `fullPackage` and the "Full package" group are gone. A .zip at the top of a kit folder is
+  listed under Documents like any other file.
+- `detail.js`: **Download Kit opens the kit's SharePoint folder**, as on every other demo (SharePoint's own
+  "Download" there zips the folder). Its "Download the full package: …" tooltip is gone.
+- Test kit "Bobcat - XDK Test": `Bobcat XDK - Script and Clips.zip` (8,811,935 bytes) deleted from its
+  root on 2026-12-22 at Liwei's request, through Graph; it is in the site's recycle bin. Nothing else in the
+  folder changed. Root now: the Word script, the two videos, `Hub thumbnail.jpg`, `clips/`, `app/`,
+  `Interactive script (HTML)/`.
+- Local preview (scratch data): Files groups Documents and Walkthrough and enablement videos; Download Kit
+  points at the SharePoint folder; no console errors.
+
+**Not checked yet:** staging (needs a push and a sync to drop the deleted file from the mirror).

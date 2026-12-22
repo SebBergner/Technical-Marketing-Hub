@@ -12,7 +12,6 @@
  *   previewMark   "Preview" beside the title while the switch is off
  *   kitRow        Manage tab: the launch link and the demos it is for
  *   fileByPath    a script's link to a clip: #/asset/<id>/file?path=<path>
- *   fullPackage   the .zip Download Kit takes
  *   kitSections   the files in groups, for the file list (clips/ and the
  *                 interactive script left out: kitFiles, kitCounts)
  */
@@ -127,20 +126,10 @@ function fileByPath(asset, path) {
 
 /* ── an XDK's files, in groups (Liwei, 2026-12-21) ─────────────────── */
 
-function isZip(f) { return String(f.extension || "").toLowerCase() === "zip"; }
-
-/* The kit's full package: a .zip at the top of its folder. Download Kit
- * takes it, rather than SharePoint's page. */
-function fullPackage(asset) {
-  return (asset.resources || []).find(function (f) {
-    return !f.subfolder && isZip(f) && f.item_id;
-  }) || null;
-}
-
 /* Sub-folders the file list leaves out, for everybody (Liwei and Seb,
  * 2026-12-22): the clips the script plays, and the interactive script the
- * presenter view is drawn from. Presenter view still finds them; the full
- * package holds them for anyone who wants the files. */
+ * presenter view is drawn from. Presenter view still finds them; Download
+ * Kit opens the SharePoint folder that holds them. */
 function hiddenFolder(name) {
   var n = String(name || "").toLowerCase();
   return n === "clips" || n.indexOf("interactive script") === 0;
@@ -168,12 +157,13 @@ function folderTitle(name) {
 }
 
 /* Groups by where a file sits in the folder, not by what the script links:
- * the top of the folder holds the full package, the documents and the
- * long videos; each sub-folder (clips/) is a group of its own, closed until
+ * the top of the folder holds the documents and the long videos (a .zip
+ * there is a document like any other: no "full package", Liwei 2026-12-22,
+ * since kits will not come with one and the Hub does not make one); each sub-folder (clips/) is a group of its own, closed until
  * opened, so 24 clips do not make one long list. Empty groups are left out.
  * The shape is detail.js's story sections: {title, text, files, open}. */
 function kitSections(asset) {
-  var top = { zip: [], doc: [], video: [] };
+  var top = { doc: [], video: [] };
   var folders = {};
   var order = [];
   kitFiles(asset).forEach(function (f) {
@@ -181,8 +171,6 @@ function kitSections(asset) {
       var name = String(f.subfolder).split("/")[0];
       if (!folders[name]) { folders[name] = []; order.push(name); }
       folders[name].push(f);
-    } else if (isZip(f)) {
-      top.zip.push(f);
     } else if (f.kind === "video") {
       top.video.push(f);
     } else {
@@ -190,8 +178,6 @@ function kitSections(asset) {
     }
   });
   var out = [
-    { title: "Full package", files: top.zip, open: true,
-      text: [{ text: "Everything in this kit, in one download." }] },
     { title: "Documents", files: top.doc, open: true, text: [] },
     { title: "Walkthrough and enablement videos", files: top.video, open: true, text: [] }
   ];
@@ -312,6 +298,6 @@ function kitForm(asset, refresh) {
 }
 
 export {
-  fileByPath, fullPackage, hiddenFolder, isKit, kitBox, kitCounts, kitRow, kitSections,
+  fileByPath, hiddenFolder, isKit, kitBox, kitCounts, kitRow, kitSections,
   launchButton, previewMark
 };

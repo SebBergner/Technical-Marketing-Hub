@@ -187,7 +187,8 @@ export Word too, PMs upload both and the Hub needs nothing.
 3. While "Show XDKs" is off, **the people allowed to upload XDKs see XDKs too** (with the Preview mark),
    besides administrators.
 4. G revised: **GXC does not upload.** Uploading an XDK stays with the people who have "Create new demo"
-   (on production: Administrators and Team Member), so no new permission is needed. GXC can see XDKs.
+   (on production: Administrators and Team Member), so no new permission is needed. GXC sees XDKs
+   **only once "Show XDKs" is switched on**, like every PTC employee; nothing special for GXC.
 
 The questions as they were asked:
 

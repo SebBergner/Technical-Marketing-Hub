@@ -148,7 +148,7 @@ H. **Word from HTML** (later): when a kit has only the interactive script, shoul
 | E | Large app builds | **Upload through the form** for now; test it, and change the approach only if it fails. |
 | F | Changing an existing kit | **An XDK is edited on its Details card like an LDK or VDK** ("Detail Edit"). |
 | G | Who may upload an XDK | Team Member, GXC and Administrators; **revised the same day: Team Member and Administrators only** (see below). |
-| H | Word from HTML | **Only if the work is small**; otherwise later. |
+| H | Word from HTML | Only if the work is small. **Measured as about two days: not done**; PMs upload both scripts themselves unless Spectrum asks for it. |
 
 Notes on the decisions, from the code (2026-12-30):
 
@@ -176,7 +176,8 @@ one from the interactive script's data means:
    kit folder, a new write path with its own failure cases;
 4. tests, and a side-by-side look against the original Word file.
 
-Estimate: about two working days, most of it in 2 and 3. **Not small, so not now** (Liwei's rule). Cheaper
+Estimate: about two working days, most of it in 2 and 3. **Not small, so not now** (Liwei's rule). **Decided (Liwei, 2026-12-30): not done.** PMs upload the interactive script and the
+Word script themselves; the Hub makes no Word file unless Spectrum finds it necessary. Cheaper
 alternative to ask first: the Word file was made from the same page by its authors; if their generator can
 export Word too, PMs upload both and the Hub needs nothing.
 

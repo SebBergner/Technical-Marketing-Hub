@@ -2408,4 +2408,6 @@ a.hub-kit__chip:hover{border-color:var(--orion-green)}
 .hub-kitup__dialog{max-width:480px;padding:22px 24px;border-radius:12px;background:var(--orion-surface);color:var(--orion-text);box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px;line-height:1.5}
 .hub-kitup__dialog p{margin:0 0 10px}
 .hub-up__picks--again{margin-top:12px}
+.hub-up__root{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hub-up__root .hub-up__btn{padding:4px 10px;font-size:12px}
 @media (max-width:900px){.hub-kitup__boxes{grid-template-columns:minmax(0,1fr)}}

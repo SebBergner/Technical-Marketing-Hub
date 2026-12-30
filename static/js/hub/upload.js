@@ -41,7 +41,7 @@ function blankUpload(known) {
   return { platforms: known.platforms || null, targets: known.targets || null,
            staging: !!known.staging, layout: known.layout || null,
            platform: null, target: null, kind: null, values: {}, internal: false, files: [],
-           preview: null, busy: false, step: 1, bulk: null, kit: null };
+           root: null, preview: null, busy: false, step: 1, bulk: null, kit: null };
 }
 var VIDEO_EXT = ["mp4", "mov", "m4v", "webm", "wmv", "avi", "mkv"];
 
@@ -312,9 +312,9 @@ function stepWhere(box) {
       if (t.test_library) card.appendChild(el("span", "hub-up__err", "Test library — not listed in the Hub"));
       card.addEventListener("click", function () {
         var choose = function () {
-          if (!up.target || up.target.key !== t.key) { up.values = {}; up.files = []; }
+          if (!up.target || up.target.key !== t.key) { up.values = {}; up.files = []; up.root = null; }
           // An XDK's files each have a box, another kit's have none.
-          if ((up.kind === "xdk") !== (k.key === "xdk")) { up.files = []; up.preview = null; }
+          if ((up.kind === "xdk") !== (k.key === "xdk")) { up.files = []; up.preview = null; up.root = null; }
           up.target = t;
           up.kind = k.key;
           if (isKitUpload()) up.kit = up.kit || newKit();
@@ -642,14 +642,42 @@ function internalTick() {
 
 function addFiles(list, keepFolders) {
   Array.prototype.forEach.call(list, function (file) {
-    var path = (keepFolders && (file.webkitRelativePath || file.hubPath)) || file.name;
+    var path = (keepFolders && (file.hubPath || file.webkitRelativePath)) || file.name;
     if (up.target.single_video) up.files = [];
     if (up.files.some(function (x) { return x.path.toLowerCase() === path.toLowerCase(); })) return;
     up.files.push({ path: path, size: file.size, file: file });
   });
 }
 
-/* Dropped folders: walk them, keeping the paths below what was dropped. */
+/* One folder, chosen or dropped by itself as the first thing added, is the
+   demo's folder: only what is below it is kept, or its name would be one more
+   level inside the demo's own folder (Liwei, 2026-12-30). A folder added to
+   files already there is a part of the demo and keeps its name. The person
+   may put the name back (keepRoot): it may have been a part after all. */
+function addFolder(list) {
+  var files = Array.prototype.slice.call(list);
+  files.forEach(function (f) { f.hubPath = f.hubPath || f.webkitRelativePath || f.name; });
+  var first = files.length ? files[0].hubPath.split("/")[0] : "";
+  var one = files.length && files.every(function (f) { return f.hubPath.indexOf(first + "/") === 0; });
+  if (one && !up.files.length) {
+    files.forEach(function (f) { f.hubPath = f.hubPath.slice(first.length + 1); });
+    addFiles(files, true);
+    up.root = { name: first, files: up.files.slice() };
+  } else {
+    addFiles(files, true);
+  }
+}
+
+function keepRoot() {
+  up.root.files.forEach(function (f) {
+    var path = up.root.name + "/" + f.path;
+    if (up.preview === f.path) up.preview = path;
+    f.path = path;
+  });
+  up.root = null;
+}
+
+/* Dropped folders: walk them, keeping the paths, what was dropped included. */
 function walkDrop(items, done) {
   var pending = 0, out = [];
   function walk(entry, prefix) {
@@ -707,11 +735,7 @@ function stepFiles(box) {
     var pickDir = button("Choose a folder");
     pickDir.addEventListener("click", function () { dirIn.click(); });
     dirIn.addEventListener("change", function () {
-      // The chosen folder itself is the demo's folder: keep what is below it.
-      Array.prototype.forEach.call(dirIn.files, function (f) {
-        f.hubPath = (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name;
-      });
-      addFiles(dirIn.files, true);
+      addFolder(dirIn.files);
       drawWizard();
     });
     dirIn.hidden = true;
@@ -725,9 +749,17 @@ function stepFiles(box) {
     e.preventDefault();
     drop.classList.remove("over");
     if (single) { addFiles(e.dataTransfer.files, false); drawWizard(); return; }
-    walkDrop(e.dataTransfer.items, function (files) { addFiles(files, true); drawWizard(); });
+    walkDrop(e.dataTransfer.items, function (files) { addFolder(files); drawWizard(); });
   });
   box.appendChild(drop);
+  if (up.root && up.files.length) {
+    var root = el("p", "hub-up__muted hub-up__root", "The files go straight into the demo's own "
+      + "folder, without “" + up.root.name + "”. ");
+    var keep = button("Keep “" + up.root.name + "” as a sub-folder");
+    keep.addEventListener("click", function () { keepRoot(); drawWizard(); });
+    root.appendChild(keep);
+    box.appendChild(root);
+  }
 
   var list = el("div", "hub-up__files");
   var total = 0;
@@ -737,7 +769,11 @@ function stepFiles(box) {
     row.appendChild(el("span", "hub-up__path", f.path));
     row.appendChild(el("span", "hub-up__muted", size(f.size)));
     var x = button("Remove");
-    x.addEventListener("click", function () { up.files.splice(i, 1); drawWizard(); });
+    x.addEventListener("click", function () {
+      up.files.splice(i, 1);
+      if (!up.files.length) up.root = null;
+      drawWizard();
+    });
     row.appendChild(x);
     list.appendChild(row);
   });

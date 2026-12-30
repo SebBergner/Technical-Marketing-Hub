@@ -1,6 +1,6 @@
 # Uploading an XDK: design draft (2026-12-30)
 
-Status: **draft for discussion, nothing built.** Written while waiting for Christian's review of the test kit
+Status: **draft, nothing built. Decisions on the open questions: section 6 (2026-12-30).** Written while waiting for Christian's review of the test kit
 and Spectrum's material for the other five XDP kits. Mockup: `docs/xdk-upload-mockup-2026-12-30.html`
 (static page, open it in a browser). Background: `docs/enablement-kit-design-2026-12-18.md` sections 15–17.
 
@@ -136,3 +136,58 @@ H. **Word from HTML** (later): when a kit has only the interactive script, shoul
 - Tests: the layout rules, the switch gating the kind, PTC Only forced, the thumbnail tick, the presenter
   check, with Graph mocked as in `tests/test_uploads.py`.
 - Not measured: how long a 6 GB upload takes, or whether it survives the company proxy.
+
+## 6. Decisions (Liwei, 2026-12-30)
+
+| | Question | Decision |
+|---|---|---|
+| A | Narrated audio | **Not asked** for an XDK. |
+| B | Launch link per environment | **Kept per environment.** Users should not create content on staging: when someone on **staging** picks the XDK kind, the form shows a **warning box** first. |
+| C | Thumbnail required? | **Optional.** |
+| D | Clips in sub-folders | **Keep the structure** the PM uploads under `clips/` (no flattening). |
+| E | Large app builds | **Upload through the form** for now; test it, and change the approach only if it fails. |
+| F | Changing an existing kit | **An XDK is edited on its Details card like an LDK or VDK** ("Detail Edit"). |
+| G | Who may upload an XDK | **Team Member, GXC and Administrators.** |
+| H | Word from HTML | **Only if the work is small**; otherwise later. |
+
+Notes on the decisions, from the code (2026-12-30):
+
+- **D needs a code change beyond the form.** Presenter view matches a clip by `clips/<file>.mp4`, or else by
+  the bare file name anywhere in the kit (`presenter_html._Drawer.clip_file`), so `clips/Market/Market_1.1.mp4`
+  is still found. Two clips with the same file name in different sub-folders would match the first one only;
+  the upload check should warn about duplicate clip names.
+- **F already exists in part.** The Details card's Edit works for XDKs since 2026-12-18
+  (`metadata_edit.target_key` accepts `xdk`; `edit.js` and `detail.js` offer it): title is fixed, every
+  other kit field, Demo type, owner and the picture (B5) can be changed. Launch link and linked demos are in
+  the Manage tab. What Edit does **not** do for any kit is add, replace or remove **files**: see question 2 below.
+- **G**: the upload page today needs "Create new demo" (`Perm.UPLOAD`). Limiting the XDK kind to three
+  groups means a new permission, given once to those groups by name the way `INTRODUCED_FOR` gave
+  Maintain content to "Team Member". The GXC group's exact name on production was not checked (the browser
+  extension was not connected).
+- **B**: staging is recognised by the deployment's `custom_domain` setting (`dev-tmh.ptcxc.com`), a slot
+  setting, so the same code shows the box on staging only.
+
+**H, measured 2026-12-30.** The Word talk track Bobcat came with has a title, a table of contents,
+Heading 1/2 sections, 29 tables, 112 hyperlinks to `clips/` and 33 pictures (read from the .docx). Making
+one from the interactive script's data means:
+1. a new runtime dependency, python-docx (installed locally, not in `requirements.txt`);
+2. drawing that layout: headings, a TOC field, one table per tile, pictures from the zip, and hyperlinks,
+   which python-docx has no API for (raw XML);
+3. a server step after the upload: read the zip back from SharePoint, build the .docx, upload it into the
+   kit folder, a new write path with its own failure cases;
+4. tests, and a side-by-side look against the original Word file.
+
+Estimate: about two working days, most of it in 2 and 3. **Not small, so not now** (Liwei's rule). Cheaper
+alternative to ask first: the Word file was made from the same page by its authors; if their generator can
+export Word too, PMs upload both and the Hub needs nothing.
+
+**Still to confirm before building:**
+1. The staging warning: a box the person can dismiss and carry on (for testing), or one that stops the
+   XDK upload on staging altogether? Only for the XDK kind, or for every kind?
+2. F: files. Should an XDK's Edit also **add, replace or remove files** (a new app build, a corrected
+   script)? No kit can do that in the Hub today; it is a new feature, with SharePoint writes to existing
+   folders, which upload_targets' rules forbid at present ("existing content is never modified or deleted").
+3. G and the Admin switch: while "Show XDKs" is off only administrators see XDKs, so a Team Member or GXC
+   uploader could not open the kit they just made. Should the people allowed to upload XDKs also see them
+   while the switch is off, or is the switch turned on before PMs start uploading?
+4. G: the GXC group's exact name in Admin → Users on production.

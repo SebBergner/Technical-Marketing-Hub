@@ -162,8 +162,7 @@ Notes on the decisions, from the code (2026-12-30):
   the Manage tab. What Edit does **not** do for any kit is add, replace or remove **files**: see question 2 below.
 - **G**: the upload page today needs "Create new demo" (`Perm.UPLOAD`). Limiting the XDK kind to three
   groups means a new permission, given once to those groups by name the way `INTRODUCED_FOR` gave
-  Maintain content to "Team Member". The GXC group's exact name on production was not checked (the browser
-  extension was not connected).
+  Maintain content to "Team Member". Production's groups are named "Team Member" and "GXC" (point 4 below).
 - **B**: staging is recognised by the deployment's `custom_domain` setting (`dev-tmh.ptcxc.com`), a slot
   setting, so the same code shows the box on staging only.
 
@@ -190,4 +189,8 @@ export Word too, PMs upload both and the Hub needs nothing.
 3. G and the Admin switch: while "Show XDKs" is off only administrators see XDKs, so a Team Member or GXC
    uploader could not open the kit they just made. Should the people allowed to upload XDKs also see them
    while the switch is off, or is the switch turned on before PMs start uploading?
-4. G: the GXC group's exact name in Admin → Users on production.
+4. G: **GXC cannot upload anything today.** Read on production, 2026-12-30 (Admin access, read only): groups
+   Administrators (3 members), Team Member (26, has "Create new demo"), GXC (30, has "Access GXC videos" but
+   **not** "Create new demo"), Report owners (12). So GXC members cannot open the upload page at all. Options:
+   give GXC "Create new demo" (they could then upload LDKs, VDKs and videos too), or a new "Upload XDKs"
+   permission that opens the upload page with the XDK kind only.

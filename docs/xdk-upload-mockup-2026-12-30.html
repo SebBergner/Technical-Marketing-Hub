@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup: uploading an XDK (draft, 2026-12-30)</title>
+<style>
+:root{--green:#5fa836;--green-soft:#e6f4df;--green-ink:#2f6b1f;--text:#1f2329;--text-2:#5b626b;--text-3:#6b727b;
+  --border:#e3e5e8;--surface:#fff;--surface-2:#f5f6f8;--bg:#eef0f3;--info-bg:#e6f1fb;--info-ink:#0c447c;
+  --warn-bg:#f6e2c6;--warn-ink:#8a5414;--danger:#c0392b;--radius:8px;
+  font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+.draft{background:#2b2f33;color:#fff;padding:8px 24px;font-size:13px}
+.draft b{color:#bfe3a8}
+.page{max-width:1000px;margin:24px auto;padding:0 20px 60px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--text-2);margin:0 0 18px}
+.steps{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.steps button{font:inherit;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 14px;
+  cursor:pointer;color:var(--text-2)}
+.steps button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px}
+.pane{display:none}.pane.on{display:block}
+.label{font-weight:600;display:block;margin-bottom:3px}
+.req{color:var(--danger);font-style:normal}
+.help{color:var(--text-3);font-size:12.5px;display:block;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
+.field input[type=text],.field textarea,.field .fake{width:100%;font:inherit;padding:7px 10px;border:1px solid var(--border);
+  border-radius:var(--radius);background:var(--surface)}
+.field .fake{color:var(--text-2);background:var(--surface-2)}
+.full{grid-column:1/-1}
+.locked{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface-2);border-radius:var(--radius);color:var(--text-2)}
+.new{font-size:11px;font-weight:700;color:var(--info-ink);background:var(--info-bg);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.note{border-left:3px solid var(--green);padding:6px 12px;background:var(--green-soft);border-radius:0 var(--radius) var(--radius) 0;margin:14px 0;color:var(--green-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:13px}
+.chip x{color:var(--text-3);margin-left:4px}
+.shortcut{display:flex;align-items:center;justify-content:space-between;gap:12px;border:2px dashed var(--border);border-radius:12px;
+  padding:14px 18px;margin-bottom:16px;background:var(--surface-2)}
+.btn{font:inherit;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:6px 14px;cursor:default}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.box.wide{grid-column:1/-1}
+.box__head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.box__title{font-weight:700}
+.dest{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--green-ink);background:var(--green-soft);border-radius:4px;padding:1px 6px}
+.box__head .help{margin:0;flex-basis:100%}
+.drop{border:1.5px dashed #c9cdd3;border-radius:8px;padding:8px;text-align:center;color:var(--text-3);font-size:13px}
+.file{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 8px;border-radius:6px;background:var(--surface-2)}
+.file .name{flex:1;word-break:break-all}
+.file .size{color:var(--text-3);font-variant-numeric:tabular-nums}
+.file .act{color:var(--text-3);font-size:12px}
+.thumb{width:96px;height:54px;border-radius:6px;background:linear-gradient(135deg,#3b3f44,#7a7f86);display:flex;align-items:center;
+  justify-content:center;color:#fff;font-size:11px}
+.radio{display:flex;align-items:center;gap:6px;font-size:13px}
+.msg{font-size:13px;border-radius:8px;padding:7px 10px}
+.msg.ok{background:var(--green-soft);color:var(--green-ink)}
+.msg.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.msg.block{background:#f9dedb;color:var(--danger)}
+.checks{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.bar{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;align-items:center}
+.bar .muted{color:var(--text-3);margin-right:auto;font-size:13px}
+.tree{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--surface-2);border-radius:8px;padding:12px 16px;white-space:pre;overflow:auto}
+.tree .h{color:var(--text-3)}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--text-3);font-weight:600}
+.legend{font-size:12.5px;color:var(--text-3);margin-top:22px;border-top:1px solid var(--border);padding-top:10px}
+@media (max-width:760px){.grid,.boxes,.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="draft"><b>Draft mockup, 2026-12-30.</b> Nothing here is built. Static page, Bobcat as the example;
+  buttons do not upload. Design: docs/xdk-upload-design-2026-12-30.md. Letters (A–H) point at its open questions.</div>
+
+<div class="page">
+  <h1>Create New Demo</h1>
+  <p class="sub">SharePoint · Demo Catalog · <b>Experiential Demo Kit (XDK)</b></p>
+
+  <div class="steps" role="tablist">
+    <button data-p="where">1 · Where</button>
+    <button data-p="details">2 · Details</button>
+    <button data-p="files" class="on">3 · Files</button>
+    <button data-p="check">4 · Check and upload</button>
+  </div>
+
+  <!-- 1 · Where -->
+  <section class="card pane" id="where">
+    <span class="label">Kind</span>
+    <div class="checks">
+      <label class="radio"><input type="radio" name="k" disabled> Live Demo Kit (LDK)</label>
+      <label class="radio"><input type="radio" name="k" disabled> Virtual Demo Kit (VDK)</label>
+      <label class="radio"><input type="radio" name="k" checked> <b>Experiential Demo Kit (XDK)</b><span class="new">new</span></label>
+    </div>
+    <p class="help">Shown only to people who can see XDKs: while the Admin switch "Show XDKs" is off, administrators only.</p>
+  </section>
+
+  <!-- 2 · Details -->
+  <section class="card pane" id="details">
+    <div class="grid">
+      <div class="field full"><span class="label">Title <i class="req">*</i></span>
+        <input type="text" value="Bobcat - XDK"><span class="help">The kit's name and its link in the Hub.</span></div>
+      <div class="field full"><span class="label">Description <i class="req">*</i></span>
+        <textarea rows="3">Showcases the Bobcat Intelligent Product Lifecycle (IPL) demo on the XDP station...</textarea></div>
+      <div class="field"><span class="label">Products</span>
+        <div class="chips"><span class="chip">Creo<x>×</x></span><span class="chip">Windchill<x>×</x></span><span class="chip">ServiceMax<x>×</x></span><span class="chip">Codebeamer<x>×</x></span></div></div>
+      <div class="field"><span class="label">Segment</span>
+        <div class="chips"><span class="chip">ALM<x>×</x></span><span class="chip">CAD<x>×</x></span><span class="chip">PLM<x>×</x></span><span class="chip">SLM<x>×</x></span></div></div>
+      <div class="field"><span class="label">Original publish date <i class="req">*</i></span><div class="fake">2026-12-03</div></div>
+      <div class="field"><span class="label">Product version <i class="req">*</i></span><div class="fake">N/A</div></div>
+      <div class="field"><span class="label">Language <i class="req">*</i></span><div class="fake">English</div></div>
+      <div class="field"><span class="label">Owned by <i class="req">*</i></span><div class="fake">Technical Demonstration Development</div></div>
+      <div class="field full"><span class="label">Visibility</span>
+        <div class="locked">🔒 PTC Only — always, for an XDK. Partners never see it; "Customer facing" is not asked and is saved as No.</div>
+        <span class="help">"Narrated audio" is not asked either (open question A).</span></div>
+      <div class="field"><span class="label">Launch link (https)<span class="new">new</span></span>
+        <input type="text" placeholder="https://… the XDP Hub link the Launch button opens">
+        <span class="help">Optional. Saved on this environment only: add it again on production after the swap (B).</span></div>
+      <div class="field"><span class="label">Linked demos<span class="new">new</span></span>
+        <div class="chips"><span class="chip">Bobcat - XDP<x>×</x></span><span class="chip" style="border-style:dashed">+ search a demo</span></div>
+        <span class="help">Optional. The LDK/VDK demos this kit is for; their pages show it.</span></div>
+    </div>
+  </section>
+
+  <!-- 3 · Files -->
+  <section class="card pane on" id="files">
+    <div class="shortcut">
+      <div><b>Have the kit in one folder already?</b><br><span class="help" style="margin:0">Drop it here: its files are sorted into the boxes below by the kit rules. Move anything that landed in the wrong box.</span></div>
+      <span class="btn">Choose a folder</span>
+    </div>
+
+    <div class="boxes">
+      <div class="box">
+        <div class="box__head"><span class="box__title">Thumbnail <i class="req">*</i></span><span class="dest">top · HubThumbnail ✓</span>
+          <span class="help">The kit's picture in the Hub. One image (C).</span></div>
+        <div class="file"><span class="thumb">E17z</span><span class="name">Hub thumbnail.jpg</span><span class="size">209 KB</span><span class="act">Remove</span></div>
+      </div>
+
+      <div class="box">
+        <div class="box__head"><span class="box__title">Script <i class="req">*</i></span><span class="dest">.docx → top</span><span class="dest">.zip → Interactive script (HTML)/</span>
+          <span class="help">The Word script, the interactive script, or both. Presenter view uses the interactive one when there is one.</span></div>
+        <div class="file"><span class="name">Bobcat_IPL_Talk_Track.docx</span><span class="size">2.7 MB</span><span class="act">Remove</span></div>
+        <div class="file"><span class="name">Bobcat-IPL_Interactive-Script.zip</span><span class="size">7.2 MB</span><span class="act">Remove</span></div>
+      </div>
+
+      <div class="box">
+        <div class="box__head"><span class="box__title">Videos</span><span class="dest">top</span>
+          <span class="help">Walkthrough, enablement recording, any other video. Shown as "Videos".</span></div>
+        <div class="file"><span class="name">Bobcat Industrial XDP Walkthrough.mp4</span><span class="size">133 MB</span><span class="act">Remove</span></div>
+        <div class="file"><span class="name">Pune XDP Presenter Enablement … Meeting Recording.mp4</span><span class="size">678 MB</span><span class="act">Remove</span></div>
+        <div><span class="label" style="font-size:13px">Preview video <i class="req">*</i></span>
+          <label class="radio"><input type="radio" name="pv" checked> Bobcat Industrial XDP Walkthrough.mp4</label>
+          <label class="radio"><input type="radio" name="pv"> Pune XDP Presenter Enablement … .mp4</label></div>
+      </div>
+
+      <div class="box">
+        <div class="box__head"><span class="box__title">Clips</span><span class="dest">clips/</span>
+          <span class="help">Every clip the script plays (.mp4). Hidden on the kit page; Presenter view plays them (D).</span></div>
+        <div class="file"><span class="name"><b>24 clips</b> · DetailedDesign_2.1.mp4 … Service_5.5.mp4</span><span class="size">6.1 MB</span><span class="act">Show all</span></div>
+      </div>
+
+      <div class="box">
+        <div class="box__head"><span class="box__title">App</span><span class="dest">app/</span>
+          <span class="help">The local XDP app build (.zip) and its setup README (.md). Shown as "App", closed (E).</span></div>
+        <div class="file"><span class="name">Bobcat Build 2.2 Windows.zip</span><span class="size">5.9 GB</span><span class="act">Remove</span></div>
+        <div class="file"><span class="name">XDP App Local Setup README.md</span><span class="size">2.7 KB</span><span class="act">Remove</span></div>
+      </div>
+
+      <div class="box">
+        <div class="box__head"><span class="box__title">Other documents</span><span class="dest">top</span>
+          <span class="help">Anything else: slides, PDFs, other zips. Shown under "Documents".</span></div>
+        <div class="drop">Drop files here, or <u>choose files</u></div>
+      </div>
+    </div>
+
+    <div class="checks">
+      <div class="msg ok">✓ Script and 24 clips: Presenter view will be offered.</div>
+      <div class="msg warn">⚠ Bobcat Build 2.2 Windows.zip is 5.9 GB: the upload will take long. If it stops, continue it from "My uploads".</div>
+      <div class="msg warn">⚠ No launch link: the kit has no Launch button until one is added (step 2, or the kit's Manage tab).</div>
+    </div>
+
+    <div class="bar"><span class="muted">31 files · 6.7 GB</span><span class="btn">Back</span><span class="btn primary">Next: check and upload</span></div>
+  </section>
+
+  <!-- 4 · Check and upload -->
+  <section class="card pane" id="check">
+    <div class="cols">
+      <div>
+        <span class="label">The kit in SharePoint</span>
+<div class="tree">Demo Catalog/Bobcat - XDK/
+├─ Bobcat_IPL_Talk_Track.docx
+├─ Bobcat Industrial XDP Walkthrough.mp4   <span class="h">preview video</span>
+├─ Pune XDP Presenter Enablement … .mp4
+├─ Hub thumbnail.jpg                        <span class="h">thumbnail</span>
+├─ clips/                                   <span class="h">24 files, hidden</span>
+├─ Interactive script (HTML)/               <span class="h">hidden</span>
+│  └─ Bobcat-IPL_Interactive-Script.zip
+└─ app/
+   ├─ Bobcat Build 2.2 Windows.zip
+   └─ XDP App Local Setup README.md</div>
+      </div>
+      <div>
+        <span class="label">The kit page</span>
+        <table>
+          <tr><th>Group</th><th>Files</th></tr>
+          <tr><td>Documents</td><td>1</td></tr>
+          <tr><td>Videos</td><td>2</td></tr>
+          <tr><td>App (closed)</td><td>2</td></tr>
+          <tr><td style="color:var(--text-3)">Hidden: clips, interactive script</td><td style="color:var(--text-3)">25</td></tr>
+        </table>
+        <p class="help" style="margin-top:10px">Buttons: Presenter view, Download Kit (opens the SharePoint folder). Launch appears once a launch link is set.</p>
+        <span class="label" style="margin-top:12px">Details</span>
+        <table>
+          <tr><td>Kind</td><td>Experiential Demo Kit</td></tr>
+          <tr><td>Visibility</td><td>PTC Only</td></tr>
+          <tr><td>Linked demos</td><td>Bobcat - XDP</td></tr>
+          <tr><td>Launch link</td><td style="color:var(--text-3)">none</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="note">After the upload the Hub opens the kit's Presenter view once and reports: <b>"Presenter view: 24 of 24 clips found"</b>, or the clips the script needs that were not uploaded.</div>
+    <div class="bar"><span class="btn">Back</span><span class="btn primary">Upload</span></div>
+  </section>
+
+  <p class="legend">Field values are examples (the linked demo is the one set for the test kit on staging). Not shown: "My uploads" (unchanged), and the "drop a whole folder" result before the person checks it.
+    Sizes are Bobcat's real files, rounded (MB = MiB); the app build is the 6018 MB one in Bobcat - XDP, not the test kit's placeholder.</p>
+</div>
+
+<script>
+document.querySelectorAll(".steps button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll(".steps button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    document.querySelectorAll(".pane").forEach(function (p) { p.classList.toggle("on", p.id === b.dataset.p); });
+  });
+});
+</script>
+</body>
+</html>

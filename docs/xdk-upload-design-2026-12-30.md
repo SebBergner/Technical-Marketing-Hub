@@ -147,7 +147,7 @@ H. **Word from HTML** (later): when a kit has only the interactive script, shoul
 | D | Clips in sub-folders | **Keep the structure** the PM uploads under `clips/` (no flattening). |
 | E | Large app builds | **Upload through the form** for now; test it, and change the approach only if it fails. |
 | F | Changing an existing kit | **An XDK is edited on its Details card like an LDK or VDK** ("Detail Edit"). |
-| G | Who may upload an XDK | **Team Member, GXC and Administrators.** |
+| G | Who may upload an XDK | Team Member, GXC and Administrators; **revised the same day: Team Member and Administrators only** (see below). |
 | H | Word from HTML | **Only if the work is small**; otherwise later. |
 
 Notes on the decisions, from the code (2026-12-30):
@@ -179,6 +179,17 @@ one from the interactive script's data means:
 Estimate: about two working days, most of it in 2 and 3. **Not small, so not now** (Liwei's rule). Cheaper
 alternative to ask first: the Word file was made from the same page by its authors; if their generator can
 export Word too, PMs upload both and the Hub needs nothing.
+
+**Confirmed by Liwei, 2026-12-30 (second round):**
+1. The staging box **warns only**: the person can confirm and carry on (useful for testing). XDK kind only.
+2. F: **no file editing** in the Hub. Files of an existing kit are changed in SharePoint; the next sync
+   shows them. Edit stays as it is.
+3. While "Show XDKs" is off, **the people allowed to upload XDKs see XDKs too** (with the Preview mark),
+   besides administrators.
+4. G revised: **GXC does not upload.** Uploading an XDK stays with the people who have "Create new demo"
+   (on production: Administrators and Team Member), so no new permission is needed. GXC can see XDKs.
+
+The questions as they were asked:
 
 **Still to confirm before building:**
 1. The staging warning: a box the person can dismiss and carry on (for testing), or one that stops the

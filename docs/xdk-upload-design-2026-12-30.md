@@ -1,7 +1,8 @@
-# Uploading an XDK: design draft (2026-12-30)
+# Uploading an XDK: design (2026-12-30)
 
-Status: **draft, nothing built. Decisions on the open questions: section 6 (2026-12-30).** Written while waiting for Christian's review of the test kit
-and Spectrum's material for the other five XDP kits. Mockup: `docs/xdk-upload-mockup-2026-12-30.html`
+Status: **built on 2026-12-30, local only: not pushed, never run against SharePoint.** What was built, and where it differs from
+the proposal, is section 7; it wins over sections 3 to 5, which are kept as they were proposed. Decisions: section 6.
+Mockup: `docs/xdk-upload-mockup-2026-12-30.html`
 (static page, open it in a browser). Background: `docs/enablement-kit-design-2026-12-18.md` sections 15–17.
 
 ## 1. Where we start
@@ -40,7 +41,7 @@ Workaround today: upload as an LDK, then Edit → Demo type.
 
 No full package (section 17): the form must not offer or suggest one.
 
-## 3. Proposal
+## 3. Proposal (as first written; see sections 6 and 7 for what holds)
 
 Same wizard, same upload machinery. What changes is step 3 for an XDK, plus a few fields in step 2.
 
@@ -207,3 +208,35 @@ The questions as they were asked:
    **not** "Create new demo"), Report owners (12). So GXC members cannot open the upload page at all. Options:
    give GXC "Create new demo" (they could then upload LDKs, VDKs and videos too), or a new "Upload XDKs"
    permission that opens the upload page with the XDK kind only.
+
+## 7. As built (2026-12-30)
+
+**Where:** `static/js/hub/kitupload.js` (the XDK's steps), `kitscript.js` (reads the script in the browser), `upload.js`
+(the shared wizard), `backend/services/xdk.py` (`check_files`, `layout`, `folder_key`), `upload_targets.py` (the `xdk`
+kind), `routers/uploads.py`. Tests: `tests/test_xdk_upload.py`.
+
+**Changed from the proposal, after checking it against the code:**
+
+| Proposal | Built | Why |
+|---|---|---|
+| The server opens Presenter view after the upload and reports missing clips | The browser reads the script **before** anything is sent and names the missing clips | A missing clip would otherwise show only after a 6 GB build is in |
+| Files sent in the order they were added | The `app/` files go **last** | If a large build stops, the rest of the kit is already in |
+| Continue: choose the same folder again | Continue lists what is missing and takes files or folders, in several goes, matched by path or by name and size | With boxes the files come from different places; matching on one folder's paths would fail. Applies to every kind |
+| Launch link written with the metadata | Kept in `owned/xdks.json` under the **folder's id** from the start, moved to the kit's own entry when edited, dropped if the upload is cancelled | It can carry a token and the upload record is readable by others; the kit has no id until a sync reads it |
+| The kind is there or the whole library is refused | A library without the "Experiential Demo Kit" choice still takes the other kinds | LDK and VDK uploads must not depend on the XDK choice |
+
+**Rules enforced by the server too** (so by API uploads): only the top, `clips/`, `app/` and
+`Interactive script (HTML)/`; clips are .mp4; one interactive .zip; the thumbnail is a JPG, PNG or WebP of at most
+5 MB at the top; a clip is never the preview video; Customer facing is written as No, Narrated audio is not written.
+
+**Visibility:** while "Show XDKs" is off, whoever has "Create new demo" and PTC Only access sees XDKs, besides
+administrators. GXC members do not.
+
+**Checked locally** with Bobcat's real script, clips and walkthrough video and an in-memory SharePoint: a whole folder sorted into
+the boxes, 24 of 24 clips found (interactive script), a removed clip named (both scripts), an upload stopped at the
+app build and continued, the LDK and multi-video wizards still working.
+
+**Not checked:**
+- a real upload to SharePoint, of any size; the 6 GB build (decision E: on staging, ask Liwei first);
+- a file that stops part-way **starts again from its beginning** on Continue. For 6 GB that is the main risk;
+- a sign-in that ends during an upload of several hours.

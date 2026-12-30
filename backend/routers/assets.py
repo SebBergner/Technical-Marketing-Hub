@@ -349,18 +349,9 @@ def set_enablement(asset_id: str, body: EnablementIn,
         raise HTTPException(status_code=404, detail=f"no XDK with id '{asset_id}'")
     try:
         url = xdk.clean_url(body.launch_url)
+        demos = xdk.clean_demos(repo, body.for_demos)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    demos = list(dict.fromkeys(d.strip() for d in body.for_demos if d and d.strip()))
-    if len(demos) > xdk.MAX_DEMOS:
-        raise HTTPException(status_code=422,
-                            detail=f"A kit can be for at most {xdk.MAX_DEMOS} demos.")
-    for demo_id in demos:
-        demo = repo.get(demo_id)
-        if demo is None:
-            raise HTTPException(status_code=422, detail=f"no demo with id '{demo_id}'")
-        if demo.type.value == xdk.KIT_TYPE:
-            raise HTTPException(status_code=422, detail="A kit cannot be for another kit.")
     try:
         saved = repo.set_enablement(asset_id, url, demos, actor)
     except (AttributeError, NotImplementedError):

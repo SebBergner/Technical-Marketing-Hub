@@ -33,11 +33,11 @@ from pydantic import BaseModel
 from backend.access import Perm
 from backend.admin_auth import require_perm
 from backend.config import settings
-from backend.deps import CurrentUser, get_current_user, get_repo
+from backend.deps import CurrentUser, get_current_user, get_repo, kits_for
 from backend.integrations.graph.client import GraphError, get_graph_client
 from backend.repositories.base import AssetRepository
 from backend.services import upload_targets as ut
-from backend.services import uploads
+from backend.services import uploads, xdk
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/uploads", tags=["uploads"])
@@ -138,20 +138,28 @@ def _indexed(repo, record: dict) -> bool:
 
 # ───────────────────────────────────────────────────────────── the form
 @router.get("/targets")
-def targets(fresh: bool = False, actor: str = Depends(UPLOAD)):
+def targets(fresh: bool = False, actor: str = Depends(UPLOAD),
+            user: CurrentUser = Depends(get_current_user)):
     """The destination platforms, and the form of every target on the ones
-    that are built."""
+    that are built. `staging`: this is the staging site, where the page warns
+    before an XDK is made (Liwei, 2026-12-30)."""
     client = _client()
     out = []
     for key in ut.TARGETS:
         spec = ut.target(key)
         try:
             resolved = _target(client, key, fresh=fresh)
-            out.append(ut.form(spec, resolved.choices, resolved.skipped))
+            form = ut.form(spec, resolved.choices, resolved.skipped)
+            form["kinds"] = [k for k in form["kinds"] if k["key"] not in resolved.absent_kinds]
+            out.append(form)
         except HTTPException as exc:
             # One library that cannot be read does not take the others down.
             out.append({**ut.form(spec, {}), "fields": [], "unavailable": exc.detail})
-    return {"platforms": list(ut.PLATFORMS), "targets": out}
+    if not kits_for(user):
+        for t in out:
+            t["kinds"] = [k for k in t["kinds"] if k["key"] != xdk.KIT_TYPE]
+    return {"platforms": list(ut.PLATFORMS), "targets": out,
+            "staging": settings.is_staging, "xdk_layout": xdk.layout()}
 
 
 class FileIn(BaseModel):
@@ -177,6 +185,12 @@ class UploadIn(BaseModel):
     #: uploader's, so without a demo_owner it gets none, and its segment's
     #: owners (Admin -> Report owners) answer for it.
     batch: bool = False
+    #: An XDK only: the picture for its card (one of `files`), the app's
+    #: launch link and the demos it is for. The link can carry a token: it is
+    #: kept in owned/xdks.json, never in the upload's record.
+    thumbnail: str | None = None
+    launch_url: str | None = None
+    for_demos: list[str] = []
 
 
 def _demo_owner(body: UploadIn) -> str | None:
@@ -191,10 +205,25 @@ def _demo_owner(body: UploadIn) -> str | None:
     return value
 
 
-def _prepare(client, body: UploadIn, user: CurrentUser):
+def _kit_parts(body: UploadIn, kind: ut.KindSpec, repo) -> tuple[str | None, str | None, list]:
+    """(thumbnail, launch link, demos) of an XDK; nothing for other kinds,
+    which take none of them."""
+    if kind.key != xdk.KIT_TYPE:
+        if body.thumbnail or body.launch_url or body.for_demos:
+            raise ut.UploadInvalid("thumbnail, launch_url and for_demos are for an XDK only.")
+        return None, None, []
+    thumbnail = (body.thumbnail or "").replace("\\", "/").strip("/") or None
+    try:
+        return thumbnail, xdk.clean_url(body.launch_url), xdk.clean_demos(repo, body.for_demos)
+    except ValueError as exc:
+        raise ut.UploadInvalid(str(exc))
+
+
+def _prepare(client, body: UploadIn, user: CurrentUser, repo):
     """Everything start() checks before it creates a folder, shared with
-    check(): (spec, kind, target, values, files, preview, folder name).
-    Raises HTTPException -- 422 for what is wrong, 409 for a name taken."""
+    check(): (spec, kind, values, files, preview, kit parts, target, folder
+    name). Raises HTTPException -- 422 for what is wrong, 409 for a name
+    taken."""
     from backend.integrations.graph import upload_writer as uw
     from backend.integrations.graph.migration_writer import safe_folder_name
     from backend.services import taxonomy
@@ -208,8 +237,16 @@ def _prepare(client, body: UploadIn, user: CurrentUser):
     try:
         spec = ut.target(body.target)
         kind = ut.kind_of(spec, body.kind)
+        is_kit = kind.key == xdk.KIT_TYPE
+        if is_kit and not kits_for(user):
+            raise HTTPException(status_code=403, detail="XDKs are PTC Only: creating one needs "
+                                "\"Access PTC Only content\".")
         target = _target(client, spec.key)
-        values = ut.clean_fields(spec, body.values, target.choices, form=not user.token_name)
+        if kind.key in target.absent_kinds:
+            raise ut.UploadInvalid(f'{spec.library} has no "{kind.demo_type}" Demo Type yet.')
+        values = ut.clean_fields(ut.for_kind(spec, kind), body.values, target.choices,
+                                 form=not user.token_name)
+        values.update(ut.fixed_values(kind))
         # A video's subtype follows its type (A15): refused on the page, a
         # warning through the API for now (_view).
         values, problems = ut.video_rules(values)
@@ -218,7 +255,11 @@ def _prepare(client, body: UploadIn, user: CurrentUser):
         if body.internal and "customer_facing" in values:
             values["customer_facing"] = False      # PTC Only (2026-10-28)
         files = ut.clean_files(spec, [f.model_dump() for f in body.files])
-        preview = ut.preview_of(files, body.preview)
+        parts = _kit_parts(body, kind, repo)
+        if is_kit and (problems := xdk.check_files(files, parts[0])):
+            raise ut.UploadInvalid(" ".join(problems))
+        # A kit's clips are for its presenter view, never its preview.
+        preview = ut.preview_of(xdk.at_top(files) if is_kit else files, body.preview)
     except ut.UploadInvalid as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     unknown = uw.unknown_products(target, values.get("products") or [])
@@ -232,7 +273,7 @@ def _prepare(client, body: UploadIn, user: CurrentUser):
                                 f"{spec.library}. Choose another title.")
     except GraphError as exc:
         raise HTTPException(status_code=502, detail=f"SharePoint: {exc}")
-    return spec, kind, target, values, files, preview, name
+    return spec, kind, values, files, preview, parts, target, name
 
 
 class BatchIn(BaseModel):
@@ -246,7 +287,7 @@ BATCH_MAX = 200
 
 
 @router.post("/check")
-def check(body: BatchIn, actor: str = Depends(UPLOAD),
+def check(body: BatchIn, repo: AssetRepository = Depends(get_repo), actor: str = Depends(UPLOAD),
           user: CurrentUser = Depends(get_current_user)):
     """Checks a batch of uploads exactly as start() would, creating nothing:
     each item's problems (an empty list when it can be created) and the
@@ -260,7 +301,7 @@ def check(body: BatchIn, actor: str = Depends(UPLOAD),
     out, by_name = [], {}
     for i, item in enumerate(body.items):
         try:
-            *_, name = _prepare(client, item, user)
+            *_, name = _prepare(client, item, user, repo)
             out.append({"ok": True, "problems": [], "folder_name": name})
             by_name.setdefault((item.target, name.lower()), []).append(i)
         except HTTPException as exc:
@@ -283,18 +324,22 @@ def start(body: UploadIn, repo: AssetRepository = Depends(get_repo),
     from backend.integrations.graph import upload_writer as uw
     submitted_by = _submitted_by(body.submitted_by, user)
     client = _client()
-    spec, kind, target, values, files, preview, name = _prepare(client, body, user)
+    spec, kind, values, files, preview, parts, target, name = _prepare(client, body, user, repo)
+    thumbnail, launch_url, for_demos = parts
     try:
         folder = uw.create_folder(client, target, name)
     except GraphError as exc:
         raise HTTPException(status_code=502, detail=f"SharePoint: {exc}")
     record = uploads.create(repo, target=spec.key, kind=kind.key, values=values, files=files,
-                            internal=body.internal, folder_id=folder["id"], folder_name=name,
+                            internal=body.internal or kind.key == xdk.KIT_TYPE,
+                            folder_id=folder["id"], folder_name=name, thumbnail=thumbnail,
                             web_url=folder.get("webUrl"), actor=actor, preview=preview,
                             submitted_by=submitted_by,
                             person=submitted_by or (user.token_owner if user.token_name
                                                     else user.email),
                             owner=_demo_owner(body))
+    if launch_url or for_demos:
+        repo.set_upload_enablement(folder["id"], launch_url, for_demos, actor)
     log.info("upload %s started by %s: %s/%s", record["id"], actor, spec.library, name)
     return _view(record, user, repo)
 
@@ -361,8 +406,9 @@ def _write_and_submit(repo, record: dict, actor: str, values: dict,
     target = _target(client, record["target"])
     kind = ut.kind_of(target.spec, record["kind"])
     fields, note = uw.metadata_fields(target, kind, values)
-    preview_item = next((f.get("item_id") for f in record["files"]
-                         if f["path"] == record.get("preview")), None)
+    items = {f["path"]: f.get("item_id") for f in record["files"]}
+    preview_item = items.get(record.get("preview"))
+    thumbnail_item = items.get(record.get("thumbnail"))
     try:
         # Who submitted it, in SharePoint too where the library has the
         # column (2026-10-21): the API's submitted_by, or the person who used
@@ -384,6 +430,8 @@ def _write_and_submit(repo, record: dict, actor: str, values: dict,
         uw.write_metadata(client, target, record["folder_id"], fields, note)
         if preview_item:
             uw.mark_preview(client, target, preview_item)
+        if thumbnail_item:
+            uw.mark_thumbnail(client, target, thumbnail_item)
     except GraphError as exc:
         uploads.failed(repo, record["id"], str(exc))
         raise HTTPException(status_code=502, detail=f"SharePoint: {exc}. Try Finish again.")
@@ -502,7 +550,10 @@ def cancel(upload_id: str, request: Request, repo: AssetRepository = Depends(get
         raise HTTPException(status_code=403, detail="Not available for your account.")
     request.state.hub_actor = actor           # for the Admin log
     try:
-        return _view(uploads.cancel(repo, upload_id, actor, anyones=bool(reviewer)), user, repo)
+        record = uploads.cancel(repo, upload_id, actor, anyones=bool(reviewer))
+        if record["kind"] == xdk.KIT_TYPE:
+            repo.drop_upload_enablement(record["folder_id"])
+        return _view(record, user, repo)
     except uploads.UploadStateError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

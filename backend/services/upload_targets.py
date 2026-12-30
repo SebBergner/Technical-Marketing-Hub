@@ -50,9 +50,15 @@ class FieldSpec:
 
 @dataclass(frozen=True)
 class KindSpec:
-    key: str           # the Hub's asset type: video, ldk, vdk
+    key: str           # the Hub's asset type: video, ldk, vdk, xdk
     label: str
     demo_type: str     # the library's Demo Type value
+    #: Fields of the target this kind does not ask for, as (field key, the
+    #: value written instead; None: nothing is written).
+    fixed: tuple[tuple[str, object], ...] = ()
+    #: A library without this Demo Type goes on without the kind, instead of
+    #: taking no upload at all.
+    optional: bool = False
 
 
 #: Where a new demo can be created (Liwei, 2026-10-15). Only SharePoint is
@@ -127,7 +133,13 @@ def _common(*, description_help: str) -> list[FieldSpec]:
 DEMO_CATALOG = TargetSpec(
     key="demo_catalog", library="Demo Catalog", label="Demo Catalog — demo kits",
     kinds=(KindSpec("ldk", "Live Demo Kit (LDK)", "Live Demo Kit"),
-           KindSpec("vdk", "Virtual Demo Kit (VDK)", "Virtual Demo Kit")),
+           KindSpec("vdk", "Virtual Demo Kit (VDK)", "Virtual Demo Kit"),
+           # Always PTC Only, so never customer facing; narrated audio is not
+           # asked (Liwei, 2026-12-30). Its files have places of their own:
+           # services/xdk.py. Offered to whoever may see XDKs (routers/uploads).
+           KindSpec("xdk", "Experiential Demo Kit (XDK)", "Experiential Demo Kit",
+                    fixed=(("customer_facing", False), ("contains_audio", None)),
+                    optional=True)),
     fields=tuple(_common(description_help="What the kit demonstrates and who it is for.") + [
         FieldSpec("language", "Language", CHOICE, required=True, column="Language",
                   choices_from="Language", default="English"),
@@ -216,6 +228,19 @@ def kind_of(spec: TargetSpec, key: str) -> KindSpec:
     if found is None:
         raise UploadInvalid(f"{spec.library} takes: " + ", ".join(k.label for k in spec.kinds))
     return found
+
+
+def for_kind(spec: TargetSpec, kind: KindSpec) -> TargetSpec:
+    """The target with only the fields this kind asks for."""
+    if not kind.fixed:
+        return spec
+    skip = {key for key, _ in kind.fixed}
+    return replace(spec, fields=tuple(f for f in spec.fields if f.key not in skip))
+
+
+def fixed_values(kind: KindSpec) -> dict:
+    """What this kind writes without asking."""
+    return {key: value for key, value in kind.fixed if value is not None}
 
 
 def clean_fields(spec: TargetSpec, raw: dict, choices: dict[str, list[str]], *,
@@ -429,7 +454,8 @@ def form(spec: TargetSpec, choices: dict[str, list[str]], skipped: tuple = ()) -
         "platform": spec.platform,
         "test_library": spec.key in overrides(),
         "single_video": spec.single_video,
-        "kinds": [{"key": k.key, "label": k.label} for k in spec.kinds],
+        "kinds": [{"key": k.key, "label": k.label,
+                   "not_asked": [key for key, _ in k.fixed]} for k in spec.kinds],
         "fields": [{"key": f.key, "label": f.label, "kind": f.kind,
                     "required": f.required or f.form_required,
                     "help": f.help, "max_length": f.max_length,

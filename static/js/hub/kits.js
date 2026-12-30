@@ -3,8 +3,8 @@
  * A kit is a presenter's companion to a demo: recordings, a talk track,
  * clips and a link that launches the app (backend/services/
  * xdk.py). The server sends a kit only to PTC staff, and while
- * the Admin switch is off only to administrators; this module draws what it
- * is sent and never decides who may see it.
+ * the Admin switch is off only to administrators and the people who can
+ * create demos; this module draws what it is sent and never decides who may see it.
  *
  *   kitBox        under the description: on a kit, the demos it is for;
  *                 on a demo, its kits with their Launch buttons
@@ -100,8 +100,9 @@ function kitsSwitchedOn() {
   return switchState;
 }
 
-/* Beside the title: while the switch is off, only administrators see kits,
- * and they should know nobody else does. */
+/* Beside the title: while the switch is off, only administrators and the
+ * people who can create demos see kits, and they should know nobody else
+ * does. */
 function previewMark(meta, asset, pill) {
   if (!isKit(asset) && !(asset.xdks || []).length) return;
   kitsSwitchedOn().then(function (on) {
@@ -109,7 +110,7 @@ function previewMark(meta, asset, pill) {
     var p = pill("Preview: XDKs are hidden from users", "upload");
     p.classList.add("hub-kit__preview");
     p.title = "Admin → Hub display → XDKs is off: only administrators "
-      + "see kits until it is turned on.";
+      + "and people who can create demos see kits until it is turned on.";
     meta.appendChild(p);
   });
 }
@@ -207,22 +208,13 @@ function kitRow(asset, r, setState, manageButton, refresh) {
   return r.row;
 }
 
-function kitForm(asset, refresh) {
-  var form = el("div", "hub-manage__form hub-kit__form");
-  form.appendChild(el("label", "hub-manage__lead", "Launch link (https; optional)"));
-  var url = el("input", "hub-manage__input");
-  url.type = "url";
-  url.setAttribute("aria-label", "Launch link");
-  url.placeholder = "https://xdp-hub.ptcxc.com/launch/…";
-  url.value = asset.launch_url || "";
-  form.appendChild(url);
-
-  form.appendChild(el("p", "hub-manage__lead", "Enablement for these demos"));
-  var chosen = (asset.for_demos || []).map(function (d) {
-    return { asset_id: d.asset_id, title: d.title };
-  });
+/* The demos a kit is for: chips and a search. `chosen` ([{asset_id, title}])
+ * is changed in place. The Manage tab's form, and the upload page
+ * (kitupload.js). */
+function demoPicker(chosen, max) {
+  var box = el("div");
   var list = el("div", "hub-kit__chosen");
-  form.appendChild(list);
+  box.appendChild(list);
   var draw = function () {
     list.innerHTML = "";
     if (!chosen.length) list.appendChild(el("span", "hub-kit__note", "None yet."));
@@ -243,9 +235,9 @@ function kitForm(asset, refresh) {
   search.type = "search";
   search.setAttribute("aria-label", "Add a demo");
   search.placeholder = "Add a demo: search by title";
-  form.appendChild(search);
+  box.appendChild(search);
   var found = el("div", "hub-kit__found");
-  form.appendChild(found);
+  box.appendChild(found);
   var timer = null;
   search.addEventListener("input", function () {
     clearTimeout(timer);
@@ -260,6 +252,10 @@ function kitForm(asset, refresh) {
           var b = el("button", "hub-kit__pick", a.title);
           b.type = "button";
           b.addEventListener("click", function () {
+            if (max && chosen.length >= max) {
+              found.textContent = "At most " + max + " demos.";
+              return;
+            }
             chosen.push({ asset_id: a.id, title: a.title });
             draw();
             found.innerHTML = "";
@@ -271,6 +267,24 @@ function kitForm(asset, refresh) {
       }).catch(function (err) { found.textContent = err.message; });
     }, 250);
   });
+  return box;
+}
+
+function kitForm(asset, refresh) {
+  var form = el("div", "hub-manage__form hub-kit__form");
+  form.appendChild(el("label", "hub-manage__lead", "Launch link (https; optional)"));
+  var url = el("input", "hub-manage__input");
+  url.type = "url";
+  url.setAttribute("aria-label", "Launch link");
+  url.placeholder = "https://xdp-hub.ptcxc.com/launch/…";
+  url.value = asset.launch_url || "";
+  form.appendChild(url);
+
+  form.appendChild(el("p", "hub-manage__lead", "Enablement for these demos"));
+  var chosen = (asset.for_demos || []).map(function (d) {
+    return { asset_id: d.asset_id, title: d.title };
+  });
+  form.appendChild(demoPicker(chosen));
 
   var err = el("p", "hub-manage__err");
   var bar = el("div", "hub-manage__formbar");
@@ -301,6 +315,6 @@ function kitForm(asset, refresh) {
 }
 
 export {
-  fileByPath, hiddenFolder, isKit, kitBox, kitCounts, kitRow, kitSections,
+  demoPicker, fileByPath, hiddenFolder, isKit, kitBox, kitCounts, kitRow, kitSections,
   launchButton, previewMark
 };

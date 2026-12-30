@@ -305,6 +305,12 @@ class Settings(BaseSettings):
         return f"https://{host}" if host else "http://localhost:8000"
 
     @property
+    def is_staging(self) -> bool:
+        """The staging slot, told by its own domain (dev-tmh.ptcxc.com, a
+        slot setting). False locally and in production."""
+        return (self.custom_domain or "").strip().lower().startswith("dev-")
+
+    @property
     def graph_configured(self) -> bool:
         return all((self.graph_tenant_id, self.graph_client_id, self.graph_client_secret))
 

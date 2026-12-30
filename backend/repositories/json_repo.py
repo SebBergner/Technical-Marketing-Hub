@@ -1304,8 +1304,8 @@ class JsonAssetRepository(AssetRepository):
                 "show_page_only_demos": bool(state.get("show_page_only_demos", True)),
                 # GXC videos download only when switched on (Liwei, 2026-10-29).
                 "gxc_downloads": bool(state.get("gxc_downloads")),
-                # XDKs for PTC staff; off, administrators only
-                # (services/xdk.py, 2026-12-18).
+                # XDKs for PTC staff; off, administrators and the people
+                # who can create demos only (services/xdk.py, 2026-12-18).
                 xdk.SWITCH: bool(state.get(xdk.SWITCH)),
                 "changed_by": state.get("changed_by"), "changed_at": state.get("changed_at")}
 
@@ -1691,12 +1691,34 @@ class JsonAssetRepository(AssetRepository):
                        actor: str) -> dict:
         """An XDK's launch link and the demos it is for
         (owned/xdks.json). The caller has checked both ids."""
+        row = next((r for r in self._load_mirror() if r["id"] == kit_id), {})
         with self._lock:
             state = self._load(xdk.FILE) or {}
             state[kit_id] = {"launch_url": launch_url, "for_demos": list(for_demos),
                              "by": actor, "at": utcnow().isoformat(timespec="seconds")}
+            # What was given at upload is replaced, not kept beside it: an
+            # old link may carry an old token.
+            state.pop(xdk.folder_key(row.get("source_item_id") or ""), None)
             self._save(xdk.FILE, state)
         return state[kit_id]
+
+    def set_upload_enablement(self, folder_id: str, launch_url: str | None,
+                              for_demos: list[str], actor: str) -> None:
+        """The same, given on the upload page: kept under the new folder's
+        id, since the kit has none before a sync has read it."""
+        with self._lock:
+            state = self._load(xdk.FILE) or {}
+            state[xdk.folder_key(folder_id)] = {
+                "launch_url": launch_url, "for_demos": list(for_demos),
+                "by": actor, "at": utcnow().isoformat(timespec="seconds")}
+            self._save(xdk.FILE, state)
+
+    def drop_upload_enablement(self, folder_id: str) -> None:
+        """An upload was cancelled: its launch link is not kept."""
+        with self._lock:
+            state = self._load(xdk.FILE) or {}
+            if state.pop(xdk.folder_key(folder_id), None) is not None:
+                self._save(xdk.FILE, state)
 
     # ------------------------------------------------------------------ write
     def increment_stat(self, asset_id: str, stat: str, amount: int = 1) -> None:

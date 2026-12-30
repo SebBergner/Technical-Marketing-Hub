@@ -74,6 +74,8 @@ class Target:
     #: options.
     has_product_extras: bool = False
     product_extras: tuple = ()
+    #: Kinds (KindSpec.optional) whose Demo Type the library lacks.
+    absent_kinds: tuple = ()
 
     def is_extra(self, product: str) -> bool:
         """A product stored in the choice column, not as a term."""
@@ -147,7 +149,8 @@ def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) ->
     choices = {f.choices_from: options(f.choices_from) for f in spec.fields
                if f.choices_from and f.choices_from != "products"}
     demo_types = options("Demo_x0020_Type")
-    absent = [k.demo_type for k in spec.kinds if k.demo_type not in demo_types]
+    absent = [k.demo_type for k in spec.kinds
+              if k.demo_type not in demo_types and not k.optional]
     if absent:
         raise TargetUnavailable(f"{spec.library!r} Demo Type has no {', '.join(absent)}")
     terms = None
@@ -186,7 +189,9 @@ def resolve(client: GraphClient, spec: ut.TargetSpec, *, fresh: bool = False) ->
                     has_demo_owner_name=ut.OWNER_NAME_COLUMN in columns,
                     has_thumbnail_flag=ut.THUMBNAIL_COLUMN in columns,
                     has_consensus_uuid="ConsensusUUID" in columns,
-                    has_product_extras=has_extras, product_extras=extras)
+                    has_product_extras=has_extras, product_extras=extras,
+                    absent_kinds=tuple(k.key for k in spec.kinds
+                                       if k.demo_type not in demo_types))
     with _lock:
         _cache[spec.key] = (now, target)
     return target
@@ -377,6 +382,13 @@ def mark_preview(client: GraphClient, target: Target, item_id: str) -> None:
     if ut.PREVIEW_COLUMN in target.skipped:
         return
     w.write_fields(client, target, item_id, {ut.PREVIEW_COLUMN: True})
+
+
+def mark_thumbnail(client: GraphClient, target: Target, item_id: str) -> None:
+    """Tick HubThumbnail on the picture chosen for the demo's card (a file
+    this upload created), where the library has the column."""
+    if target.has_thumbnail_flag:
+        w.write_fields(client, target, item_id, {ut.THUMBNAIL_COLUMN: True})
 
 
 def write_metadata(client: GraphClient, target: Target, folder_id: str,

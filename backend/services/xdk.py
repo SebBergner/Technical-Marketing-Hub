@@ -23,7 +23,8 @@ What sets a kit apart from an LDK or a VDK:
   production's shares are separate and do not cross a swap), so the code can
   go out with everything else and production shows nothing until an
   administrator turns it on there. While off, administrators (View Admin)
-  still see kits, marked as a preview.
+  and the people who can make kits (Create new demo; Liwei, 2026-12-30)
+  still see them, marked as a preview.
 * **It belongs to a demo.** `for_demos` names the demos it is the
   enablement for; their pages show it to whoever may see it.
 * **It can launch an app.** `launch_url`, optional, https only. The button
@@ -39,6 +40,12 @@ are the Hub's own, in owned/xdks.json (`FILE`):
 
 A kit's id is its folder's name, as for any Demo Catalog kit: renaming the
 folder gives a new id, and the entry here has to be set again on the new one.
+
+Made on the upload page (2026-12-30, docs/xdk-upload-design-2026-12-30.md):
+each part has its place in the folder (`check_files`), and the launch link
+and demos given there are kept under the folder's id (`folder_key`) until
+the kit has an id of its own and someone edits them. The link is never in
+the upload's record, which other people can read.
 """
 from __future__ import annotations
 
@@ -55,11 +62,97 @@ MAX_URL = 2000
 #: A kit is for at most this many demos -- a sanity bound, not a rule anyone asked for.
 MAX_DEMOS = 20
 
+#: Where each part of a kit goes (the design's section 15). Everything else
+#: sits at the top of the folder.
+CLIPS, APP, SCRIPT = "clips", "app", "Interactive script (HTML)"
+#: The picture's name, as the Details card gives it (metadata_edit).
+THUMBNAIL_NAME = "Hub thumbnail"
+THUMBNAIL_EXT = ("jpg", "jpeg", "png", "webp")
+MAX_THUMBNAIL = 5 * 1024 * 1024
 
-def may_see(can_internal: bool, can_admin: bool, switched_on: bool) -> bool:
+
+def may_see(can_internal: bool, can_preview: bool, switched_on: bool) -> bool:
     """Whether kits exist for a person: PTC Only access, and either the
-    switch is on or they administer the Hub (who see them as a preview)."""
-    return bool(can_internal and (switched_on or can_admin))
+    switch is on or they see kits as a preview: they administer the Hub, or
+    may create demos (so can open the kit they made; Liwei, 2026-12-30)."""
+    return bool(can_internal and (switched_on or can_preview))
+
+
+# ───────────────────────────────────────────────────── making one (upload)
+def _ext(path: str) -> str:
+    name = path.rsplit("/", 1)[-1]
+    return name.rsplit(".", 1)[-1].lower() if "." in name else ""
+
+
+def check_files(files: list[dict], thumbnail: str | None) -> list[str]:
+    """What is wrong with where a new kit's files would go, in words for the
+    person uploading. The page puts each part in its place; this holds for
+    API uploads too."""
+    problems, scripts = [], 0
+    for f in files:
+        path = f["path"]
+        folder = path.split("/")[0] if "/" in path else None
+        if folder is None or folder == APP:
+            continue
+        if folder == CLIPS:
+            if _ext(path) != "mp4":
+                problems.append(f"{path}: a clip is an .mp4 file.")
+        elif folder == SCRIPT:
+            scripts += 1
+            if _ext(path) != "zip" or path.count("/") > 1:
+                problems.append(f"{path}: the interactive script is one .zip file.")
+        else:
+            problems.append(f"{path}: an XDK's files go to the top of its folder, {CLIPS}/, "
+                            f"{APP}/ or {SCRIPT}/.")
+    if scripts > 1:
+        problems.append("Only one interactive script (.zip) per kit.")
+    if thumbnail:
+        chosen = next((f for f in files if f["path"] == thumbnail), None)
+        if chosen is None or "/" in thumbnail or _ext(thumbnail) not in THUMBNAIL_EXT:
+            problems.append("The thumbnail is a JPG, PNG or WebP picture at the top of the kit.")
+        elif chosen["size"] > MAX_THUMBNAIL:
+            problems.append("The thumbnail is at most 5 MB.")
+    return problems
+
+
+def at_top(files: list[dict]) -> list[dict]:
+    """The files at the top of a kit: where its long videos are, one of which
+    previews it. A clip never does."""
+    return [f for f in files if "/" not in f["path"]]
+
+
+def layout() -> dict:
+    """The places and the limits, for the upload page."""
+    from backend.services import presenter_html, presenter_view
+    return {"clips": CLIPS, "app": APP, "script": SCRIPT, "thumbnail": THUMBNAIL_NAME,
+            "thumbnail_ext": list(THUMBNAIL_EXT), "max_thumbnail": MAX_THUMBNAIL,
+            "max_script_zip": presenter_html.MAX_BYTES, "max_script_word": presenter_view.MAX_BYTES,
+            "max_demos": MAX_DEMOS}
+
+
+def clean_demos(repo, ids: list[str] | None) -> list[str]:
+    """The demos a kit is for, checked against what this person can see."""
+    demos = list(dict.fromkeys(d.strip() for d in ids or [] if d and d.strip()))
+    if len(demos) > MAX_DEMOS:
+        raise ValueError(f"A kit can be for at most {MAX_DEMOS} demos.")
+    for demo_id in demos:
+        demo = repo.get(demo_id)
+        if demo is None:
+            raise ValueError(f"no demo with id '{demo_id}'")
+        if demo.type.value == KIT_TYPE:
+            raise ValueError("A kit cannot be for another kit.")
+    return demos
+
+
+def folder_key(folder_id: str) -> str:
+    """The entry of a kit made on the upload page, before it has an id."""
+    return "folder:" + folder_id
+
+
+def entry(state: dict, row: dict) -> dict:
+    """A kit's launch link and demos: as edited, else as given at upload."""
+    return (state.get(row["id"])
+            or state.get(folder_key(row.get("source_item_id") or "")) or {})
 
 
 def clean_url(value: str | None) -> str | None:
@@ -94,16 +187,17 @@ def apply(rows: list[dict], state: dict) -> list[dict]:
     if not any(r.get("type") == KIT_TYPE for r in rows):
         return rows
     state = state or {}
-    kits = {r["id"] for r in rows if r.get("type") == KIT_TYPE}
+    entries = {r["id"]: entry(state, r) for r in rows if r.get("type") == KIT_TYPE}
+    kits = set(entries)
     for_demo: dict[str, list[str]] = {}
     for kit_id in sorted(kits):
-        for demo_id in (state.get(kit_id) or {}).get("for_demos") or []:
+        for demo_id in entries[kit_id].get("for_demos") or []:
             if demo_id not in kits:
                 for_demo.setdefault(demo_id, []).append(kit_id)
     out = []
     for r in rows:
         if r.get("type") == KIT_TYPE:
-            own = state.get(r["id"]) or {}
+            own = entries[r["id"]]
             r = {**r, "internal": True,
                  "internal_source": r.get("internal_source") or "hub",
                  "customer_facing": False,

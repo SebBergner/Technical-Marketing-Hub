@@ -21,6 +21,8 @@ import { hubPermissions } from "./permissions.js";
 import { closeActivity } from "./activity.js";
 import { closeAdvancedSearch } from "./search.js";
 import { drawBulk, BULK_STEPS } from "./bulk.js";
+import { isKitUpload, kitChecks, kitDetails, kitFilesStep, kitRequest, kitSummary, kitVideos,
+         launchProblem, newKit, warnStaging } from "./kitupload.js";
 import { el } from "../shared/dom.js";
 import { fetchJSON } from "../shared/http.js";
 import { stampDay } from "../shared/dates.js";
@@ -30,10 +32,17 @@ var CHUNK = 32 * 320 * 1024;
 var STATUS_WORD = { uploading: "Uploading", pending: "Waiting (from before review was removed)",
                     sent_back: "Sent back", published: "Published", cancelled: "Cancelled" };
 
-/* `bulk`: multi-video upload, one demo per video (bulk.js, 2026-11-25). */
-var up = { platforms: null, targets: null, platform: null, target: null, kind: null,
-           values: {}, internal: false, files: [], preview: null, busy: false, step: 1,
-           bulk: null };
+/* `bulk`: multi-video upload, one demo per video (bulk.js, 2026-11-25).
+ * `kit`: an XDK's launch link and demos (kitupload.js, 2026-12-30);
+ * `staging` and `layout` come with the targets. */
+var up = blankUpload({});
+
+function blankUpload(known) {
+  return { platforms: known.platforms || null, targets: known.targets || null,
+           staging: !!known.staging, layout: known.layout || null,
+           platform: null, target: null, kind: null, values: {}, internal: false, files: [],
+           preview: null, busy: false, step: 1, bulk: null, kit: null };
+}
 var VIDEO_EXT = ["mp4", "mov", "m4v", "webm", "wmv", "avi", "mkv"];
 
 function isVideo(path) {
@@ -43,9 +52,21 @@ function isVideo(path) {
 /* With two or more videos the person chooses the preview (PreviewVideo,
    Liwei 2026-10-15); with one, it is that one. */
 function previewChoice() {
-  var videos = up.files.filter(function (f) { return isVideo(f.path); });
+  var videos = previewable();
   if (videos.length === 1) return videos[0].path;
   return videos.some(function (v) { return v.path === up.preview; }) ? up.preview : null;
+}
+
+/* An XDK's clips are for its presenter view, never its preview. */
+function previewable() {
+  return isKitUpload() ? kitVideos() : up.files.filter(function (f) { return isVideo(f.path); });
+}
+
+/* The fields this kind asks for: an XDK leaves out some of its library's. */
+function askedFields() {
+  var kind = up.target.kinds.filter(function (k) { return k.key === up.kind; })[0];
+  var skip = (kind && kind.not_asked) || [];
+  return up.target.fields.filter(function (f) { return skip.indexOf(f.key) < 0; });
 }
 
 /* A request that never got an answer at all -- fetch's bare "Failed to
@@ -138,6 +159,8 @@ function render() {
   api("GET", "/api/uploads/targets").then(function (t) {
     up.platforms = t.platforms;
     up.targets = t.targets;
+    up.staging = !!t.staging;
+    up.layout = t.xdk_layout;
     drawWizard();
   }).catch(function (e) {
     wizard.innerHTML = "";
@@ -283,16 +306,24 @@ function stepWhere(box) {
       var on = up.target && up.target.key === t.key && up.kind === k.key && !up.bulk;
       if (on) card.classList.add("on");
       card.appendChild(el("b", null, k.label));
-      card.appendChild(el("span", null, t.single_video
-        ? "One video file" : "Any files and folders"));
+      card.appendChild(el("span", null, t.single_video ? "One video file"
+        : k.key === "xdk" ? "Script, clips, videos and app, each in its place. PTC staff only"
+        : "Any files and folders"));
       if (t.test_library) card.appendChild(el("span", "hub-up__err", "Test library — not listed in the Hub"));
       card.addEventListener("click", function () {
-        if (!up.target || up.target.key !== t.key) { up.values = {}; up.files = []; }
-        up.target = t;
-        up.kind = k.key;
-        up.bulk = null;
-        up.step = 2;
-        drawWizard();
+        var choose = function () {
+          if (!up.target || up.target.key !== t.key) { up.values = {}; up.files = []; }
+          // An XDK's files each have a box, another kit's have none.
+          if ((up.kind === "xdk") !== (k.key === "xdk")) { up.files = []; up.preview = null; }
+          up.target = t;
+          up.kind = k.key;
+          if (isKitUpload()) up.kit = up.kit || newKit();
+          up.bulk = null;
+          up.step = 2;
+          drawWizard();
+        };
+        if (k.key === "xdk" && up.staging) warnStaging(card, choose);
+        else choose();
       });
       grid.appendChild(card);
       // Several videos at once, one demo each (Seb's 34 clips, 2026-11-25).
@@ -348,8 +379,8 @@ function requiredNow(target, values, f) {
 
 function missingFields() {
   var values = {};
-  up.target.fields.forEach(function (f) { values[f.key] = fieldValue(f); });
-  return up.target.fields.filter(function (f) {
+  askedFields().forEach(function (f) { values[f.key] = fieldValue(f); });
+  return askedFields().filter(function (f) {
     if (!requiredNow(up.target, values, f)) return false;
     var v = fieldValue(f);
     if (f.kind === "yesno") return v !== true && v !== false;
@@ -571,13 +602,26 @@ function stepMetadata(box) {
   var note = el("span", "hub-up__muted");
   var refresh = function () {
     var missing = missingFields();
-    next.disabled = missing.length > 0;
+    next.disabled = missing.length > 0 || (isKitUpload() && !!launchProblem());
     note.textContent = missing.length
       ? "Still needed: " + missing.map(function (f) { return f.label; }).join(", ") : "";
   };
   box.appendChild(el("p", "hub-up__muted", up.target.kinds.filter(function (k) {
     return k.key === up.kind; })[0].label + ". Fields marked * are required."));
-  box.appendChild(metadataForm(up.target, up.values, { onChange: refresh }));
+  box.appendChild(metadataForm(Object.assign({}, up.target, { fields: askedFields() }), up.values,
+                               { onChange: refresh }));
+  if (isKitUpload()) box.appendChild(kitDetails(refresh));
+  else box.appendChild(internalTick());
+  back.addEventListener("click", function () { up.step = 1; drawWizard(); });
+  next.addEventListener("click", function () { up.step = 3; drawWizard(); });
+  bar.appendChild(back);
+  bar.appendChild(next);
+  bar.appendChild(note);
+  box.appendChild(bar);
+  refresh();
+}
+
+function internalTick() {
   var internal = el("label", "hub-up__check");
   var tick = el("input");
   tick.type = "checkbox";
@@ -593,14 +637,7 @@ function stepMetadata(box) {
   internal.appendChild(tick);
   internal.appendChild(document.createTextNode(" PTC Only — partners cannot open its files, "
     + "and it is not customer facing"));
-  box.appendChild(internal);
-  back.addEventListener("click", function () { up.step = 1; drawWizard(); });
-  next.addEventListener("click", function () { up.step = 3; drawWizard(); });
-  bar.appendChild(back);
-  bar.appendChild(next);
-  bar.appendChild(note);
-  box.appendChild(bar);
-  refresh();
+  return internal;
 }
 
 function addFiles(list, keepFolders) {
@@ -644,6 +681,11 @@ function walkDrop(items, done) {
 }
 
 function stepFiles(box) {
+  if (isKitUpload()) {
+    kitFilesStep(box, { back: function () { up.step = 2; drawWizard(); },
+                        next: function () { up.step = 4; drawWizard(); } });
+    return;
+  }
   var single = up.target.single_video;
   var drop = el("div", "hub-up__drop");
   drop.appendChild(el("b", null, single ? "Drop the video here" : "Drop files or folders here"));
@@ -755,12 +797,18 @@ function summary(box) {
       : v === true ? "Yes" : v === false ? "No" : String(v)));
   };
   add("Destination", platformLabel() + " · " + up.target.library);
-  up.target.fields.forEach(function (f) { add(f.label, fieldValue(f)); });
+  askedFields().forEach(function (f) { add(f.label, fieldValue(f)); });
+  if (isKitUpload()) {
+    // The link itself is not repeated: it can carry a token.
+    add("Launch link", up.kit.launch.trim() ? "Given" : "None");
+    add("Enablement for", up.kit.demos.map(function (d) { return d.title; }));
+  }
   add("Preview video", previewChoice());
-  add("PTC Only", up.internal);
+  add("PTC Only", isKitUpload() || up.internal);
   add("Files", up.files.length + " (" + size(up.files.reduce(function (s, f) {
     return s + f.size; }, 0)) + ")");
   box.appendChild(dl);
+  if (isKitUpload()) kitSummary(box);
 }
 
 function stepUpload(box) {
@@ -772,26 +820,25 @@ function stepUpload(box) {
   back.addEventListener("click", function () { if (!up.busy) { up.step = 3; drawWizard(); } });
   var go = button("Create demo", true);
   var missing = missingFields();
-  var needsPreview = up.files.filter(function (f) { return isVideo(f.path); }).length > 1
-    && !previewChoice();
-  go.disabled = missing.length > 0 || !up.files.length || needsPreview;
+  var needsPreview = previewable().length > 1 && !previewChoice();
+  go.disabled = missing.length > 0 || !up.files.length || needsPreview
+    || (isKitUpload() && (kitChecks().blocks.length > 0 || !!launchProblem()));
   var msg = el("span", "hub-up__err");
   if (missing.length) msg.textContent = "Fill in: " + missing.map(function (f) { return f.label; }).join(", ");
   go.addEventListener("click", function () {
     go.disabled = back.disabled = true;
     msg.textContent = "";
     var values = {};
-    up.target.fields.forEach(function (f) { values[f.key] = fieldValue(f); });
-    api("POST", "/api/uploads", {
+    askedFields().forEach(function (f) { values[f.key] = fieldValue(f); });
+    var kit = isKitUpload() ? kitRequest() : {};         // orders up.files too
+    api("POST", "/api/uploads", Object.assign({
       target: up.target.key, kind: up.kind, values: values, internal: up.internal,
       preview: previewChoice(),
       files: up.files.map(function (f) { return { path: f.path, size: f.size }; })
-    }).then(function (record) {
+    }, kit)).then(function (record) {
       return sendAll(record, up.files, progress);
     }).then(function (record) {
-      up = { platforms: up.platforms, targets: up.targets, platform: null, target: null,
-             kind: null, values: {}, internal: false, files: [], preview: null, busy: false,
-             step: 1, bulk: null };
+      up = blankUpload(up);
       var done = document.getElementById("hubUpWizard");
       done.innerHTML = "";
       var live = record.status === "published";
@@ -915,8 +962,23 @@ function sendFile(uploadId, index, file, row) {
     });
 }
 
-/* An interrupted upload: choose the same files again; what is already in
-   SharePoint is skipped. */
+/* The chosen file that is `f` of an upload: by its path, else by its name
+   and size -- an XDK's files come from several places, and a chosen folder's
+   own name may or may not be part of the path. A thumbnail was renamed. */
+function sameFile(f, picked, thumbnail) {
+  var ext = function (n) { return n.split(".").pop().toLowerCase().replace("jpeg", "jpg"); };
+  var name = f.path.split("/").pop().toLowerCase();
+  var fit = picked.filter(function (p) { return p.size === f.size; });
+  return fit.filter(function (p) { return p.path === f.path; })[0]
+    || fit.filter(function (p) { return ("/" + p.path).slice(-f.path.length - 1) === "/" + f.path
+                                     || ("/" + f.path).slice(-p.path.length - 1) === "/" + p.path; })[0]
+    || fit.filter(function (p) { return p.path.split("/").pop().toLowerCase() === name; })[0]
+    || (f.path === thumbnail && fit.filter(function (p) { return ext(p.path) === ext(f.path); })[0])
+    || null;
+}
+
+/* An interrupted upload: choose the same files again, in as many goes as it
+   takes; what is already in SharePoint is skipped. */
 function continueUpload(record) {
   // Every file is in and only the last step failed: retry it, no files needed.
   if (record.files.every(function (f) { return f.done; })) {
@@ -925,29 +987,77 @@ function continueUpload(record) {
       .catch(function (e) { report(e.message, true); loadMine(); });
     return;
   }
-  var input = el("input");
-  input.type = "file";
-  input.multiple = true;
-  if (record.files.some(function (f) { return f.path.indexOf("/") >= 0; })) input.webkitdirectory = true;
-  input.addEventListener("change", function () {
-    var picked = Array.prototype.map.call(input.files, function (f) {
-      var rel = f.webkitRelativePath ? f.webkitRelativePath.split("/").slice(1).join("/") : f.name;
-      return { path: rel, size: f.size, file: f };
+  var left = record.files.filter(function (f) { return !f.done; });
+  var found = [];                                  // [{path, size, file}], path as recorded
+  var box = document.getElementById("hubUpWizard");
+  box.innerHTML = "";
+  box.appendChild(el("h3", "hub-up__h", "Continue “" + record.title + "”"));
+  box.appendChild(el("p", "hub-up__muted", (record.files.length - left.length) + " of "
+    + record.files.length + " files are in SharePoint. Choose the rest again:"));
+  var list = el("div", "hub-up__files");
+  box.appendChild(list);
+  var picks = el("div", "hub-up__picks hub-up__picks--again");
+  var take = function (files) {
+    var picked = Array.prototype.map.call(files, function (f) {
+      return { path: f.webkitRelativePath || f.hubPath || f.name, size: f.size, file: f };
     });
-    var box = document.getElementById("hubUpWizard");
-    box.innerHTML = "";
-    box.appendChild(el("h3", "hub-up__h", "Continuing “" + record.title + "”"));
+    left.forEach(function (f) {
+      if (found.some(function (x) { return x.path === f.path; })) return;
+      var p = sameFile(f, picked, record.thumbnail);
+      if (p) found.push({ path: f.path, size: f.size, file: p.file });
+    });
+    draw(picked.length > 0);
+  };
+  [["Choose files", false], ["Choose a folder", true]].forEach(function (c) {
+    var input = el("input");
+    input.type = "file";
+    input.hidden = true;
+    if (c[1]) input.webkitdirectory = true; else input.multiple = true;
+    var b = button(c[0]);
+    b.addEventListener("click", function () { input.click(); });
+    input.addEventListener("change", function () { take(input.files); input.value = ""; });
+    picks.appendChild(input);
+    picks.appendChild(b);
+  });
+  box.appendChild(picks);
+  var bar = el("div", "hub-up__bar");
+  var back = button("Back");
+  back.addEventListener("click", drawWizard);
+  var go = button("Continue the upload", true);
+  var note = el("span", "hub-up__muted");
+  bar.appendChild(back);
+  bar.appendChild(go);
+  bar.appendChild(note);
+  box.appendChild(bar);
+  function draw(tried) {
+    list.innerHTML = "";
+    left.forEach(function (f) {
+      var ok = found.some(function (x) { return x.path === f.path; });
+      var row = el("div", "hub-up__file");
+      row.appendChild(el("span", "hub-up__path", f.path));
+      row.appendChild(el("span", "hub-up__muted", size(f.size)));
+      row.appendChild(el("span", ok ? "hub-up__ok" : "hub-up__muted", ok ? "Found" : "Not chosen yet"));
+      list.appendChild(row);
+    });
+    go.disabled = found.length < left.length;
+    note.textContent = go.disabled && tried ? "A file must have the same name and size as before." : "";
+  }
+  draw(false);
+  go.addEventListener("click", function () {
+    picks.remove();
+    list.remove();
+    bar.remove();
     var progress = el("div", "hub-up__progress");
     box.appendChild(progress);
-    sendAll(record, picked, progress).then(function () {
+    sendAll(record, found, progress).then(function () {
       box.appendChild(el("p", null, "Done — published."));
       loadMine();
     }).catch(function (e) {
+      up.busy = false;
       box.appendChild(el("p", "hub-up__err", e.message));
       loadMine();
     });
   });
-  input.click();
 }
 
 /* Sent back before review was removed (2026-10-28): the same form, filled
@@ -1016,6 +1126,6 @@ function markNav(on) {
 }
 
 export { addUploadNav, closeUpload, openUpload, renderMyDemos };
-// For bulk.js.
-export { api, button, drawWizard, el, isVideo, loadMine, metadataForm, requiredNow, sendAll,
-         size, up, walkDrop, warnLeaving };
+// For bulk.js and kitupload.js.
+export { api, button, drawWizard, el, isVideo, loadMine, metadataForm, previewChoice, requiredNow,
+         sendAll, size, up, walkDrop, warnLeaving };

@@ -167,7 +167,8 @@ var HUB_SWITCHES = [
   { key: "show_xdks", title: "XDKs", heading: "XDKs",
     note: "Presenter kits for a demo: recordings, a talk track, clips and a link that "
         + "launches the app. Shown, every PTC employee sees them; partners never do. "
-        + "Hidden, only administrators see them, marked as a preview. This setting "
+        + "Hidden, only administrators and people with Create new demo see them, marked "
+        + "as a preview. This setting "
         + "belongs to this environment: staging and production each keep their own. "
         + "Hidden by default." }
 ];

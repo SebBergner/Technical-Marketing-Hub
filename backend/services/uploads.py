@@ -118,7 +118,8 @@ def _update(repo, upload_id: str, change) -> dict:
 def create(repo, *, target: str, kind: str, values: dict, files: list[dict],
            internal: bool, folder_id: str, folder_name: str, web_url: str | None,
            actor: str, preview: str | None = None, submitted_by: str | None = None,
-           person: str | None = None, owner: str | None = None) -> dict:
+           person: str | None = None, owner: str | None = None,
+           thumbnail: str | None = None) -> dict:
     """Recorded the moment the folder exists, and hidden from the Hub then.
 
     `submitted_by`: the PTC person an API upload is for, as its token said.
@@ -127,10 +128,11 @@ def create(repo, *, target: str, kind: str, values: dict, files: list[dict],
     records the Hub's app as the files' creator, so without this a demo made
     through the Hub was nobody's in "Whose demos were used most".
     `owner`: the DemoOwner to write -- an address, "" for none, None for
-    `person` (routers/uploads._demo_owner)."""
+    `person` (routers/uploads._demo_owner).
+    `thumbnail`: the picture to tick HubThumbnail (an XDK's)."""
     record = {"id": secrets.token_hex(6), "target": target, "kind": kind,
               "title": values.get("title"), "values": values, "internal": bool(internal),
-              "preview": preview,
+              "preview": preview, "thumbnail": thumbnail,
               "submitted_by": submitted_by, "person": (person or "").strip().lower() or None,
               "owner": owner,
               "folder_id": folder_id, "folder_name": folder_name, "web_url": web_url,

@@ -37,12 +37,13 @@ def build_repo(gxc: bool = True, gxc_granted: frozenset[str] = frozenset(),
 
 def kits_for(user: CurrentUser) -> bool:
     """Whether XDKs exist for this person: PTC Only access, and
-    the Admin switch on -- or, while it is off, View Admin (a preview)."""
+    the Admin switch on -- or, while it is off, View Admin or Create new
+    demo (a preview: whoever makes kits can open them; Liwei, 2026-12-30)."""
     from backend.access import Perm
     from backend.services import xdk
     if not user.can(Perm.INTERNAL):
         return False
-    if user.can(Perm.VIEW_ADMIN):
+    if user.can(Perm.VIEW_ADMIN) or user.can(Perm.UPLOAD):
         return True
     return xdk.may_see(True, False, kits_switched_on())
 

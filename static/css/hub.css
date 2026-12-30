@@ -2367,3 +2367,45 @@ a.hub-kit__chip:hover{border-color:var(--orion-green)}
   .hub-pv__doc{padding:16px}
   .tt-xdp .tt-toc{margin:0 -16px 12px;padding:10px 16px}
 }
+
+/* ── Create New Demo: an XDK's parts (2026-12-30, kitupload.js) ─────────── */
+.hub-kitup{display:grid;gap:14px}
+.hub-kitup__details{display:grid;gap:14px;margin-top:16px}
+.hub-kitup__locked{margin:0;padding:9px 12px;border-radius:8px;background:var(--orion-surface-2);font-size:13px;color:var(--orion-text-2)}
+.hub-kitup__whole{padding:16px;align-items:center}
+.hub-kitup__boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.hub-kitup__box{display:grid;gap:8px;min-width:0;padding:12px 14px;border:1px solid var(--orion-border-md);border-radius:10px;background:var(--orion-surface)}
+.hub-kitup__box.over,.hub-kitup__whole.over{border-color:var(--orion-indigo);background:var(--orion-surface-2)}
+.hub-kitup__box>.hub-up__help{margin:0}
+.hub-kitup__box .hub-up__picks{align-items:center;flex-wrap:wrap}
+.hub-kitup__box .hub-up__btn{padding:5px 11px;font-size:12.5px}
+.hub-kitup__box .hub-up__preview{margin-top:0;padding:10px 12px;min-width:0}
+.hub-kitup__box .hub-up__radio{overflow-wrap:anywhere}
+.hub-kitup__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:14px;color:var(--orion-text)}
+.hub-kitup__dest{font-size:11.5px;color:var(--orion-text-3)}
+.hub-kitup__files{display:grid;gap:3px;min-width:0}
+.hub-kitup__file{display:grid;grid-template-columns:auto 116px minmax(0,1fr) 24px;gap:3px 8px;align-items:center;padding:4px 8px;border-radius:6px;background:var(--orion-surface-2);font-size:13px}
+.hub-kitup__file .hub-up__path{grid-column:1/-2;white-space:normal;overflow-wrap:anywhere}
+.hub-kitup__x{grid-column:-2/-1;grid-row:1}
+.hub-kitup__file.bad{box-shadow:inset 0 0 0 1px #c0392b}
+.hub-kitup__why{grid-column:1/-1}
+.hub-kitup__move{font:inherit;font-size:12px;min-width:0;padding:2px 4px;border:1px solid var(--orion-border-md);border-radius:6px;background:var(--orion-surface);color:var(--orion-text-2)}
+.hub-kitup__x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:var(--orion-text-2);padding:2px 4px;border-radius:4px}
+.hub-kitup__x:hover{background:var(--orion-border)}
+.hub-kitup__many summary{cursor:pointer;font-size:13px;color:var(--orion-text)}
+.hub-kitup__many .hub-kitup__files{margin-top:6px;max-height:260px;overflow:auto}
+.hub-kitup__checks{display:grid;gap:6px}
+.hub-kitup__checks:empty{display:none}
+.hub-kitup__msg{margin:0;padding:7px 11px;border-radius:8px;font-size:13px;color:var(--orion-text)}
+.hub-kitup__msg--block{background:#fdecea;color:#a02c20}
+.hub-kitup__msg--warn{background:#fff7e6;color:#7a4a06}
+.hub-kitup__msg--ok{background:#e9f7ec;color:#14632b}
+.hub-kitup__tree{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:var(--orion-surface-2);font-size:13px;line-height:1.7;color:var(--orion-text);overflow-wrap:anywhere}
+.hub-kitup__tree>div{padding-left:16px}
+.hub-kitup__tree>.hub-kitup__in{padding-left:34px}
+.hub-kitup__tree i{margin-left:10px;font-style:normal;font-size:12px;color:var(--orion-text-3)}
+.hub-kitup__backdrop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.45)}
+.hub-kitup__dialog{max-width:480px;padding:22px 24px;border-radius:12px;background:var(--orion-surface);color:var(--orion-text);box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px;line-height:1.5}
+.hub-kitup__dialog p{margin:0 0 10px}
+.hub-up__picks--again{margin-top:12px}
+@media (max-width:900px){.hub-kitup__boxes{grid-template-columns:minmax(0,1fr)}}

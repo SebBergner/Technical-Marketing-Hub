@@ -200,7 +200,8 @@ read-only.
 
 - `backend/services/upload_targets.py`: `PLATFORMS` (SharePoint available;
   Consensus and Brightcove listed as not available yet) and `TARGETS`
-  (`demo_catalog`: LDK / VDK kits; `demo_video`: videos). Another library is
+  (`demo_catalog`: LDK / VDK kits and XDKs, whose files have fixed places:
+  `docs/xdk-upload-design-2026-12-30.md` section 7; `demo_video`: videos). Another library is
   another `TargetSpec`, nothing else.
 - `backend/integrations/graph/upload_writer.py`: `resolve()` reads the target
   library's columns and choices (required columns checked, `PreviewVideo` and

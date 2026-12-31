@@ -260,6 +260,7 @@ HubThumbnail on the picture and PreviewVideo on the walkthrough, on nothing else
 No, owner and submitter written. On staging: type `xdk`, PTC Only, Launch app and Presenter view shown, clips and the
 interactive script not listed, all 24 clips played, no console errors; the launch link saved as typed, and in neither
 the upload record nor the Admin log. Production (v2026.3.259) answers 404 for the kit.
+The test folder was then deleted (Liwei, 2026-12-31; SharePoint recycle bin) and staging no longer lists it.
 
 **Not tried:** linking demos on a real upload; choosing the whole folder with the real file dialog; a file above 10 MB
 (more than one chunk) as an XDK.

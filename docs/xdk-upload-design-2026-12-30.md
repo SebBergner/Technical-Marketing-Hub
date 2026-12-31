@@ -237,7 +237,7 @@ the boxes, 24 of 24 clips found (interactive script), a removed clip named (both
 app build and continued, the LDK and multi-video wizards still working.
 
 **Not checked:**
-- the 6 GB build (decision E: on staging, ask Liwei first); a small real upload was tried, see below;
+- (tried since, see below: a small real upload and one of 6 GB);
 - a file that stops part-way **starts again from its beginning** on Continue. For 6 GB that is the main risk;
 - a sign-in that ends during an upload of several hours.
 
@@ -262,5 +262,11 @@ interactive script not listed, all 24 clips played, no console errors; the launc
 the upload record nor the Admin log. Production (v2026.3.259) answers 404 for the kit.
 The test folder was then deleted (Liwei, 2026-12-31; SharePoint recycle bin) and staging no longer lists it.
 
-**Not tried:** linking demos on a real upload; choosing the whole folder with the real file dialog; a file above 10 MB
-(more than one chunk) as an XDK.
+**6 GB, the same day** (Liwei's approval; folder "XDK Upload Test 6 GB 2026-12-31"): a file of 6,018,223,244 bytes, the
+size of Bobcat's real build, made of random bytes in the browser and sent through the page as `app/`, plus a README.
+17 min 41 s from Create demo to the last byte, 5.7 MB/s on average, 575 requests, none failed or repeated. SharePoint's quickXorHash
+equals the one computed from what was sent. Published and listed under App; the first and last bytes read back. So the
+form does for a build of this size (decision E), on Liwei's connection that morning; another connection was not measured.
+
+**Not tried:** a 6 GB upload that is interrupted (by design it starts that file again); linking demos on a real upload;
+choosing the whole folder with the real file dialog.

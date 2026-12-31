@@ -745,6 +745,8 @@ var FILE_ICON = { video: "i-video", document: "i-file-text", image: "i-panel",
 
 function fileSize(bytes) {
   if (!bytes) return "";
+  // An XDK's app build is up to 23 GB (2026-12-31).
+  if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + " GB";
   return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB"
                           : Math.max(1, Math.round(bytes / 1024)) + " KB";
 }

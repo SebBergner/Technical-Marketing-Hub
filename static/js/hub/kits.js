@@ -188,7 +188,11 @@ function kitSections(asset) {
   order.forEach(function (name) {
     out.push({ title: folderTitle(name), files: folders[name], open: false, text: [] });
   });
-  return out.filter(function (s) { return s.files.length; });
+  out = out.filter(function (s) { return s.files.length; });
+  // A kit that is only its app so far (Liwei, 2026-12-31): nothing else to
+  // read first, so its one group is not a closed drawer.
+  if (out.length === 1) out[0].open = true;
+  return out;
 }
 
 /* ── Manage tab ───────────────────────────────────────────────────── */
@@ -315,6 +319,6 @@ function kitForm(asset, refresh) {
 }
 
 export {
-  demoPicker, fileByPath, hiddenFolder, isKit, kitBox, kitCounts, kitRow, kitSections,
+  demoPicker, fileByPath, hiddenFolder, isKit, kitBox, kitCounts, kitRow, kitSections, kitsSwitchedOn,
   launchButton, previewMark
 };

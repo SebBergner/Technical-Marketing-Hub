@@ -13,6 +13,7 @@
 import { hubPermissions } from "./permissions.js";
 import { closeAdvancedSearch } from "./search.js";
 import { clearNavActive } from "./nav.js";
+import { kitsSwitchedOn } from "./kits.js";
 import { el as makeEl } from "../shared/dom.js";
 
 function icon(id, cls) {
@@ -74,6 +75,27 @@ var STEPS = [
   ]]
 ];
 
+//: Only for people who see XDKs (whenKitsShow), so last: no number is skipped.
+var XDK_KIND = ["i-users", "Experiential Demo Kits"];
+var XDK_STEP = ["i-users", "Present with an XDK", [
+  "An <b>XDK</b> (Experiential Demo Kit) holds what a presenter needs for a demo on the Experiential Demo Platform.",
+  "<b>Presenter view</b> shows the script, with its clips playing beside it.",
+  "The green <b>Launch</b> button opens the demo in the browser.",
+  "To run it on your own laptop, download the build under <b>Files</b>, <b>App</b>, and read its README first.",
+  "A kit shows only the parts it has; more are added as they are ready."
+]];
+
+/* Runs `then` for whoever may see XDKs: PTC Only access, and the Admin
+ * switch on or a preview of them (backend/deps.py kits_for). */
+function whenKitsShow(then) {
+  hubPermissions.then(function (granted) {
+    var has = function (p) { return granted.indexOf(p) >= 0; };
+    if (!has("access_internal")) return;
+    if (has("view_admin") || has("upload_content")) { then(); return; }
+    kitsSwitchedOn().then(function (on) { if (on) then(); });
+  });
+}
+
 /* Not the shared el(): the third argument here is MARKUP -- the guide's own
  * fixed wording, with <b> and icons in it, never anything a person typed. */
 function el(tag, cls, html) {
@@ -91,9 +113,11 @@ function hero() {
     "One place for PTC's technical demo content. Find it, open it, share it, "
     + "and ask for what is missing."));
   var kinds = el("div", "hub-guide__kinds");
-  KINDS.forEach(function (k) {
+  var addKind = function (k) {
     kinds.appendChild(el("span", "hub-guide__kind", icon(k[0], "orion-ico--sm") + k[1]));
-  });
+  };
+  KINDS.forEach(addKind);
+  whenKitsShow(function () { addKind(XDK_KIND); });
   text.appendChild(kinds);
   box.appendChild(text);
 
@@ -201,7 +225,7 @@ function quickActions() {
 
 function steps() {
   var grid = el("section", "hub-guide__steps");
-  STEPS.forEach(function (s, i) {
+  var add = function (s, i) {
     var card = el("article", "hub-guide__step");
     var head = el("div", "hub-guide__step-head");
     head.appendChild(el("span", "hub-guide__step-ico", icon(s[0])));
@@ -213,7 +237,9 @@ function steps() {
     card.appendChild(list);
     if (s[1] === "Open a demo") card.appendChild(ageBadges());
     grid.appendChild(card);
-  });
+  };
+  STEPS.forEach(add);
+  whenKitsShow(function () { add(XDK_STEP, STEPS.length); });
   return grid;
 }
 

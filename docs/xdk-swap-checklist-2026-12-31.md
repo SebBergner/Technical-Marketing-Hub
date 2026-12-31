@@ -1,6 +1,6 @@
 # XDK: swap and first kits on production (checklist)
 
-Written 2026-12-31. Status: **draft, waiting for Liwei's answers in section 2.** Nothing below has been done.
+Written 2026-12-31. Status: **agreed; only the partner setting is open (section 2).** Done so far: the first two lines of section 3.
 General swap steps, sign-in checks and rollback stay in `SWAP-CHECKLIST.md`; this page holds only what is new.
 
 > 中文导读：先补齐小功能 → 在 staging 验收 → swap（XDK 开关保持关）→ 完整同步 → 整理 6 个文件夹并把
@@ -24,17 +24,20 @@ General swap steps, sign-in checks and rollback stay in `SWAP-CHECKLIST.md`; thi
 
 "XDP Note.txt": the app needs a 4K display. Bobcat's Word script, two videos and 24 clips are only in "Bobcat - XDK Test".
 
-## 2. To decide
+## 2. Decided (Liwei, 2026-12-31)
 
-1. Partners: may they lose these six on the Hub? An XDK is PTC staff only.
-2. Launch links for the other five: do they exist?
-3. Bobcat: keep the folder "Bobcat - XDP" as the real kit (proposed), and delete "Bobcat - XDK Test" afterwards?
-4. Switch on for everybody with one complete kit and five app-only ones, or after Christian's review?
+1. Partners: not now. They may get complete kits later, to view and download, if Sebastian wants it. How: **open**.
+   Proposed: the PTC Only setting every other demo has, on by default for an XDK and lifted kit by kit; the launch
+   link stays hidden from partners. Not needed for the swap.
+2. The other five have no launch link and nothing beyond their name and app files.
+3. Bobcat: the folder "Bobcat - XDP" becomes the real kit; "Bobcat - XDK Test" is deleted afterwards.
+4. The switch is turned on only after Christian's reply and Sebastian's files, or once Sebastian is back (week of
+   2027-01-04). Until then it stays off, also after the swap.
 
 ## 3. Before the swap (staging)
 
-- [ ] App-only kit page: the App group open when it is the only one.
-- [ ] User guide: XDKs named and explained, only for people who can see them.
+- [x] App-only kit page: the App group open when it is the only one (70b252a, local).
+- [x] User guide: XDKs named and explained, only for people who can see them (70b252a, local).
 - [ ] Full test suite green; pushed; smoke test; the two changes looked at on staging.
 - [ ] Christian's review of the test kit answered.
 - [ ] Production `owned/` backed up and usage totals noted (`SWAP-CHECKLIST.md`, steps 7 and 7a).
@@ -59,7 +62,7 @@ Files are moved inside SharePoint, so no build is uploaded again.
 
 ## 6. Check on production, then open
 
-- [ ] Launch links entered (Manage tab; per environment, by Liwei). Linked demos entered, where wanted.
+- [ ] Bobcat's launch link entered (Manage tab; per environment, by Liwei); the other five have none. Linked demos entered, where wanted.
 - [ ] Bobcat: thumbnail, preview video, Launch, Presenter view with 24 clips, files in groups, the build downloads.
 - [ ] The five: thumbnail, App group with build and README, no empty section, no Presenter view button.
 - [ ] A partner preview (Admin, view as) finds none of the six.

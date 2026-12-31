@@ -252,5 +252,14 @@ app build and continued, the LDK and multi-video wizards still working.
 
 Fixed: an Office file is accepted by name (`upload_writer.arrived`); a file already there and whole is confirmed,
 not sent again and never overwritten (`file_session` returns its `item_id`). The thumbnail and the interactive
-script had arrived normally. **Still to see on a real upload:** the clips, `app/`, the metadata, the thumbnail and
-preview flags, and the kit's page. The stopped upload is kept, to test Continue on it.
+script had arrived normally.
+
+**Finished the same day** on staging v2026.3.265 with Continue: 29 files in 110 s, the Word file confirmed without
+being sent again. Read back from SharePoint: all 31 files in their places, sizes equal except the Word file's;
+HubThumbnail on the picture and PreviewVideo on the walkthrough, on nothing else; Demo Type, dates, Customer facing
+No, owner and submitter written. On staging: type `xdk`, PTC Only, Launch app and Presenter view shown, clips and the
+interactive script not listed, all 24 clips played, no console errors; the launch link saved as typed, and in neither
+the upload record nor the Admin log. Production (v2026.3.259) answers 404 for the kit.
+
+**Not tried:** linking demos on a real upload; choosing the whole folder with the real file dialog; a file above 10 MB
+(more than one chunk) as an XDK.

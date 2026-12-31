@@ -348,7 +348,11 @@ def start(body: UploadIn, repo: AssetRepository = Depends(get_repo),
 def file_session(upload_id: str, index: int, repo: AssetRepository = Depends(get_repo),
                  actor: str = Depends(UPLOAD)):
     """A fresh upload URL for one file. The browser sends the bytes to it
-    directly; asking again after an interruption starts that file over."""
+    directly; asking again after an interruption starts that file over.
+
+    A file that is in SharePoint already, only never confirmed (the
+    connection went between the last byte and /done), is not sent again:
+    `upload_url` is null and `item_id` names it, for /done."""
     from backend.integrations.graph import upload_writer as uw
     record = _get(repo, upload_id)
     if record["uploaded_by"] != actor:
@@ -360,13 +364,21 @@ def file_session(upload_id: str, index: int, repo: AssetRepository = Depends(get
     client = _client()
     target = _target(client, record["target"])
     path = record["files"][index]["path"]
+    filename = path.rsplit("/", 1)[-1]
     try:
         parent = uw.ensure_subfolders(client, target, record["folder_id"], path)
-        return uw.upload_session(client, target, parent, path.rsplit("/", 1)[-1])
+        try:
+            return uw.upload_session(client, target, parent, filename)
+        except GraphError as exc:
+            if "HTTP 409" not in str(exc):
+                raise
+        there = uw.file_at(client, target, parent, filename)
     except GraphError as exc:
-        if "HTTP 409" in str(exc):
-            raise HTTPException(status_code=409, detail=f"{path} is already there.")
         raise HTTPException(status_code=502, detail=f"SharePoint: {exc}")
+    if uw.arrived(there, path, record["files"][index]["size"]):
+        return {"upload_url": None, "expires": None, "item_id": there["id"]}
+    raise HTTPException(status_code=409, detail=f"Another file named {path} is in the demo's "
+                        "folder in SharePoint already.")
 
 
 class DoneIn(BaseModel):
@@ -377,8 +389,8 @@ class DoneIn(BaseModel):
 def file_done(upload_id: str, index: int, body: DoneIn,
               repo: AssetRepository = Depends(get_repo), actor: str = Depends(UPLOAD),
               user: CurrentUser = Depends(get_current_user)):
-    """Checked against SharePoint: the item exists, inside this upload's folder,
-    at the size the form declared."""
+    """Checked against SharePoint: the item exists, under its name, at the size
+    the form declared (an Office file: see upload_writer.arrived)."""
     from backend.integrations.graph import upload_writer as uw
     record = _get(repo, upload_id)
     if record["uploaded_by"] != actor:
@@ -389,8 +401,7 @@ def file_done(upload_id: str, index: int, body: DoneIn,
     target = _target(client, record["target"])
     item = uw.file_item(client, target, body.item_id)
     expected = record["files"][index]
-    if not item or item.get("size") != expected["size"] \
-            or item.get("name") != expected["path"].rsplit("/", 1)[-1]:
+    if not uw.arrived(item, expected["path"], expected["size"]):
         raise HTTPException(status_code=422, detail=f"{expected['path']} did not arrive whole; "
                             "upload it again.")
     try:

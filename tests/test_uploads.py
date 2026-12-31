@@ -228,6 +228,51 @@ def test_a_file_that_did_not_arrive_whole_is_refused(client, sp):
     assert r.status_code == 422
 
 
+def _done(client, record, index, item):
+    return client.post(f"/api/uploads/{record['id']}/files/{index}/done",
+                       json={"item_id": item["id"]}, headers=MAKER)
+
+
+def test_an_office_file_may_change_size_on_arrival(client, sp):
+    """SharePoint writes the columns into it (2,825,417 -> 2,844,010 bytes,
+    measured 2026-12-31); the same difference in a video is a broken file."""
+    record = start(client).json()
+    sp.items["doc"] = {"id": "doc", "size": 29, "name": "Script.docx"}
+    assert _done(client, record, 1, sp.items["doc"]).status_code == 200
+    sp.items["empty"] = {"id": "empty", "size": 0, "name": "Script.docx"}
+    assert _done(client, record, 1, sp.items["empty"]).status_code == 422
+    sp.items["other"] = {"id": "other", "size": 20, "name": "Other.docx"}
+    assert _done(client, record, 1, sp.items["other"]).status_code == 422
+    sp.items["video"] = {"id": "video", "size": 1009, "name": "Overview_CF.mp4"}
+    assert _done(client, record, 0, sp.items["video"]).status_code == 422
+
+
+def _taken(monkeypatch, there):
+    from backend.integrations.graph.client import GraphError
+
+    def session(c, t, parent, filename):
+        raise GraphError("HTTP 409 nameAlreadyExists")
+    monkeypatch.setattr(uw, "upload_session", session)
+    monkeypatch.setattr(uw, "file_at", lambda c, t, parent, filename: there)
+
+
+def test_a_file_in_sharepoint_but_never_confirmed_is_confirmed_not_sent_again(client, sp, monkeypatch):
+    record = start(client).json()
+    sp.items["there"] = {"id": "there", "size": 29, "name": "Script.docx"}
+    _taken(monkeypatch, sp.items["there"])
+    r = client.post(f"/api/uploads/{record['id']}/files/1/session", headers=MAKER)
+    assert r.status_code == 200
+    assert (r.json()["upload_url"], r.json()["item_id"]) == (None, "there")
+    assert _done(client, record, 1, sp.items["there"]).json()["files"][1]["done"] is True
+
+
+def test_another_file_of_that_name_is_neither_taken_nor_overwritten(client, sp, monkeypatch):
+    record = start(client).json()
+    _taken(monkeypatch, {"id": "x", "size": 7, "name": "Overview_CF.mp4"})
+    r = client.post(f"/api/uploads/{record['id']}/files/0/session", headers=MAKER)
+    assert r.status_code == 409 and "Overview_CF.mp4" in r.json()["detail"]
+
+
 def test_uploads_are_in_the_admin_log(client, sp):
     record = start(client).json()
     upload_all(client, sp, record)

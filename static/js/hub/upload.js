@@ -953,6 +953,14 @@ function sendAll(record, picked, progress, quiet) {
 function sendFile(uploadId, index, file, row) {
   return api("POST", "/api/uploads/" + uploadId + "/files/" + index + "/session")
     .then(function (s) {
+      var confirm = function (itemId) {
+        row.fill.style.width = "100%";
+        row.pct.textContent = "checking…";
+        return api("POST", "/api/uploads/" + uploadId + "/files/" + index + "/done",
+                   { item_id: itemId }).then(function () { row.pct.textContent = "done"; });
+      };
+      // In SharePoint since an earlier try, only never confirmed.
+      if (!s.upload_url && s.item_id) return confirm(s.item_id);
       var offset = 0;
       var next = function () {
         var end = Math.min(offset + CHUNK, file.size);
@@ -984,12 +992,7 @@ function sendFile(uploadId, index, file, row) {
             return next();
           }
           if (r.status === 200 || r.status === 201) {
-            return r.json().then(function (item) {
-              row.fill.style.width = "100%";
-              row.pct.textContent = "checking…";
-              return api("POST", "/api/uploads/" + uploadId + "/files/" + index + "/done",
-                         { item_id: item.id });
-            }).then(function () { row.pct.textContent = "done"; });
+            return r.json().then(function (item) { return confirm(item.id); });
           }
           throw new Error(file.name + ": SharePoint answered " + r.status);
         });

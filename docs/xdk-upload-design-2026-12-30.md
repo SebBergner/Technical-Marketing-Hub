@@ -237,6 +237,20 @@ the boxes, 24 of 24 clips found (interactive script), a removed clip named (both
 app build and continued, the LDK and multi-video wizards still working.
 
 **Not checked:**
-- a real upload to SharePoint, of any size; the 6 GB build (decision E: on staging, ask Liwei first);
+- the 6 GB build (decision E: on staging, ask Liwei first); a small real upload was tried, see below;
 - a file that stops part-way **starts again from its beginning** on Continue. For 6 GB that is the main risk;
 - a sign-in that ends during an upload of several hours.
+
+**First real upload, 2026-12-31** (staging v2026.3.264, Liwei's approval, 31 small files, 11.1 MB, folder
+"XDK Upload Test 2026-12-31" in the Demo Catalog). It stopped at the third file, the Word script:
+
+- SharePoint writes the library's columns into an Office file as it arrives: 2,825,417 bytes sent, 2,844,010
+  there, the 48 other parts of the document byte for byte the same. The Hub asked for the exact size and
+  refused it. Every kind of upload with an Office file was affected, not only XDKs.
+- Continue could not get past it: the file was in SharePoint, so a new upload session answered 409. The same
+  would follow any connection lost between a file's last byte and its confirmation.
+
+Fixed: an Office file is accepted by name (`upload_writer.arrived`); a file already there and whole is confirmed,
+not sent again and never overwritten (`file_session` returns its `item_id`). The thumbnail and the interactive
+script had arrived normally. **Still to see on a real upload:** the clips, `app/`, the metadata, the thumbnail and
+preview flags, and the kit's page. The stopped upload is kept, to test Continue on it.

@@ -334,6 +334,37 @@ def file_item(client: GraphClient, target: Target, item_id: str) -> dict:
                            params={"$select": "id,name,size,parentReference"}) or {}
 
 
+def file_at(client: GraphClient, target: Target, parent_id: str, filename: str) -> dict:
+    """The file of that name in a folder of this upload; {} when there is none."""
+    try:
+        return client._request("GET", f"/drives/{target.drive_id}/items/{parent_id}:/"
+                               f"{quote(filename)}", params={"$select": "id,name,size"}) or {}
+    except GraphError as exc:
+        if "HTTP 404" in str(exc):
+            return {}
+        raise
+
+
+#: SharePoint writes the library's columns into an Office file as it arrives,
+#: so its size there is not the size sent. Measured 2026-12-31: a .docx of
+#: 2,825,417 bytes became 2,844,010, every part of the document unchanged.
+OFFICE_EXT = frozenset(
+    "doc docx docm dot dotx dotm xls xlsx xlsm xlsb xlt xltx xltm "
+    "ppt pptx pptm pps ppsx ppsm pot potx potm vsdx".split())
+
+
+def arrived(item: dict, path: str, size: int) -> bool:
+    """Whether `item` is the file `path` of an upload, whole. An upload
+    session makes the file only once every byte is in, so for an Office file,
+    whose size changes on arrival, being there is the proof."""
+    name = path.rsplit("/", 1)[-1]
+    if not item or item.get("name") != name:
+        return False
+    if item.get("size") == size:
+        return True
+    return name.rsplit(".", 1)[-1].lower() in OFFICE_EXT and (item.get("size") or 0) > 0
+
+
 def metadata_fields(target: Target, kind: ut.KindSpec, values: dict) -> tuple[dict, dict]:
     """(fields, product note) to write, from cleaned values."""
     spec = target.spec

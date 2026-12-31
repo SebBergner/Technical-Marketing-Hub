@@ -76,11 +76,14 @@ field: <code>key</code>, <code>kind</code>, <code>required</code>, the allowed
 in full; on success the demo's folder is created and an upload record returned
 (<code>id</code>, <code>files</code>).</td></tr>
 <tr><td>3</td><td><code>POST /api/uploads/{id}/files/{n}/session</code></td><td>An
-<code>upload_url</code> for file <i>n</i>.</td></tr>
+<code>upload_url</code> for file <i>n</i>. When the file is in SharePoint already and only
+step 5 was missed, <code>upload_url</code> is <code>null</code> and <code>item_id</code> is
+given: skip step 4 and use it in step 5.</td></tr>
 <tr><td>4</td><td><code>PUT {upload_url}</code></td><td>The file's bytes, in chunks, straight to
 the destination (no token on this call — the URL carries its own authorisation).</td></tr>
 <tr><td>5</td><td><code>POST /api/uploads/{id}/files/{n}/done</code></td><td>The created item's
-id; the Hub checks name and size.</td></tr>
+id; the Hub checks name and size (not the size of an Office file, which SharePoint changes on
+arrival).</td></tr>
 <tr><td>6</td><td><code>POST /api/uploads/{id}/finish</code></td><td>Writes the metadata and
 publishes the demo.</td></tr>
 <tr><td>—</td><td><code>GET /api/uploads?mine=true</code></td><td>This token's uploads and where

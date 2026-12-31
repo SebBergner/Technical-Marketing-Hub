@@ -267,6 +267,7 @@ size of Bobcat's real build, made of random bytes in the browser and sent throug
 17 min 41 s from Create demo to the last byte, 5.7 MB/s on average, 575 requests, none failed or repeated. SharePoint's quickXorHash
 equals the one computed from what was sent. Published and listed under App; the first and last bytes read back. So the
 form does for a build of this size (decision E), on Liwei's connection that morning; another connection was not measured.
+This test folder was deleted too (Liwei, 2026-12-31; recycle bin).
 
 **Not tried:** a 6 GB upload that is interrupted (by design it starts that file again); linking demos on a real upload;
 choosing the whole folder with the real file dialog.
